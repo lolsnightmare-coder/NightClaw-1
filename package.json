@@ -35,7 +35,7 @@
     "url": "git+https://github.com/lolsnightmare-coder/NightClaw-1.git"
   },
   "bin": {
-    "openclaw": "openclaw.mjs"
+    "nightclaw": "openclaw.mjs"
   },
   "publishConfig": {
     "executableFiles": [
@@ -2099,7 +2099,7 @@
     "mobile:release:preflight": "node --import ./scripts/tsx.mjs scripts/mobile-release-ref.ts preflight",
     "mobile:release:record": "node --import ./scripts/tsx.mjs scripts/mobile-release-ref.ts record",
     "mobile:release:resolve": "node --import ./scripts/tsx.mjs scripts/mobile-release-ref.ts resolve",
-    "openclaw": "node scripts/run-node.mjs",
+    "nightclaw": "node scripts/run-node.mjs",
     "openclaw:rpc": "node scripts/run-node.mjs agent --mode rpc --json",
     "perf:redaction": "node --import ./scripts/tsx.mjs scripts/bench-redaction-prefilters.ts",
     "perf:web-fetch": "node --import ./scripts/tsx.mjs scripts/bench-web-fetch.ts",
@@ -2152,7 +2152,7 @@
     "proxy:start": "node scripts/run-node.mjs proxy start",
     "qa:e2e": "node --import ./scripts/tsx.mjs scripts/qa-e2e.ts",
     "qa:lab:build": "node scripts/run-node-package-bin.mts vite build --config extensions/qa-lab/web/vite.config.ts",
-    "qa:lab:ui": "pnpm openclaw qa ui",
+    "qa:lab:ui": "pnpm nightclaw qa ui",
     "qa:lab:up": "node --import ./scripts/tsx.mjs scripts/qa-lab-up.ts",
     "qa:lab:up:fast": "node --import ./scripts/tsx.mjs scripts/qa-lab-up.ts --use-prebuilt-image --bind-ui-dist --skip-ui-build",
     "qa:lab:watch": "node scripts/run-node-package-bin.mts vite build --watch --config extensions/qa-lab/web/vite.config.ts",
@@ -2377,7 +2377,7 @@
     "test:sqlite:perf:smoke": "node --import ./scripts/tsx.mjs scripts/bench-sqlite-state.ts --profile smoke --output .artifacts/sqlite-perf/smoke.json",
     "test:plugins:gateway-gauntlet": "node --import ./scripts/tsx.mjs scripts/check-plugin-gateway-gauntlet.mts",
     "test:plugins:init-provider-scaffold": "node --import ./scripts/tsx.mjs scripts/validate-plugin-init-provider-scaffold.ts",
-    "test:plugins:kitchen-sink-live": "bash -lc 'if [ -x \"$HOME/.local/bin/openclaw-testbox-env\" ]; then exec \"$HOME/.local/bin/openclaw-testbox-env\" pnpm openclaw qa suite --provider-mode live-frontier --scenario kitchen-sink-live-openai; fi; exec pnpm openclaw qa suite --provider-mode live-frontier --scenario kitchen-sink-live-openai'",
+    "test:plugins:kitchen-sink-live": "bash -lc 'if [ -x \"$HOME/.local/bin/openclaw-testbox-env\" ]; then exec \"$HOME/.local/bin/openclaw-testbox-env\" pnpm nightclaw qa suite --provider-mode live-frontier --scenario kitchen-sink-live-openai; fi; exec pnpm nightclaw qa suite --provider-mode live-frontier --scenario kitchen-sink-live-openai'",
     "test:plugins:kitchen-sink-rpc": "node --import ./scripts/tsx.mjs scripts/e2e/kitchen-sink-rpc-walk.mts",
     "test:plugins:kitchen-sink-rpc:bun": "node --import ./scripts/tsx.mjs scripts/run-with-env.mts OPENCLAW_ENTRY=./openclaw.mjs -- bun scripts/e2e/kitchen-sink-rpc-walk.mts",
     "test:sectriage": "node --import ./scripts/tsx.mjs scripts/run-with-env.mts OPENCLAW_GATEWAY_PROJECT_SHARDS=1 -- node scripts/run-vitest.mjs run --config test/vitest/vitest.gateway.config.ts && node scripts/run-vitest.mjs run --config test/vitest/vitest.unit.config.ts --exclude src/process/exec.test.ts",

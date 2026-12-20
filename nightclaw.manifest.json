@@ -36,6 +36,8 @@
     "appcast-arm64.xml",
     "appcast-x86_64.xml",
     "appcast.xml",
+    "apps/android",
+    "apps/ios",
     "contributing",
     "deploy",
     "docs/channels",

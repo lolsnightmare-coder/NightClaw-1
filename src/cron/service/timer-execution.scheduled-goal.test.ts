@@ -98,4 +98,30 @@ describe("scheduled goal executeJobCore gate", () => {
     });
     expect(job.enabled).toBe(true);
   });
+
+  it("handles a null runtime config snapshot without crashing (bot daily limits)", async () => {
+    const { createSessionGoal } = await import("../../config/sessions/goals.js");
+    const { clearRuntimeConfigSnapshot } = await import("../../config/runtime-snapshot.js");
+    const { upsertSessionEntryCore } = await import("../../config/sessions/session-accessor.js");
+    await upsertSessionEntryCore({ storePath, sessionKey: "agent:main:main" }, {});
+    clearRuntimeConfigSnapshot();
+    const goal = await createSessionGoal({
+      sessionKey: "agent:main:main",
+      storePath,
+      objective: "do work",
+      origin: "bot",
+      reason: "test",
+    });
+    const params = buildScheduledGoalJobParams({
+      sessionKey: "agent:main:main",
+      goalId: goal.id,
+      intervalMs: 60_000,
+      endsAt: now + 3_600_000,
+    });
+    const job = makeScheduledGoalJob({ payload: params.payload });
+    const state = createState();
+    const result = await executeJobCore(state, job as any);
+    expect(result).toBeDefined();
+    expect(job.enabled).toBe(true);
+  });
 });

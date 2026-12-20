@@ -1,10 +1,10 @@
 import { LinkifyIt } from "linkify-it";
-import tlds from "tlds" with { type: "json" };
 
-const links = new LinkifyIt({ fuzzyLink: true, tlds });
+const links = new LinkifyIt({ fuzzyLink: true });
 
 export function findXUrls(text: string) {
   return (links.match(text) ?? []).filter(
-    (match) => !match.schema || ["http:", "https:", "//"].includes(match.schema),
+    (match: { schema?: string }) =>
+      !match.schema || ["http:", "https:", "//"].includes(match.schema),
   );
 }

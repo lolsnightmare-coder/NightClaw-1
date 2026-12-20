@@ -1,11 +1,11 @@
 ---
-summary: "OpenClaw is an open-source AI assistant that runs on your own hardware and meets you in every chat app you already use."
+summary: "NightClaw is an independent fork of OpenClaw. It is not affiliated with, endorsed by, or sponsored by OpenClaw or the OpenClaw Foundation."
 read_when:
   - Introducing OpenClaw to newcomers
 title: "OpenClaw"
 ---
 
-# OpenClaw 🦞
+# NightClaw
 
 <p align="center">
     <img

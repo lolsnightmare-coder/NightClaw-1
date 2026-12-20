@@ -83,6 +83,10 @@ import {
   createUpdateGoalTool,
 } from "./tools/goal-tools.js";
 import { createImageGenerateTool } from "./tools/image-generate-tool.js";
+import {
+  createNightclawRemoteTool,
+  createNightclawReleaseTool,
+} from "./tools/nightclaw-tools.js";
 import { createImageTool } from "./tools/image-tool.js";
 import { callAgentToolGatewayRequest } from "./tools/in-process-gateway.js";
 import { createInstalledSkillTools } from "./tools/installed-skill-tools.js";
@@ -633,6 +637,8 @@ function* createOpenClawToolsSteps(
     ...[createGetGoalTool, createCreateGoalTool, createUpdateGoalTool].map((createTool) =>
       createTool({ ...options, sessionAgentId }),
     ),
+    createNightclawRemoteTool(),
+    createNightclawReleaseTool(),
     options?.skillLibraryAuthoring
       ? createSkillLibraryTool(options.skillLibraryAuthoring)
       : listsFixedToolSet(sessionKey)

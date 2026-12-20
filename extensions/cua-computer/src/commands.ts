@@ -14,6 +14,9 @@ import { createRastermill } from "rastermill";
 import { z } from "zod";
 import type { CuaComputerActParams } from "./action-targets.js";
 import { CLICK_ACTIONS, normalizeModifiers, parseKeyChord, scalePoint } from "./actions.js";
+import { assertDisplayUnlocked, dwellBeforeAction } from "./action-pacing.js";
+import { buildPointerPath, type Point } from "./pointer.js";
+import { typeWithProfile } from "./typing.js";
 import {
   ClickButton,
   ScrollDirection,
@@ -222,6 +225,56 @@ async function currentFrame(
   return verifyFrame(frameState, params.displayFrameId, current, params.refWidth);
 }
 
+function cursorPoint(result: CuaToolResult): Point | undefined {
+  const content = result.structuredContent;
+  if (!content) {
+    return undefined;
+  }
+  const x = content.x;
+  const y = content.y;
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) {
+    return undefined;
+  }
+  return { x, y };
+}
+
+function assertSignal(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) {
+    throw signal.reason instanceof Error
+      ? signal.reason
+      : new Error("COMPUTER_ABORTED: desktop action was stopped");
+  }
+}
+
+async function assertDisplayUnlockedPreflight(
+  driver: CuaDriverSession,
+  signal?: AbortSignal,
+): Promise<void> {
+  const state = await driver.getSessionState(signal);
+  assertDisplayUnlocked(state);
+}
+
+async function movePointerAlongPath(
+  driver: CuaDriverSession,
+  from: Point | undefined,
+  to: Point,
+  mode: "curved" | "teleport" | undefined,
+  signal?: AbortSignal,
+): Promise<CuaToolResult> {
+  assertSignal(signal);
+  if (mode === "teleport") {
+    return driver.moveCursor(to, signal);
+  }
+  const path = buildPointerPath(from ?? to, to, { mode: "curved" });
+  let last: CuaToolResult | undefined;
+  for (const point of path) {
+    assertSignal(signal);
+    last = await driver.moveCursor(point, signal);
+  }
+  assertSignal(signal);
+  return last ?? driver.moveCursor(to, signal);
+}
+
 async function handleDesktopAct(
   platform: NodeJS.Platform,
   driver: CuaDriverSession,
@@ -246,13 +299,35 @@ async function handleDesktopAct(
     );
   }
 
+  await assertDisplayUnlockedPreflight(driver, signal);
+  const skipDwell =
+    (desktopParams.action === "type" && desktopParams.typingProfile === "instant") ||
+    desktopParams.pointerMode === "teleport";
+  if (!skipDwell && typeof desktopParams.dwellMs === "number" && desktopParams.dwellMs > 0) {
+    await dwellBeforeAction(desktopParams.dwellMs, signal);
+  }
   let result: CuaToolResult;
   switch (desktopParams.action) {
     case "type": {
       if (!desktopParams.text) {
         throw new Error("COMPUTER_INVALID_REQUEST: text is required for type");
       }
-      result = assertToolSuccess(await driver.typeText(desktopParams.text, signal), "type_text");
+      const typed = await typeWithProfile<CuaToolResult>({
+        driver: {
+          typeText: (chunk, chunkSignal) => driver.typeText(chunk, chunkSignal),
+          pressKey: (key, keySignal) => driver.pressKey({ key, modifiers: [] }, keySignal),
+        },
+        text: desktopParams.text,
+        typing: {
+          profile: desktopParams.typingProfile,
+          wpm: desktopParams.typingWpm,
+          jitter: desktopParams.typingJitter,
+          pauseMs: desktopParams.typingPauseMs,
+          mistakes: desktopParams.typingMistakes,
+        },
+        signal,
+      });
+      result = assertToolSuccess(typed ?? { text: "", images: [], isError: false, degraded: false, rawJson: "{}" }, "type_text");
       break;
     }
     case "key": {
@@ -307,12 +382,21 @@ async function handleDesktopAct(
         }
         case "mouse_move": {
           const point = scalePoint(frame, desktopParams.x, desktopParams.y, desktopParams.action);
-          result = assertToolSuccess(await driver.moveCursor(point, signal), "move_cursor");
+          const cursor = await driver.getCursorPosition(signal).catch(() => undefined);
+          const from = cursor ? cursorPoint(cursor) : undefined;
+          result = assertToolSuccess(
+            await movePointerAlongPath(driver, from, point, desktopParams.pointerMode, signal),
+            "move_cursor",
+          );
           break;
         }
         case "left_click_drag": {
           const from = scalePoint(frame, desktopParams.fromX, desktopParams.fromY, "drag start");
           const to = scalePoint(frame, desktopParams.x, desktopParams.y, "drag end");
+          if (desktopParams.pointerMode !== "teleport") {
+            const cursor = await driver.getCursorPosition(signal).catch(() => undefined);
+            await movePointerAlongPath(driver, cursor ? cursorPoint(cursor) : undefined, from, "curved", signal);
+          }
           result = assertToolSuccess(
             await driver.drag(
               {

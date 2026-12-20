@@ -89,6 +89,23 @@ const optionalPointerFields = {
   displayFrameId: Type.Optional(Type.String()),
   x: Type.Optional(Type.Number({ minimum: 0 })),
   y: Type.Optional(Type.Number({ minimum: 0 })),
+  pointerMode: Type.Optional(Type.Enum(["curved", "teleport"], { type: "string" })),
+};
+
+const optionalTypingFields = {
+  typingProfile: Type.Optional(
+    Type.Enum(["natural", "fast", "programmer", "slow", "custom", "instant"], {
+      type: "string",
+    }),
+  ),
+  typingWpm: Type.Optional(Type.Number({ minimum: 10, maximum: 200 })),
+  typingJitter: Type.Optional(Type.Boolean()),
+  typingPauseMs: Type.Optional(Type.Integer({ minimum: 0, maximum: 10_000 })),
+  typingMistakes: Type.Optional(Type.Boolean()),
+};
+
+const optionalDwellField = {
+  dwellMs: Type.Optional(Type.Integer({ minimum: 0, maximum: 30_000 })),
 };
 
 const browserTargetFields = {
@@ -124,6 +141,7 @@ const ComputerActV1ParamsSchema = Type.Union([
   ),
   actionObject(["left_click_drag"], {
     ...optionalPointerFields,
+    ...optionalDwellField,
     fromX: Type.Optional(Type.Number({ minimum: 0 })),
     fromY: Type.Optional(Type.Number({ minimum: 0 })),
     durationMs: Type.Optional(Type.Integer({ minimum: 0 })),
@@ -146,6 +164,8 @@ const ComputerActV1ParamsSchema = Type.Union([
   }),
   actionObject(["type"], {
     text: Type.Optional(Type.String()),
+    ...optionalTypingFields,
+    ...optionalDwellField,
     ...optionalScreenFields,
     ...optionalReferenceFields,
   }),

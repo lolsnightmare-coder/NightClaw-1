@@ -730,9 +730,14 @@ describe("cua-computer desktop frames", () => {
         invoke("computer.act", { action, ...frame, ...point, ...params });
 
       await act("left_click");
-      await act("mouse_move");
+      await act("mouse_move", { pointerMode: "teleport" });
       await act("scroll", { scrollDirection: "down", scrollAmount: 4 });
-      await act("left_click_drag", { fromX: 0, fromY: 0, durationMs: 500 });
+      await act("left_click_drag", {
+        fromX: 0,
+        fromY: 0,
+        durationMs: 500,
+        pointerMode: "teleport",
+      });
 
       expect(input.click).toHaveBeenCalledExactlyOnceWith(
         { ...nativePoint, button: ClickButton.Left, count: 1 },
@@ -776,7 +781,7 @@ describe("cua-computer desktop frames", () => {
   it("dispatches text and key inputs", async () => {
     const { session, typeText, pressKey } = driver();
     const computer = await execution(session);
-    await computer.send("type", { text: "hello" });
+    await computer.send("type", { text: "hello", typingProfile: "instant" });
     await computer.send("key", { keys: "ctrl+enter" });
     expect(typeText).toHaveBeenCalledWith("hello", undefined);
     expect(pressKey).toHaveBeenCalledWith({ key: "enter", modifiers: ["ctrl"] }, undefined);
@@ -1067,5 +1072,48 @@ describe("execution authority preflight", () => {
     await rejected;
     await expect(closing).resolves.toBeUndefined();
     expect(callTool.mock.calls.some(([name]) => name === "stop_recording")).toBe(false);
+  });
+
+  it("moves the pointer on a curved path by default and settles on the target", async () => {
+    const { session, moveCursor, getCursorPosition } = driver();
+    const computer = await execution(session);
+    const screen = await computer.capture();
+    getCursorPosition.mockResolvedValue(result({ x: 0, y: 0 }));
+    await computer.send("mouse_move", { ...frameTarget(screen), x: 80, y: 40 });
+    expect(moveCursor.mock.calls.length).toBeGreaterThan(1);
+    expect(moveCursor.mock.calls.at(-1)?.[0]).toEqual({ x: 80, y: 40 });
+  });
+
+  it("uses teleport pointer mode as one call", async () => {
+    const { session, moveCursor } = driver();
+    const computer = await execution(session);
+    const screen = await computer.capture();
+    await computer.send("mouse_move", {
+      ...frameTarget(screen),
+      x: 80,
+      y: 40,
+      pointerMode: "teleport",
+    });
+    expect(moveCursor).toHaveBeenCalledExactlyOnceWith({ x: 80, y: 40 }, undefined);
+  });
+
+  it("types by grapheme and preserves Unicode text with the natural profile", async () => {
+    const { session, typeText } = driver();
+    const computer = await execution(session);
+    await computer.send("type", {
+      text: "a\u{1F600}b",
+      typingProfile: "fast",
+      typingJitter: false,
+    });
+    expect(typeText.mock.calls.map((call) => call[0])).toEqual(["a", "\u{1F600}", "b"]);
+  });
+
+  it("stops with blocked: display locked when the desktop is locked", async () => {
+    const { session, getSessionState, click } = driver();
+    getSessionState.mockResolvedValueOnce({ captureScope: 2, effectiveScope: 1, desktopUnlocked: false });
+    const computer = await execution(session);
+    const screen = await computer.capture();
+    await expect(clickFrame(computer, screen)).rejects.toThrow("blocked: display locked");
+    expect(click).not.toHaveBeenCalled();
   });
 });

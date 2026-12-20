@@ -44,7 +44,7 @@ pnpm openclaw dashboard
 
 ## Platforms
 
-NightClaw ships native companion apps for Linux and macOS. Windows runs via WSL2.
+NightClaw ships native companion apps for Android, iOS, Linux, and macOS. Windows runs via WSL2.
 
 ## Development
 

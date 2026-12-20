@@ -2,7 +2,7 @@
 summary: "Featherless AI setup, model selection, and tool calling"
 title: "Featherless AI"
 read_when:
-  - You want to use Featherless AI with OpenClaw
+  - You want to use Featherless AI with NightClaw
   - You need the Featherless API key env var or model ref format
 ---
 
@@ -24,7 +24,7 @@ and config; Featherless-specific values are below.
 
 ## Models
 
-The default, `Qwen/Qwen3-32B`, supports native tool calling. OpenClaw sets a
+The default, `Qwen/Qwen3-32B`, supports native tool calling. NightClaw sets a
 32,768-token context, a 4,096-token output limit, and Qwen thinking controls.
 Catalog costs use Featherless request pricing: $0.102 input and $0.493 output
 per million tokens, no cache rates. Subscription plans stay flat-rate.

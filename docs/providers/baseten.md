@@ -55,7 +55,7 @@ rows do not delete rows you wrote in config.
   tokens, text and image input, tools): levels `off`, `low`, `high`, `max`,
   native default `high`. `off` sends `reasoning_effort: "none"`. Switch a
   session with `/model baseten/deepseek-ai/DeepSeek-V4.1-Flash -s`.
-- Other models with native `reasoning_effort` get mapped OpenClaw levels.
+- Other models with native `reasoning_effort` get mapped NightClaw levels.
 - GLM and Nemotron default to thinking off and use
   `chat_template_args.enable_thinking`. Nemotron is binary off/on; the bundled
   GLM 5.2 rows expose `off`, `high`, and `max`. GLM scalar effort and image
@@ -108,10 +108,10 @@ is unchanged:
   instructions, criteria, and formatting. Oversized requests are rejected, not
   truncated. Dedicated deployments can differ.
 - The [joey-1 model card](https://huggingface.co/baselabs/joey-1) lists $0.01
-  per million input tokens. OpenClaw records reported usage and does not
+  per million input tokens. NightClaw records reported usage and does not
   estimate cost. Check
   [current pricing](https://www.baseten.co/pricing); prices and `latest`
-  aliases change independently of OpenClaw.
+  aliases change independently of NightClaw.
 - Selecting a decision model lets supported evaluation consumers send their
   evidence to Baseten; it starts no background work. Requires a host and plugin
   release with the Decision V2 interface.
@@ -120,7 +120,7 @@ See [Decision models](/concepts/decision-models).
 
 ## Prompt caching
 
-On `https://inference.baseten.co/v1`, OpenClaw sends a stable
+On `https://inference.baseten.co/v1`, NightClaw sends a stable
 `x-session-affinity` header (the request cache key, else the session ID) to
 improve prefix cache reuse. A configured affinity header wins.
 `cacheRetention: "none"` suppresses the generated header but does not disable

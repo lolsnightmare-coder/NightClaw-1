@@ -99,15 +99,15 @@ Typical logs:
 - `Slow listener detected ...`
 - `stuck session: sessionKey=agent:...:discord:... state=processing ...`
 
-Discord does not time out queued agent turns; each session keeps its order until the turn completes or aborts. A message that stalls for five minutes before its turn starts is retried. After eight failed attempts OpenClaw drops it and tries to send a short failure reply asking you to try again, if access checks and the reply visibility policy allow it.
+Discord does not time out queued agent turns; each session keeps its order until the turn completes or aborts. A message that stalls for five minutes before its turn starts is retried. After eight failed attempts NightClaw drops it and tries to send a short failure reply asking you to try again, if access checks and the reply visibility policy allow it.
 
 ### Gateway metadata lookup timeout warnings
 
-OpenClaw fetches Discord `/gateway/bot` metadata before connecting. Transient failures fall back to Discord's default gateway URL. The timeout defaults to 30 seconds; `OPENCLAW_DISCORD_GATEWAY_INFO_TIMEOUT_MS` overrides it.
+NightClaw fetches Discord `/gateway/bot` metadata before connecting. Transient failures fall back to Discord's default gateway URL. The timeout defaults to 30 seconds; `OPENCLAW_DISCORD_GATEWAY_INFO_TIMEOUT_MS` overrides it.
 
 ### Gateway READY timeout restarts
 
-OpenClaw waits 15 seconds for Discord's `READY` event at startup and 30 seconds after runtime reconnects. Multi-account setups with startup staggering can need more: set `OPENCLAW_DISCORD_READY_TIMEOUT_MS` or `OPENCLAW_DISCORD_RUNTIME_READY_TIMEOUT_MS`.
+NightClaw waits 15 seconds for Discord's `READY` event at startup and 30 seconds after runtime reconnects. Multi-account setups with startup staggering can need more: set `OPENCLAW_DISCORD_READY_TIMEOUT_MS` or `OPENCLAW_DISCORD_RUNTIME_READY_TIMEOUT_MS`.
 
 Each account start logs `[account] starting account (reason: ...)`. A socket reconnect or resume does not log this line.
 
@@ -215,17 +215,17 @@ On the Messages Mac, open **System Settings → Privacy & Security → Automatio
 
 - Local app-managed Gateway: the Gateway or launcher process macOS identifies. The send error includes the current runtime path. A switch from Node to Bun, or the first move to `~/.openclaw/runtime/service/bun`, needs the grant once. Use `openclaw gateway status --deep` to inspect the service command.
 - SSH or custom wrapper: that Mac's actual SSH or wrapper launch context.
-- A grant to Terminal or OpenClaw.app does not cover a background service.
+- A grant to Terminal or NightClaw.app does not cover a background service.
 
 Then send an explicitly requested test message through the same Gateway. A Terminal-only test does not validate the service. Check queued replies before resending them manually. See [iMessage permissions](/channels/imessage/setup#requirements-and-permissions-macos) and [macOS permissions](/platforms/mac/permissions).
 
 ### macOS permission prompts were missed
 
-Review Full Disk Access and Messages Automation in the logged-in Messages user's session for the process that runs OpenClaw or `imsg`. See [Requirements and permissions](/channels/imessage/setup#requirements-and-permissions-macos).
+Review Full Disk Access and Messages Automation in the logged-in Messages user's session for the process that runs NightClaw or `imsg`. See [Requirements and permissions](/channels/imessage/setup#requirements-and-permissions-macos).
 
 ### Messages send but inbound iMessages do not arrive
 
-First check whether the message reached the Mac. If `chat.db` does not change, OpenClaw cannot receive it, even when `imsg status --json` is healthy.
+First check whether the message reached the Mac. If `chat.db` does not change, NightClaw cannot receive it, even when `imsg status --json` is healthy.
 
 ```bash
 imsg chats --limit 10 --json

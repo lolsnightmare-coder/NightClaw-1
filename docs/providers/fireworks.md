@@ -2,7 +2,7 @@
 summary: "Fireworks setup (auth + model selection)"
 title: "Fireworks"
 read_when:
-  - You want to use Fireworks with OpenClaw
+  - You want to use Fireworks with NightClaw
   - You need the Fireworks API key env var or default model id
   - You are debugging Kimi thinking-off behavior on Fireworks
 ---
@@ -38,7 +38,7 @@ custom model rows stay intact.
 | --------------------------------------------------- | ------------ | ----- | ------- | ---------- | ------------ |
 | `fireworks/accounts/fireworks/routers/glm-5p3-fast` | GLM 5.3 Fast | text  | 256,000 | 256,000    | On (default) |
 
-OpenClaw keeps conservative 256,000-token context and output caps for GLM 5.3
+NightClaw keeps conservative 256,000-token context and output caps for GLM 5.3
 Fast. Fireworks documents a larger
 [native context window](https://fireworks.ai/models/fireworks/glm-5p3). The
 catalog uses the [Fast pricing](https://docs.fireworks.ai/serverless/pricing),
@@ -46,8 +46,8 @@ not the standard rate.
 
 ## Custom model ids
 
-OpenClaw accepts any Fireworks model or router id at runtime. Prefix the exact
-Fireworks id with `fireworks/`; OpenClaw strips the prefix and sends the rest
+NightClaw accepts any Fireworks model or router id at runtime. Prefix the exact
+Fireworks id with `fireworks/`; NightClaw strips the prefix and sends the rest
 as the `model` field:
 
 - Router model: `fireworks/accounts/fireworks/routers/glm-5p3-fast`
@@ -60,7 +60,7 @@ add a custom model entry with its supported input types.
 ## Kimi thinking is forced off
 
 Fireworks serves Kimi without a separate reasoning channel, so chain-of-thought
-can leak into the visible reply. For every Kimi model id, OpenClaw sends
+can leak into the visible reply. For every Kimi model id, NightClaw sends
 `thinking: { type: "disabled" }`, strips `reasoning`, `reasoning_effort`, and
 `reasoningEffort`, and offers only the `off` thinking level. For Kimi reasoning,
 route the model through [Moonshot](/providers/moonshot) instead.
@@ -68,14 +68,14 @@ route the model through [Moonshot](/providers/moonshot) instead.
 ## Prompt caching
 
 Fireworks enables [prefix caching](https://docs.fireworks.ai/guides/prompt-caching)
-automatically. On the native endpoint, OpenClaw sends the prompt-cache key or
+automatically. On the native endpoint, NightClaw sends the prompt-cache key or
 session id as `prompt_cache_key` so repeated turns can reach the same replica.
 `cacheRetention: "none"` suppresses this affinity hint but does not disable
 Fireworks' cache.
 
 Cache usage comes from the response body's
 `prompt_tokens_details.cached_tokens`. For dedicated deployments that report
-caching only in headers, OpenClaw uses `fireworks-cached-prompt-tokens` when
+caching only in headers, NightClaw uses `fireworks-cached-prompt-tokens` when
 `fireworks-prompt-tokens` matches the body usage. Body counters take
 precedence, including an explicit zero. Custom proxy endpoints keep their
 configured cache behavior.

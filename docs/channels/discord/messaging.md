@@ -17,7 +17,7 @@ How Discord messages are routed, formatted, threaded, and acknowledged, plus com
 - The Gateway owns the Discord connection. Replies to Discord messages go back to Discord.
 - Bot replies and thread-bound persona replies use the same Markdown formatting, including CommonMark bold and configured table conversion.
 - Forwarded message snapshots reach the agent with their caption. Forwarded text is never treated as a typed command.
-- Guild and channel metadata reaches the model as untrusted context, not as a reply prefix. If a model copies it back, OpenClaw strips it from the reply.
+- Guild and channel metadata reaches the model as untrusted context, not as a reply prefix. If a model copies it back, NightClaw strips it from the reply.
 - With the default `session.dmScope=main`, direct chats share the agent main session (`agent:main:main`).
 - Guild channels use isolated session keys (`agent:<agentId>:discord:channel:<channelId>`).
 - Group DMs are ignored by default (`channels.discord.dm.groupEnabled=false`).
@@ -33,9 +33,9 @@ If the bot creates a thread on the message it answers, its automatic reply goes 
 
 <AccordionGroup>
   <Accordion title="Introductions when joining a server">
-    When the bot joins an allowed server, OpenClaw posts one introduction. It uses the server's system channel when the bot can view and send there; otherwise it uses the first text channel with **View Channel** and **Send Messages**. If no channel qualifies, it sends nothing.
+    When the bot joins an allowed server, NightClaw posts one introduction. It uses the server's system channel when the bot can view and send there; otherwise it uses the first text channel with **View Channel** and **Send Messages**. If no channel qualifies, it sends nothing.
 
-    Introductions use the channel name, topic, and recent messages. Recent messages need **Read Message History**; without it, OpenClaw uses only channel metadata.
+    Introductions use the channel name, topic, and recent messages. Recent messages need **Read Message History**; without it, NightClaw uses only channel metadata.
 
     Introductions are on by default, apply only to newly joined servers, and never run in DMs. Set `channels.discord.joinIntro: false` to turn them off, or `channels.discord.accounts.<accountId>.joinIntro` to override one account. See [group join introductions](/channels#group-join-introductions).
 
@@ -63,7 +63,7 @@ If the bot creates a thread on the message it answers, its automatic reply goes 
   </Accordion>
 
   <Accordion title="Link previews">
-    OpenClaw suppresses Discord's generated link embeds on outbound messages by default, so URLs stay plain links. To allow previews:
+    NightClaw suppresses Discord's generated link embeds on outbound messages by default, so URLs stay plain links. To allow previews:
 
 ```json5
 {
@@ -80,7 +80,7 @@ If the bot creates a thread on the message it answers, its automatic reply goes 
   </Accordion>
 
   <Accordion title="Live stream preview">
-    OpenClaw can stream a draft reply by sending a temporary message and editing it. `channels.discord.streaming.mode` defaults to `progress`. `streamMode` is a legacy alias; run `openclaw doctor --fix` to rewrite it to the nested `streaming` format.
+    NightClaw can stream a draft reply by sending a temporary message and editing it. `channels.discord.streaming.mode` defaults to `progress`. `streamMode` is a legacy alias; run `openclaw doctor --fix` to rewrite it to the nested `streaming` format.
 
 ```json5
 {
@@ -141,7 +141,7 @@ If the bot creates a thread on the message it answers, its automatic reply goes 
   </Accordion>
 
   <Accordion title="Ack reactions">
-    `ackReaction` adds an acknowledgement emoji while OpenClaw processes an inbound message. The reaction stays stable during work; actual failures switch to the error reaction.
+    `ackReaction` adds an acknowledgement emoji while NightClaw processes an inbound message. The reaction stays stable during work; actual failures switch to the error reaction.
 
     Resolution order:
 
@@ -201,7 +201,7 @@ If the bot creates a thread on the message it answers, its automatic reply goes 
 
 <a id="components-v2-ui" />
 
-Agents send Discord components v2 containers with the message tool's `components` payload. Interaction results route back to the agent as normal inbound messages and follow `replyToMode`. OpenClaw also uses components v2 for exec approvals and cross-context markers.
+Agents send Discord components v2 containers with the message tool's `components` payload. Interaction results route back to the agent as normal inbound messages and follow `replyToMode`. NightClaw also uses components v2 for exec approvals and cross-context markers.
 
 `components` is a Discord-specific message tool extension, available whenever Discord is configured. Use `presentation` when the same rich message must work across channels. Legacy `embeds` still work but are ignored when components v2 are present.
 
@@ -231,7 +231,7 @@ Modal forms:
 
 - Add `components.modal` with up to 5 fields
 - Field types: `text`, `checkbox`, `radio`, `select`, `role-select`, `user-select`
-- OpenClaw adds the trigger button
+- NightClaw adds the trigger button
 
 Example:
 
@@ -302,11 +302,11 @@ Example:
 
     Native approvals need at least one resolved approver. Discord does not infer approvers from channel `allowFrom`, legacy `dm.allowFrom`, or direct-message `defaultTo`.
 
-    With `target: "channel"` or `"both"`, the prompt is visible in the channel, but only resolved approvers can use the buttons; others get an ephemeral denial. Prompts include the command text, so use channel delivery only in trusted channels. If the channel ID cannot be derived from the session key, OpenClaw uses DM delivery.
+    With `target: "channel"` or `"both"`, the prompt is visible in the channel, but only resolved approvers can use the buttons; others get an ephemeral denial. Prompts include the command text, so use channel delivery only in trusted channels. If the channel ID cannot be derived from the session key, NightClaw uses DM delivery.
 
     Owner-only group commands such as `/diagnostics` and `/export-trajectory` send approval prompts and results privately: by Discord DM when the owner has a Discord owner route, otherwise by the first available route in `commands.ownerAllowFrom`, such as Telegram.
 
-    The approval buttons are the main approval path. If the native approval runtime is not active, OpenClaw keeps the `/approve <id> <decision>` prompt visible. If no target can receive the native card, OpenClaw posts a notice in the same chat with the exact `/approve` command. Approvals expire after 30 minutes by default.
+    The approval buttons are the main approval path. If the native approval runtime is not active, NightClaw keeps the `/approve <id> <decision>` prompt visible. If no target can receive the native card, NightClaw posts a notice in the same chat with the exact `/approve` command. Approvals expire after 30 minutes by default.
 
     See [Exec approvals](/tools/exec-approvals).
 

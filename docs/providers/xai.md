@@ -1,12 +1,12 @@
 ---
-summary: "Use xAI Grok models in OpenClaw"
+summary: "Use xAI Grok models in NightClaw"
 read_when:
-  - You want to use Grok models in OpenClaw
+  - You want to use Grok models in NightClaw
   - You are configuring xAI auth or model ids
 title: "xAI"
 ---
 
-OpenClaw ships a bundled `xai` provider plugin for Grok models. The
+NightClaw ships a bundled `xai` provider plugin for Grok models. The
 recommended path is Grok OAuth with an eligible SuperGrok or X Premium
 subscription. Only Grok requests go to xAI's API.
 
@@ -65,7 +65,7 @@ consent screen may show Grok Build.
 </Steps>
 
 <Note>
-OpenClaw uses the xAI Responses API. The same OAuth or API-key credential also
+NightClaw uses the xAI Responses API. The same OAuth or API-key credential also
 powers `web_search` (provider id `grok`), `x_search`, `code_execution`,
 speech/transcription, and xAI image/video generation. A key stored under
 `plugins.entries.xai.config.webSearch.apiKey` is also a fallback for the model
@@ -74,7 +74,7 @@ provider.
 
 `openclaw status --usage`, `/status`, and the Control UI usage cards show
 SuperGrok quota and reset time when xAI is signed in with OAuth. If xAI omits
-included-usage fields for a valid billing period, OpenClaw shows "Included
+included-usage fields for a valid billing period, NightClaw shows "Included
 usage omitted". Pay-as-you-go counters and API-key-only setups are not shown as
 SuperGrok quota, because xAI Console API credits are billed separately.
 
@@ -142,7 +142,7 @@ Catalog context and cost metadata follow xAI's
 [model pages](https://docs.x.ai/developers/models) and
 [pricing page](https://docs.x.ai/developers/pricing). Above xAI's 200k-token
 long-context threshold, Grok 4.5, 4.6, and 4.7 input, cached-input, and output
-rates double; OpenClaw's catalog records the short-context rates. The
+rates double; NightClaw's catalog records the short-context rates. The
 `grok-build-latest` alias stays pinned to Grok 4.5, while xAI's current
 [Grok Build](https://docs.x.ai/build/overview) agent uses Grok 4.7. Supported
 aliases outside the curated list record pricing as zero, meaning unknown.
@@ -157,10 +157,10 @@ reasoning effort off.
 
 ## Feature coverage
 
-| xAI capability             | OpenClaw surface                        | Status                                               |
+| xAI capability             | NightClaw surface                        | Status                                               |
 | -------------------------- | --------------------------------------- | ---------------------------------------------------- |
 | Chat / Responses           | `xai/<model>` model provider            | Yes                                                  |
-| Context compaction         | `/compact` and threshold compaction     | Yes (OpenClaw checkpoint)                            |
+| Context compaction         | `/compact` and threshold compaction     | Yes (NightClaw checkpoint)                            |
 | Server-side web search     | `web_search` provider `grok`            | Yes                                                  |
 | Server-side X search       | `x_search` tool                         | Yes                                                  |
 | Server-side code execution | `code_execution` tool                   | Yes                                                  |
@@ -171,7 +171,7 @@ reasoning effort off.
 | Batch speech-to-text       | `tools.media.audio` media understanding | Yes                                                  |
 | Streaming speech-to-text   | Voice Call `streaming.provider: "xai"`  | Yes                                                  |
 | Realtime voice             | Talk `talk.realtime.provider: "xai"`    | Yes; gateway-relay for native Talk nodes             |
-| Files / batches            | Generic model API compatibility only    | Not a first-class OpenClaw tool                      |
+| Files / batches            | Generic model API compatibility only    | Not a first-class NightClaw tool                      |
 
 Inline GIF vision input is sent to xAI as a first-frame JPEG; PNG, JPEG, and
 WebP keep their formats.
@@ -221,7 +221,7 @@ is set; the Grok 4.3 examples below are overrides.
 <Warning>
   `x_search` and `code_execution` run on xAI's servers. xAI bills $5 per 1,000
   tool calls, plus the model's input and output tokens. With each tool's
-  `enabled` setting omitted, OpenClaw exposes it only for an active xAI model.
+  `enabled` setting omitted, NightClaw exposes it only for an active xAI model.
   A known non-xAI model provider requires an explicit per-tool `enabled: true`,
   except that Grok OAuth sign-in exposes `x_search` without it: those searches
   use only the OAuth subscription credential and never fall back to an API key.
@@ -269,7 +269,7 @@ is set; the Grok 4.3 examples below are overrides.
     <Warning>
     Local video buffers are not accepted. Use remote `http(s)` URLs for video
     edit/extend inputs. Image-to-video accepts local image buffers because
-    OpenClaw encodes those as data URLs for xAI.
+    NightClaw encodes those as data URLs for xAI.
     </Warning>
 
     Video 1.5 also accepts the `grok-imagine-video-1.5-preview` and
@@ -326,7 +326,7 @@ is set; the Grok 4.3 examples below are overrides.
     are blocked without that opt-in.
 
     Provider-qualified image model IDs pass through to xAI, including IDs not in
-    OpenClaw's catalog. An unknown bare model override fails instead of
+    NightClaw's catalog. An unknown bare model override fails instead of
     selecting the default.
 
     To use xAI as the default image provider:
@@ -391,7 +391,7 @@ is set; the Grok 4.3 examples below are overrides.
   </Accordion>
 
   <Accordion title="Speech-to-text">
-    The bundled `xai` plugin registers batch speech-to-text through OpenClaw's
+    The bundled `xai` plugin registers batch speech-to-text through NightClaw's
     media-understanding transcription surface.
 
     - Endpoint: xAI REST `/v1/stt`
@@ -485,7 +485,7 @@ is set; the Grok 4.3 examples below are overrides.
     - Default voice: `eve`
     - Transport: `gateway-relay` (iOS, Android, and Control UI relay paths)
     - Audio: PCM16 24 kHz or G.711 µ-law 8 kHz
-    - Barge-in: xAI server VAD interrupts the response; OpenClaw clears queued playback
+    - Barge-in: xAI server VAD interrupts the response; NightClaw clears queued playback
       and truncates unplayed provider history
 
     Configure Talk on the Gateway:
@@ -531,7 +531,7 @@ is set; the Grok 4.3 examples below are overrides.
   </Accordion>
 
   <Accordion title="x_search configuration">
-    The bundled xAI plugin exposes `x_search` as an OpenClaw tool for
+    The bundled xAI plugin exposes `x_search` as an NightClaw tool for
     searching X (formerly Twitter) content via Grok.
 
     Config path: `plugins.entries.xai.config.xSearch`
@@ -568,7 +568,7 @@ is set; the Grok 4.3 examples below are overrides.
   </Accordion>
 
   <Accordion title="Code execution configuration">
-    The bundled xAI plugin exposes `code_execution` as an OpenClaw tool for
+    The bundled xAI plugin exposes `code_execution` as an NightClaw tool for
     remote code execution in xAI's sandbox environment.
 
     Config path: `plugins.entries.xai.config.codeExecution`
@@ -604,8 +604,8 @@ is set; the Grok 4.3 examples below are overrides.
   </Accordion>
 
   <Accordion title="Known limits">
-    - OpenClaw does not expose the xAI multi-agent models, because they do not
-      accept the client-side tools OpenClaw's agent loop uses. See the
+    - NightClaw does not expose the xAI multi-agent models, because they do not
+      accept the client-side tools NightClaw's agent loop uses. See the
       [xAI multi-agent limitations](https://docs.x.ai/developers/model-capabilities/text/multi-agent#limitations).
     - Realtime voice supports gateway-relay Talk only.
     - Image `quality`, `mask`, and extra native aspect ratios are not exposed.

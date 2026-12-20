@@ -81,7 +81,7 @@ These auth-related config keys can be set via environment variables instead of `
 ## History context
 
 If someone corrects a text message in a group chat or channel while a question is waiting,
-OpenClaw can use the correction in the history selected for that question. The edit must
+NightClaw can use the correction in the history selected for that question. The edit must
 reach the running bot before it submits the question. An edit alone never starts a reply.
 This covers individual messages already in history, excluding combined posts and attachments.
 
@@ -142,7 +142,7 @@ Key settings (see [/gateway/configuration](/gateway/configuration) for shared ch
 
 Public cloud is the default; normal public-cloud bots need neither `cloud` nor `serviceUrl`. Inbound replies use the incoming turn context. Proactive operations (sends, edits, deletes, cards, polls, file-consent messages, and queued long-running replies) use the stored conversation reference `serviceUrl`, which must match the configured boundary. The public cloud accepts only the public Teams Connector host `https://smba.trafficmanager.net/`.
 
-| Teams environment | OpenClaw config                                             | Proactive `serviceUrl`                             |
+| Teams environment | NightClaw config                                             | Proactive `serviceUrl`                             |
 | ----------------- | ----------------------------------------------------------- | -------------------------------------------------- |
 | Public            | no cloud/serviceUrl config needed                           | `https://smba.trafficmanager.net/teams`            |
 | GCC               | set `serviceUrl`; no separate Teams SDK cloud preset exists | `https://smba.infra.gcc.teams.microsoft.com/teams` |

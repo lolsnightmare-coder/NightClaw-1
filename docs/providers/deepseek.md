@@ -2,7 +2,7 @@
 summary: "DeepSeek setup (auth + model selection)"
 title: "DeepSeek"
 read_when:
-  - You want to use DeepSeek with OpenClaw
+  - You want to use DeepSeek with NightClaw
   - You need the API key env var or CLI auth choice
 ---
 
@@ -45,7 +45,7 @@ DeepSeek retired `deepseek-chat` and `deepseek-reasoner` on July 24, 2026 at
 
 DeepSeek routes the legacy aliases `deepseek-v4-flash` and
 `deepseek-v4-flash-vision-exp` to V4.1 Flash and bills them at Flash rates;
-OpenClaw gives them the same prices and image support, and existing selections
+NightClaw gives them the same prices and image support, and existing selections
 stay valid. Exact older bundled pricing snapshots are refreshed; custom prices
 and token limits are kept. For images, select `deepseek/deepseek-flash` (PNG, JPEG,
 GIF, WebP; see [DeepSeek vision](https://api-docs.deepseek.com/guides/vision)).
@@ -73,7 +73,7 @@ page is authoritative for billing.
 - DeepSeek has no priority service tier for Fast mode; Flash is a model choice,
   not a speed tier.
 - When a DeepSeek model emits DSML tool markup as text (including through
-  OpenRouter or another OpenAI-compatible provider), OpenClaw recovers valid
+  OpenRouter or another OpenAI-compatible provider), NightClaw recovers valid
   `calls`, `tool_calls`, `tool_call`, and `function_calls` blocks into tool
   calls, including doubled fullwidth markers with a separator space. Direct
   provider calls and tool-free finalization hide these blocks without running
@@ -142,7 +142,7 @@ set for search.
 
 ```javascript
 await web_search({
-  query: "OpenClaw site:github.com lang:en after:2026-10-01",
+  query: "NightClaw site:github.com lang:en after:2026-10-01",
   count: 5,
 });
 ```

@@ -1,8 +1,8 @@
 ---
-summary: "Use OpenRouter's unified API to access many models in OpenClaw"
+summary: "Use OpenRouter's unified API to access many models in NightClaw"
 read_when:
   - You want a single API key for many LLMs
-  - You want to run models via OpenRouter in OpenClaw
+  - You want to run models via OpenRouter in NightClaw
   - You want to use Jev or Parallel for typed decisions through OpenRouter
   - You want to use OpenRouter for image generation
   - You want to use OpenRouter for music generation
@@ -38,7 +38,7 @@ or the local loopback address; other addresses ask you to paste the redirect.
         openclaw onboard --auth-choice openrouter-oauth
         ```
 
-        OpenClaw opens OpenRouter's PKCE browser sign-in, exchanges the code
+        NightClaw opens OpenRouter's PKCE browser sign-in, exchanges the code
         for an OpenRouter API key, and stores it in the `openrouter:default`
         profile. A browser on another computer can finish sign-in by pasting the
         redirect URL it ended on.
@@ -95,7 +95,7 @@ or the local loopback address; other addresses ask you to paste the redirect.
 <Note>
 Model refs follow the pattern `openrouter/<provider>/<model>`. For the full list of
 providers and models OpenRouter routes to, see [OpenRouter's model catalog](https://openrouter.ai/models).
-For how OpenClaw resolves model refs and failover, see [Model selection](/concepts/model-providers).
+For how NightClaw resolves model refs and failover, see [Model selection](/concepts/model-providers).
 </Note>
 
 Bundled starter models:
@@ -110,7 +110,7 @@ Any other `openrouter/<provider>/<model>` ref, including
 `openrouter/openrouter/fusion` (see [Fusion router](#fusion-router)), resolves
 dynamically against OpenRouter's live model catalog.
 
-When a model's `supported_parameters` omits `tools`, OpenClaw sends no tool
+When a model's `supported_parameters` omits `tools`, NightClaw sends no tool
 definitions. On `openrouter.ai` routes, tool definitions use
 `function.strict: false`; `compat.supportsStrictMode: false` omits the field.
 
@@ -122,7 +122,7 @@ entries. See [OpenRouter model variants](https://openrouter.ai/docs/guides/routi
 ## Spending budget errors
 
 OpenRouter returns HTTP 403 when a guardrail, workspace, or API-key spending
-budget is exhausted. OpenClaw reports this as a billing problem; signing in
+budget is exhausted. NightClaw reports this as a billing problem; signing in
 again does not help. Wait for the reported reset time or ask your administrator
 to raise the limit. Lifetime workspace budgets do not reset.
 
@@ -191,7 +191,7 @@ latest alias follows new releases; pin 1.14 for reproducibility.
 Supply instructions for every question. Boolean criteria, when given, must
 describe both true and false. Jev returns no prose or reasoning trace. Remote
 images are not fetched or resized, and Image and Box support are experimental
-upstream. OpenClaw reports token counts and actual `usage.cost` as returned.
+upstream. NightClaw reports token counts and actual `usage.cost` as returned.
 
 Requests go to `/systemone` on the OpenRouter base URL, including a custom
 proxy path prefix, with your auth and provider routing preferences. A
@@ -375,10 +375,10 @@ example, to turn off ElevenLabs Scribe's audio-event tags such as
 
 ## Fusion router
 
-OpenRouter Fusion sends one OpenClaw model ref to several OpenRouter models in
+OpenRouter Fusion sends one NightClaw model ref to several OpenRouter models in
 parallel, has OpenRouter judge their answers, and returns one final response
 through the normal OpenRouter endpoint. The upstream model slug is
-`openrouter/fusion`, so the OpenClaw model ref carries both the OpenClaw
+`openrouter/fusion`, so the NightClaw model ref carries both the NightClaw
 provider prefix and the upstream OpenRouter namespace:
 
 ```bash
@@ -422,7 +422,7 @@ omit the `env.vars.OPENROUTER_API_KEY` line below.
 
 `analysis_models` is the parallel panel; `model` inside the Fusion plugin is
 the judge. Do not set top-level `tool_choice` to `"required"` to force Fusion;
-it may pick one of OpenClaw's tools instead. The system prompt lists the
+it may pick one of NightClaw's tools instead. The system prompt lists the
 configured panel and judge so the agent can describe them.
 
 Fusion is slower than a single-model request. Use it for deliberate answers or
@@ -450,18 +450,18 @@ openclaw models auth login --provider openrouter --method oauth
 openclaw models auth login --provider openrouter --method api-key
 ```
 
-On requests to OpenRouter endpoints (`openrouter.ai`), OpenClaw adds OpenRouter's
+On requests to OpenRouter endpoints (`openrouter.ai`), NightClaw adds OpenRouter's
 documented app-attribution headers. This applies to the bundled `openrouter`
 provider and to custom provider ids whose `baseUrl` points at OpenRouter:
 
 | Header                    | Value                      |
 | ------------------------- | -------------------------- |
 | `HTTP-Referer`            | `https://openclaw.ai`      |
-| `X-OpenRouter-Title`      | `OpenClaw`                 |
+| `X-OpenRouter-Title`      | `NightClaw`                 |
 | `X-OpenRouter-Categories` | `personal-agent,cli-agent` |
 
 <Warning>
-If you repoint the OpenRouter provider at some other proxy or base URL, OpenClaw
+If you repoint the OpenRouter provider at some other proxy or base URL, NightClaw
 does **not** inject those OpenRouter-specific headers or prompt-cache markers.
 </Warning>
 
@@ -527,7 +527,7 @@ does **not** inject those OpenRouter-specific headers or prompt-cache markers.
     `openrouter/deepseek-v4-flash` and `openrouter/deepseek-v4-pro` expand to
     `openrouter/deepseek/deepseek-v4-flash` and
     `openrouter/deepseek/deepseek-v4-pro`, keeping routing suffixes. On verified
-    routes, OpenClaw fills missing `reasoning_content` on replayed turns.
+    routes, NightClaw fills missing `reasoning_content` on replayed turns.
     `xhigh`/`max` map to `reasoning.effort: "xhigh"`, other levels to `high`,
     and `/think off` sends `reasoning.effort: "none"` and removes replay fields.
   </Accordion>

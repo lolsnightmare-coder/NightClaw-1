@@ -2,7 +2,7 @@
 summary: "Telnyx setup for OpenAI-compatible AI inference"
 title: "Telnyx"
 read_when:
-  - You want to run Telnyx-hosted models in OpenClaw
+  - You want to run Telnyx-hosted models in NightClaw
   - You want one OpenAI-compatible API for Telnyx AI inference
 ---
 
@@ -10,7 +10,7 @@ read_when:
 provides hosted, OpenAI-compatible access to open-weight models plus proxied
 frontier routes. The vendor-maintained external
 [`@telnyx/openclaw-provider`](https://github.com/team-telnyx/openclaw-telnyx-provider)
-plugin supplies the runtime; OpenClaw carries its catalog and onboarding
+plugin supplies the runtime; NightClaw carries its catalog and onboarding
 metadata. Follow [OpenAI-compatible providers](/providers/openai-compatible)
 for auth and config; Telnyx-specific values are below.
 
@@ -27,7 +27,7 @@ for auth and config; Telnyx-specific values are below.
 
 ## Install
 
-`@telnyx/openclaw-provider@0.2.0` requires OpenClaw `2026.8.1` or newer. Run
+`@telnyx/openclaw-provider@0.2.0` requires NightClaw `2026.8.1` or newer. Run
 `openclaw update` first if needed, then:
 
 ```bash

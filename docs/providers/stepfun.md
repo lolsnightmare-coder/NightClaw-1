@@ -1,7 +1,7 @@
 ---
-summary: "Use StepFun models with OpenClaw"
+summary: "Use StepFun models with NightClaw"
 read_when:
-  - You want StepFun models in OpenClaw
+  - You want StepFun models in NightClaw
   - You need StepFun setup guidance
 title: "StepFun"
 ---
@@ -58,8 +58,8 @@ enabled; custom model rows stay intact.
 
 All models are reasoning models.
 
-- `step-3.7-flash` accepts text and image input through OpenClaw. StepFun's API
-  also supports video, which OpenClaw does not declare as an input modality for
+- `step-3.7-flash` accepts text and image input through NightClaw. StepFun's API
+  also supports video, which NightClaw does not declare as an input modality for
   StepFun models.
 - Step 3.7 supports `low`, `medium`, and `high` reasoning effort. Because the
   model has no non-reasoning mode, `/think off` maps to `low`. Its

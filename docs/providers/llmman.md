@@ -1,7 +1,7 @@
 ---
-summary: "Run OpenClaw with llmman (local models, hosted providers, and hybrid local + hosted routing)"
+summary: "Run NightClaw with llmman (local models, hosted providers, and hybrid local + hosted routing)"
 read_when:
-  - You want to run OpenClaw against local GGUF or safetensors models through llmman
+  - You want to run NightClaw against local GGUF or safetensors models through llmman
   - You want hybrid inference that keeps small requests local and overflows large ones to a hosted model
   - You need llmman setup, configuration, vision, or troubleshooting guidance
 title: "llmman"
@@ -11,7 +11,7 @@ title: "llmman"
 any registry or Hugging Face and serves them through upstream engines:
 `llama-server` for GGUF, `vllm` or `mlx-lm` for safetensors. One daemon exposes
 Ollama-, OpenAI-, and Anthropic-compatible APIs and can forward requests to
-hosted providers. OpenClaw uses the `openai-completions` adapter on `/v1`.
+hosted providers. NightClaw uses the `openai-completions` adapter on `/v1`.
 
 | Mode              | What it uses                                                                                          |
 | ----------------- | ----------------------------------------------------------------------------------------------------- |
@@ -32,19 +32,19 @@ authentication behavior reflects [v0.1.552](https://github.com/llmmanorg/llmman/
 
 ## Auth rules
 
-- **Loopback, no keys configured:** llmman needs no key. OpenClaw still needs a
+- **Loopback, no keys configured:** llmman needs no key. NightClaw still needs a
   non-empty `apiKey` on the provider entry. This page uses
   `LLMMAN_API_KEY=llmman-local` with `apiKey: "${LLMMAN_API_KEY}"`; a literal
   `apiKey: "llmman-local"` also works.
 - **`LLMMAN_API_KEYS` set:** llmman enforces it on every bind, including
-  loopback. Set OpenClaw's `LLMMAN_API_KEY` to that key; `llmman-local` gets a `401`.
+  loopback. Set NightClaw's `LLMMAN_API_KEY` to that key; `llmman-local` gets a `401`.
 - **Bound off loopback:** llmman 0.1.386+ refuses to start without
   `LLMMAN_API_KEYS`. Never use `LLMMAN_AUTH=off` on a public interface.
-- **Hybrid and hosted refs:** llmman forwards OpenClaw's bearer to the hosted
+- **Hybrid and hosted refs:** llmman forwards NightClaw's bearer to the hosted
   provider as its API key, except the literal placeholder `llmman`, which tells
   the daemon to use its own key. See [Hosted-provider key](#hosted-provider-key).
 - **Env substitution:** `${LLMMAN_API_KEY}` resolves from the Gateway process
-  environment or `~/.openclaw/.env`. If it is missing, OpenClaw logs a config
+  environment or `~/.openclaw/.env`. If it is missing, NightClaw logs a config
   warning and treats the provider as unavailable. See [Environment](/help/environment).
 
 ## Getting started
@@ -73,7 +73,7 @@ another host, use the manual config below.
 
     `llmman serve` listens on `127.0.0.1:17434` (an optional model argument preloads it), loads a model on its first request, and unloads it after five idle minutes. GPU acceleration is auto-detected. Tune the daemon with `LLMMAN_HOST`, `LLMMAN_CONTEXT_LENGTH`, and `LLMMAN_KEEP_ALIVE` (see [Advanced configuration](#advanced-configuration)).
 
-    llmman uses up to 262,144 tokens of context, capped to the model's trained context. `llmman ps` shows the context a loaded model got; keep OpenClaw's `contextWindow` at or below it.
+    llmman uses up to 262,144 tokens of context, capped to the model's trained context. `llmman ps` shows the context a loaded model got; keep NightClaw's `contextWindow` at or below it.
 
   </Step>
   <Step title="Verify the server">
@@ -152,14 +152,14 @@ agent runtime timeout.
 
 ## Model discovery
 
-With a saved key and no `models.providers.llmman` entry, OpenClaw discovers
+With a saved key and no `models.providers.llmman` entry, NightClaw discovers
 models from `http://127.0.0.1:17434/v1/models`. Display names drop
 `docker.io/ai/` and `:latest`; ids are unchanged. A `models.providers.llmman`
 entry takes precedence: only its declared models are used, unless
 `agents.defaults.models` also has `"llmman/*": {}`. Declare models with a
 provider-local `id` (no `llmman/` prefix).
 
-If discovery fails, OpenClaw keeps the last successful list. A successful empty
+If discovery fails, NightClaw keeps the last successful list. A successful empty
 response clears it.
 
 | Behavior     | Detail                                                                                                                                      |
@@ -256,7 +256,7 @@ every request.
 ### Hosted-provider key
 
 <Tabs>
-  <Tab title="OpenClaw presents the key (recommended)">
+  <Tab title="NightClaw presents the key (recommended)">
     Set the llmman provider's `apiKey` to the hosted provider's key. llmman forwards it per request and does not store it.
 
     ```bash
@@ -331,7 +331,7 @@ every request.
 ```
 
 Set `LLMMAN_CONTEXT_LENGTH=65536` in the daemon's environment to match. The
-byte budget is fixed at daemon startup; OpenClaw's `contextWindow` does not
+byte budget is fixed at daemon startup; NightClaw's `contextWindow` does not
 change it. Set the pair's `contextWindow` to the local model's context so most
 turns stay local, or to the hosted window for fewer compactions and more hosted
 traffic.
@@ -386,12 +386,12 @@ same base URL can force one side:
 Use `/model llmman-cloud/...` for a hosted turn, or
 `headers: { "x-llmman-route": "local" }` for an entry that never leaves the machine.
 
-### Hybrid versus OpenClaw fallbacks
+### Hybrid versus NightClaw fallbacks
 
 | Mechanism                         | Decides                    | Switches on                                                    |
 | --------------------------------- | -------------------------- | -------------------------------------------------------------- |
 | llmman hybrid pair                | Per request, inside llmman | Request size versus local context, or an explicit route header |
-| `agents.defaults.model.fallbacks` | Per turn, inside OpenClaw  | Provider errors, timeouts, rate limits, auth failures          |
+| `agents.defaults.model.fallbacks` | Per turn, inside NightClaw  | Provider errors, timeouts, rate limits, auth failures          |
 
 They compose. Add a direct hosted fallback for when llmman is down:
 
@@ -443,7 +443,7 @@ and prices. For direct access, use the [OpenAI](/providers/openai) provider.
 
 Models with a companion `mmproj` projector, such as `qwen3.8` and `gemma4:e4b`,
 are vision-capable (`llmman show <model>` logs `found companion mmproj file`).
-Mark them `input: ["text", "image"]`; OpenClaw rejects image requests for
+Mark them `input: ["text", "image"]`; NightClaw rejects image requests for
 models that are not.
 
 ```bash
@@ -487,7 +487,7 @@ default image-understanding model:
 
 <Tabs>
   <Tab title="LAN llmman host">
-    Start the server on the GPU box with `LLMMAN_HOST=0.0.0.0` and `LLMMAN_API_KEYS=<key>` (optionally `LLMMAN_CONTEXT_LENGTH=65536`), then set OpenClaw's `LLMMAN_API_KEY` to the same key:
+    Start the server on the GPU box with `LLMMAN_HOST=0.0.0.0` and `LLMMAN_API_KEYS=<key>` (optionally `LLMMAN_CONTEXT_LENGTH=65536`), then set NightClaw's `LLMMAN_API_KEY` to the same key:
 
     ```json5
     {
@@ -519,7 +519,7 @@ default image-understanding model:
   </Tab>
 
   <Tab title="On-demand startup">
-    OpenClaw starts llmman when a `llmman/...` model is requested. `idleStopMs: 0` keeps it running until OpenClaw exits; a positive value stops it after that many idle milliseconds:
+    NightClaw starts llmman when a `llmman/...` model is requested. `idleStopMs: 0` keeps it running until NightClaw exits; a positive value stops it after that many idle milliseconds:
 
     ```json5
     {
@@ -689,7 +689,7 @@ default image-understanding model:
 
     When `LLMMAN_CONTEXT_LENGTH` is unset for GGUF, llmman uses `262144` or the trained context if smaller, and on out-of-memory halves it down to 16,384. On Linux, `llmman serve --ociman docker|podman` runs `llama-server` from `ghcr.io/ggml-org/llama.cpp` images. `llmman ps` shows loaded models; `llmman stop <model>` unloads one.
 
-    In OpenClaw, `contextWindow` declares the model window and `contextTokens` caps active input; keep both at or below the server context.
+    In NightClaw, `contextWindow` declares the model window and `contextTokens` caps active input; keep both at or below the server context.
 
   </Accordion>
 
@@ -786,7 +786,7 @@ default image-understanding model:
   </Accordion>
 
   <Accordion title="Ollama-compatible API">
-    llmman also implements `/api/chat`, `/api/tags`, `/api/show`, and `/api/ps`. To use the native route from OpenClaw, keep a custom provider id (not `ollama`, whose discovery marks every llmman model `compat.supportsTools: false`), set `api: "ollama"`, omit `/v1`, and list models explicitly:
+    llmman also implements `/api/chat`, `/api/tags`, `/api/show`, and `/api/ps`. To use the native route from NightClaw, keep a custom provider id (not `ollama`, whose discovery marks every llmman model `compat.supportsTools: false`), set `api: "ollama"`, omit `/v1`, and list models explicitly:
 
     ```json5
     {
@@ -818,7 +818,7 @@ default image-understanding model:
     llmman forwards content and tool schemas unchanged, so compatibility depends on the engine and model:
 
     - `messages[].content: invalid type: sequence, expected a string` → set `compat.requiresStringContent: true` on the model.
-    - `400 JSON schema conversion failed` → `llama-server` could not compile a tool schema. Update OpenClaw, disable the offending third-party tool or MCP server for that agent, and use `compat.supportsTools: false` only as a last resort.
+    - `400 JSON schema conversion failed` → `llama-server` could not compile a tool schema. Update NightClaw, disable the offending third-party tool or MCP server for that agent, and use `compat.supportsTools: false` only as a last resort.
 
     ```json5
     {
@@ -841,7 +841,7 @@ default image-understanding model:
     }
     ```
 
-    OpenClaw treats llmman as a proxy route: no `service_tier`, Responses `store`, prompt-cache hints, or attribution headers, and `compat.supportsDeveloperRole` is `false`. Add vendor fields with `agents.defaults.models["llmman/<model>"].params.extra_body`.
+    NightClaw treats llmman as a proxy route: no `service_tier`, Responses `store`, prompt-cache hints, or attribution headers, and `compat.supportsDeveloperRole` is `false`. Add vendor fields with `agents.defaults.models["llmman/<model>"].params.extra_body`.
 
   </Accordion>
 </AccordionGroup>
@@ -850,7 +850,7 @@ default image-understanding model:
 
 <AccordionGroup>
   <Accordion title="curl /v1/models fails">
-    `llmman serve` is not running or not reachable. If you set `LLMMAN_HOST`, update OpenClaw's `baseUrl` and `healthUrl`. If `curl` works but OpenClaw does not, check whether the Gateway runs on another machine, container, or service account.
+    `llmman serve` is not running or not reachable. If you set `LLMMAN_HOST`, update NightClaw's `baseUrl` and `healthUrl`. If `curl` works but NightClaw does not, check whether the Gateway runs on another machine, container, or service account.
   </Accordion>
 
   <Accordion title="Provider unavailable or secrets could not be resolved">
@@ -866,7 +866,7 @@ default image-understanding model:
   </Accordion>
 
   <Accordion title="Hybrid request fails with no API key for provider">
-    OpenClaw sent a marker (`llmman-local`) instead of a real key, the daemon has no key for the `llmman` placeholder, or the daemon is off loopback. See [Hosted-provider key](#hosted-provider-key).
+    NightClaw sent a marker (`llmman-local`) instead of a real key, the daemon has no key for the `llmman` placeholder, or the daemon is off loopback. See [Hosted-provider key](#hosted-provider-key).
   </Accordion>
 
   <Accordion title="Hybrid requests never go hosted (or always do)">
@@ -894,7 +894,7 @@ default image-understanding model:
 
 <CardGroup cols={2}>
   <Card title="Local models" href="/gateway/local-models" icon="server">
-    Running OpenClaw against local model servers.
+    Running NightClaw against local model servers.
   </Card>
   <Card title="Local model services" href="/gateway/local-model-services" icon="play">
     Starting local model servers on demand for configured providers.

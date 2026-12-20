@@ -86,7 +86,7 @@ For proactive sends into a stored channel conversation (queued tool-call replies
 
 ### Thread context preservation
 
-When `replyStyle: "thread"` is in effect and the bot was @mentioned from inside a channel thread, OpenClaw re-attaches the original thread root to the outbound conversation reference (`19:...@thread.tacv2;messageid=<root>`) so the reply lands inside the same thread. This holds for both live (in-turn) sends and proactive sends made after the Bot Framework turn context has expired (e.g., long-running agents, queued tool-call replies via `mcp__openclaw__message`).
+When `replyStyle: "thread"` is in effect and the bot was @mentioned from inside a channel thread, NightClaw re-attaches the original thread root to the outbound conversation reference (`19:...@thread.tacv2;messageid=<root>`) so the reply lands inside the same thread. This holds for both live (in-turn) sends and proactive sends made after the Bot Framework turn context has expired (e.g., long-running agents, queued tool-call replies via `mcp__openclaw__message`).
 
 The thread root is taken from the stored `threadId` on the conversation reference. Older stored references that predate `threadId` fall back to `activityId` (whatever inbound activity last seeded the conversation), so existing deployments keep working without a re-seed.
 
@@ -121,7 +121,7 @@ an escaped backslash. The same formatting applies to message edits and file capt
 - For explicit file-first sends, use `action=upload-file` with `media` / `filePath` / `path`; optional `message` becomes the accompanying text/comment, and `filename` (or `title`) overrides the uploaded name.
 
 Without Graph permissions, channel messages with images arrive as text-only (the image content is not accessible to the bot).
-By default, OpenClaw only downloads media from Microsoft/Teams hostnames. Override with `channels.msteams.mediaAllowHosts` (use `["*"]` to allow any host).
+By default, NightClaw only downloads media from Microsoft/Teams hostnames. Override with `channels.msteams.mediaAllowHosts` (use `["*"]` to allow any host).
 Authorization headers are only attached for hosts in `channels.msteams.mediaAuthAllowHosts` (defaults follow `channels.msteams.cloud`; see [Configuration](/channels/msteams/configuration) for the per-cloud defaults and a US government example, since setting the list replaces the defaults). Each host receives one token: Graph and SharePoint hosts the Graph token, other hosts the Bot Framework token. Keep this list strict (avoid multi-tenant suffixes).
 
 ## Sending files in group chats
@@ -162,7 +162,7 @@ Group chats and private/shared channels require an explicit site. An explicit `s
    # Response includes: "id": "contoso.sharepoint.com,guid1,guid2"
    ```
 
-4. **Configure OpenClaw:**
+4. **Configure NightClaw:**
 
    ```json5
    {
@@ -183,7 +183,7 @@ Group chats and private/shared channels require an explicit site. An explicit `s
 | Group chat + `Sites.ReadWrite.All` + a supported chat-member read grant | Per-user sharing link (only chat members can access)      |
 | Group chat without a supported chat-member read grant                   | Send is blocked                                           |
 
-Per-user sharing is more secure since only chat participants can access the file. OpenClaw requires a successful member lookup for group chats; timeouts, transport failures, empty results, and Graph API denials fail the send instead of widening access to the organization.
+Per-user sharing is more secure since only chat participants can access the file. NightClaw requires a successful member lookup for group chats; timeouts, transport failures, empty results, and Graph API denials fail the send instead of widening access to the organization.
 
 ### Fallback behavior
 
@@ -198,7 +198,7 @@ Per-user sharing is more secure since only chat participants can access the file
 
 ### Files stored location
 
-Uploaded files are stored in a `/OpenClawShared/` folder in the resolved or configured SharePoint site's default document library.
+Uploaded files are stored in a `/NightClawShared/` folder in the resolved or configured SharePoint site's default document library.
 
 ## Formatting
 

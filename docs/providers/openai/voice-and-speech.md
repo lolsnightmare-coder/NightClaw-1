@@ -60,7 +60,7 @@ sidebarTitle: "Voice and speech"
 
   <Accordion title="Speech-to-text">
     The bundled `openai` plugin registers batch speech-to-text through
-    OpenClaw's media-understanding transcription surface.
+    NightClaw's media-understanding transcription surface.
 
     Batch transcription can use the selected API-key or ChatGPT OAuth profile
     when the account permits it; access and quota errors do not switch
@@ -169,21 +169,21 @@ sidebarTitle: "Voice and speech"
     ```
 
     The default is `wss://api.openai.com/v1/realtime`. Give the complete
-    endpoint path, not just `/v1`; path and query are kept, and OpenClaw sets
+    endpoint path, not just `/v1`; path and query are kept, and NightClaw sets
     the `model` query parameter. `https:`/`http:` become `wss:`/`ws:`. URLs with
     embedded credentials or fragments are rejected. Without an explicit model,
     the GA Realtime default is used rather than GPT-Live.
 
     The same `baseUrl` works in the Voice Call realtime provider block and does
     not change chat, transcription, or TTS endpoints. The server must speak
-    OpenClaw's Realtime session events, audio formats, voices, and tools (no
+    NightClaw's Realtime session events, audio formats, voices, and tools (no
     DashScope compatibility is implied). Browser WebRTC, GPT-Live, and Azure
     settings cannot be combined with this override and fail instead.
 
     #### Gateway-controlled Realtime call cleanup
 
     Ending a Gateway-controlled GA Realtime WebRTC session asks OpenAI to hang
-    up the call. If hangup fails, OpenClaw retries after 1 and 5 seconds (30
+    up the call. If hangup fails, NightClaw retries after 1 and 5 seconds (30
     seconds per attempt), then logs `cleanup INCOMPLETE`. Unfinished cleanups
     count against the limit of eight sessions globally and two per Gateway
     client until provider connectivity returns. They are held in memory, so a
@@ -217,7 +217,7 @@ sidebarTitle: "Voice and speech"
     Set `talk.realtime.model` explicitly to `gpt-live-1` for the public
     [GPT-Live API](https://developers.openai.com/api/docs/guides/live). GPT-Live
     handles the spoken conversation while delegated tasks run through your
-    configured OpenClaw agent. It can listen while speaking; interrupting speech
+    configured NightClaw agent. It can listen while speaking; interrupting speech
     does not itself cancel agent work.
 
     This model requires an OpenAI Platform API key with model access, selected
@@ -263,7 +263,7 @@ sidebarTitle: "Voice and speech"
     #### Released GPT-Live browser and Gateway relay authentication
 
     The separate Codex GPT-Live model, `gpt-live-1-codex`, retains its ChatGPT
-    subscription route. Its browser and Gateway-relay WebRTC try the OpenClaw ChatGPT
+    subscription route. Its browser and Gateway-relay WebRTC try the NightClaw ChatGPT
     OAuth subscription profile first. When OAuth is unavailable, the Gateway
     falls back to Platform auth in this order: the configured realtime key, an
     `openai` API-key profile, then `OPENAI_API_KEY`. Create the OAuth profile

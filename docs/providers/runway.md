@@ -1,13 +1,13 @@
 ---
-summary: "Runway video generation setup in OpenClaw"
+summary: "Runway video generation setup in NightClaw"
 title: "Runway"
 read_when:
-  - You want to use Runway video generation in OpenClaw
+  - You want to use Runway video generation in NightClaw
   - You need the Runway API key/env setup
   - You want to make Runway the default video provider
 ---
 
-OpenClaw ships a bundled `runway` provider for hosted video generation, enabled by default, registered against the `videoGenerationProviders` contract.
+NightClaw ships a bundled `runway` provider for hosted video generation, enabled by default, registered against the `videoGenerationProviders` contract.
 
 | Property        | Value                                                             |
 | --------------- | ----------------------------------------------------------------- |
@@ -47,18 +47,18 @@ The provider exposes six Runway models split across three modes. The same model 
 | Image-to-video | `gen4.5`, `gen4_turbo`, `veo3.1`, `veo3.1_fast`, `veo3` | 1 local or remote image |
 | Video-to-video | `aleph2`                                                | 1 local or remote video |
 
-OpenClaw sends local images and videos inline when they fit
+NightClaw sends local images and videos inline when they fit
 [Runway's data URI limit](https://docs.dev.runwayml.com/openapi.json).
-For larger inputs, OpenClaw uploads the image or video and sends Runway a
+For larger inputs, NightClaw uploads the image or video and sends Runway a
 temporary reference. Runway requires purchased credits for
 [temporary uploads](https://docs.dev.runwayml.com/assets/uploads/) (checked December 12, 2026).
 Remote images and videos keep their original URLs.
 
-For `veo3.1` and `veo3.1_fast`, OpenClaw defaults to 4 seconds and accepts
+For `veo3.1` and `veo3.1_fast`, NightClaw defaults to 4 seconds and accepts
 4, 6, or 8 seconds. It rounds fractional durations before checking them, so a
 request for 5.9 seconds becomes 6 seconds.
 
-OpenClaw also recognizes the legacy `veo3` setting, which defaults to 8 seconds
+NightClaw also recognizes the legacy `veo3` setting, which defaults to 8 seconds
 and accepts only 8. For new requests, use a model in
 [Runway's current catalog](https://docs.dev.runwayml.com/guides/models/).
 
@@ -102,12 +102,12 @@ and redirects are checked for private-network targets before connecting.
 
 <AccordionGroup>
   <Accordion title="Environment variable aliases">
-    OpenClaw recognizes both `RUNWAYML_API_SECRET` (preferred) and `RUNWAY_API_KEY`.
+    NightClaw recognizes both `RUNWAYML_API_SECRET` (preferred) and `RUNWAY_API_KEY`.
     Either variable authenticates the Runway provider.
   </Accordion>
 
   <Accordion title="Task polling">
-    Runway uses a task-based API. After submitting a generation request, OpenClaw
+    Runway uses a task-based API. After submitting a generation request, NightClaw
     polls `GET /v1/tasks/{id}` until the video is ready. No additional
     configuration is needed for the polling behavior.
   </Accordion>

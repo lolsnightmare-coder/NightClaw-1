@@ -2,7 +2,7 @@
 summary: "Chutes setup (OAuth or API key, model discovery, aliases)"
 title: "Chutes"
 read_when:
-  - You want to use Chutes with OpenClaw
+  - You want to use Chutes with NightClaw
   - You need the OAuth or API key setup path
   - You want the default model, aliases, or discovery behavior
 ---
@@ -43,7 +43,7 @@ for redirect-app requirements.
 
 ## Discovery and pricing
 
-With Chutes auth (OAuth or API key), OpenClaw queries `GET /v1/models` and
+With Chutes auth (OAuth or API key), NightClaw queries `GET /v1/models` and
 caches the result for 5 minutes per credential. A rejected credential is a
 catalog auth failure (no anonymous retry); other failures mark the catalog
 unavailable; an empty response stays empty.

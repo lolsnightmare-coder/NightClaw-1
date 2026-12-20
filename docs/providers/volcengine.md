@@ -2,7 +2,7 @@
 summary: "Volcano Engine setup (Doubao models, coding endpoints, and Seed Speech TTS)"
 title: "Volcengine (Doubao)"
 read_when:
-  - You want to use Volcano Engine or Doubao models with OpenClaw
+  - You want to use Volcano Engine or Doubao models with NightClaw
   - You need the Volcengine API key setup
   - You want to use Volcengine Speech text-to-speech
 ---

@@ -1,5 +1,5 @@
 ---
-summary: "Which Feishu message types OpenClaw receives and sends, including stickers and thread replies"
+summary: "Which Feishu message types NightClaw receives and sends, including stickers and thread replies"
 read_when:
   - Checking whether Feishu supports a message type
   - Enabling sticker replies or sticker keyword search
@@ -7,7 +7,7 @@ title: "Feishu message types"
 sidebarTitle: "Message types"
 ---
 
-The Feishu message types OpenClaw can receive and send, sticker support, and thread-aware replies.
+The Feishu message types NightClaw can receive and send, sticker support, and thread-aware replies.
 
 ## Reading messages and chat information
 
@@ -42,10 +42,10 @@ to Feishu cannot be undone.
 
 Received stickers expose their reusable `file_key` to the agent as
 `<sticker key="..."/>`. Feishu/Lark does not support downloading sticker
-resources, so OpenClaw preserves the key without fetching an attachment.
+resources, so NightClaw preserves the key without fetching an attachment.
 
 A file sent with a caption, or multiple files in one message, arrives as a
-rich-text `post` with a top-level `files[]` array. OpenClaw downloads those
+rich-text `post` with a top-level `files[]` array. NightClaw downloads those
 files through the same inbound attachment path as a standalone `file` message.
 
 Merged-forward messages include each child's original sender and UTC timestamp
@@ -60,7 +60,7 @@ forwards, shared chats, and merged forwards reach the agent as ordinary content
 and are never run as the forwarding user's commands.
 
 Inbound Feishu/Lark audio messages are normalized as media placeholders instead
-of raw `file_key` JSON. When `tools.media.audio` is configured, OpenClaw
+of raw `file_key` JSON. When `tools.media.audio` is configured, NightClaw
 downloads the voice-note resource and runs shared audio transcription before the
 agent turn, so the agent receives the spoken transcript. If Feishu includes
 transcript text directly in the audio payload, that text is used without another
@@ -89,11 +89,11 @@ from its bytes is sent directly as native audio. Ogg Vorbis, MP3/WAV/M4A, and
 other likely audio formats are transcoded to 48kHz Ogg/Opus with `ffmpeg` only
 when the reply requests voice delivery (`audioAsVoice` / message tool `asVoice`,
 including TTS voice-note replies). Ordinary Vorbis and MP3 attachments stay
-regular files. If `ffmpeg` is missing or conversion fails, OpenClaw falls back
+regular files. If `ffmpeg` is missing or conversion fails, NightClaw falls back
 to a file attachment and logs the reason.
 
 Outgoing videos get a preview cover when `ffmpeg` can extract a frame and Feishu
-accepts the image upload. If cover preparation fails or times out, OpenClaw sends
+accepts the image upload. If cover preparation fails or times out, NightClaw sends
 the video as a file attachment instead.
 
 ### Sticker replies

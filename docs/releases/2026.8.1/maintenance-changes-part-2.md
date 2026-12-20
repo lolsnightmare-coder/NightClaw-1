@@ -1,6 +1,6 @@
 ---
 title: "v2026.8.1: Maintenance changes (part 2 of 8)"
-description: "Part 2 of the 6,016 routine maintenance changes in OpenClaw v2026.8.1, with a source link for each one."
+description: "Part 2 of the 6,016 routine maintenance changes in NightClaw v2026.8.1, with a source link for each one."
 ---
 
 Maintenance changes 753 to 1,504 of 6,016. See [Maintainer and Internal Changes](/releases/2026.8.1/maintainer-and-internal-changes) for the other categories and the remaining parts.
@@ -176,7 +176,7 @@ Maintenance changes 753 to 1,504 of 6,016. See [Maintainer and Internal Changes]
 - Trim unused Nostr plugin seams [#105756](https://github.com/openclaw/openclaw/pull/105756)
 - Make scoped WhatsApp auto-reply tests self-contained [#105760](https://github.com/openclaw/openclaw/pull/105760)
 - Restore macOS SwiftPM builds without SwiftUI macro plugins [#105768](https://github.com/openclaw/openclaw/pull/105768)
-- Add a cross-platform dead-code gate for shared OpenClawKit [#105770](https://github.com/openclaw/openclaw/pull/105770)
+- Add a cross-platform dead-code gate for shared NightClawKit [#105770](https://github.com/openclaw/openclaw/pull/105770)
 - Trim implementation-only MCP app exports [#105771](https://github.com/openclaw/openclaw/pull/105771)
 - Trim unused Control UI API type exports [#105772](https://github.com/openclaw/openclaw/pull/105772)
 - Allow trusted SHA-pinned release publishing [#105773](https://github.com/openclaw/openclaw/pull/105773)
@@ -521,7 +521,7 @@ Maintenance changes 753 to 1,504 of 6,016. See [Maintainer and Internal Changes]
 - Preserve versioned filenames for stable closeout assets [#107047](https://github.com/openclaw/openclaw/pull/107047)
 - Privatize computer-tool implementation helpers [#107048](https://github.com/openclaw/openclaw/pull/107048)
 - Add a final CI gate that survives unrelated main updates [#107050](https://github.com/openclaw/openclaw/pull/107050)
-- Centralize OpenClaw version ordering on SemVer [#107051](https://github.com/openclaw/openclaw/pull/107051)
+- Centralize NightClaw version ordering on SemVer [#107051](https://github.com/openclaw/openclaw/pull/107051)
 - Accelerate the session-status test suite [#107054](https://github.com/openclaw/openclaw/pull/107054)
 - Keep attempt lifecycle helpers private [#107055](https://github.com/openclaw/openclaw/pull/107055)
 - Use native p-limit concurrency APIs [#107056](https://github.com/openclaw/openclaw/pull/107056)
@@ -685,7 +685,7 @@ Maintenance changes 753 to 1,504 of 6,016. See [Maintainer and Internal Changes]
 - Share the Control UI application-context test provider [#107602](https://github.com/openclaw/openclaw/pull/107602)
 - Delegate Diffs preload and hydration to the dependency [#107612](https://github.com/openclaw/openclaw/pull/107612)
 - Skip unused message-tool setup in capability tests [#107613](https://github.com/openclaw/openclaw/pull/107613)
-- Clear stale Shared OpenClawKit dead-code findings [#107616](https://github.com/openclaw/openclaw/pull/107616)
+- Clear stale Shared NightClawKit dead-code findings [#107616](https://github.com/openclaw/openclaw/pull/107616)
 - Restore lint for Control UI test imports [#107618](https://github.com/openclaw/openclaw/pull/107618)
 - Trim internal command exports [#107621](https://github.com/openclaw/openclaw/pull/107621)
 - Stabilize bundled LSP tests in shared CI workers [#107625](https://github.com/openclaw/openclaw/pull/107625)

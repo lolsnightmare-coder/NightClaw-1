@@ -1,6 +1,6 @@
 ---
 title: "v2026.8.1: Maintenance changes (part 3 of 8)"
-description: "Part 3 of the 6,016 routine maintenance changes in OpenClaw v2026.8.1, with a source link for each one."
+description: "Part 3 of the 6,016 routine maintenance changes in NightClaw v2026.8.1, with a source link for each one."
 ---
 
 Maintenance changes 1,505 to 2,256 of 6,016. See [Maintainer and Internal Changes](/releases/2026.8.1/maintainer-and-internal-changes) for the other categories and the remaining parts.
@@ -412,7 +412,7 @@ Maintenance changes 1,505 to 2,256 of 6,016. See [Maintainer and Internal Change
 - Keep byte-limited E2E text tails UTF-8 safe [#109669](https://github.com/openclaw/openclaw/pull/109669)
 - Speed up the Google Chat certificate-timeout proof [#109671](https://github.com/openclaw/openclaw/pull/109671)
 - Speed up Microsoft Teams lifecycle tests [#109686](https://github.com/openclaw/openclaw/pull/109686)
-- Add OpenClawKit tests to macOS CI [#109688](https://github.com/openclaw/openclaw/pull/109688)
+- Add NightClawKit tests to macOS CI [#109688](https://github.com/openclaw/openclaw/pull/109688)
 - Move three light-run CI jobs to 32-vCPU runners [#109695](https://github.com/openclaw/openclaw/pull/109695)
 - Speed up Telegram polling-session tests [#109696](https://github.com/openclaw/openclaw/pull/109696)
 - Bound Docker installer smoke pipelines with shared timeouts [#109698](https://github.com/openclaw/openclaw/pull/109698)
@@ -479,7 +479,7 @@ Maintenance changes 1,505 to 2,256 of 6,016. See [Maintainer and Internal Change
 - Preserve private plugins in functional Docker E2E [#110062](https://github.com/openclaw/openclaw/pull/110062)
 - Make the MCP release smoke tolerate delayed assistant events [#110076](https://github.com/openclaw/openclaw/pull/110076)
 - Isolate talk consult tests from shared SQLite state [#110078](https://github.com/openclaw/openclaw/pull/110078)
-- Isolate OpenClawKit CI builds from stale artifacts [#110088](https://github.com/openclaw/openclaw/pull/110088)
+- Isolate NightClawKit CI builds from stale artifacts [#110088](https://github.com/openclaw/openclaw/pull/110088)
 - Add end-to-end coverage for plan replay after reconnect [#110091](https://github.com/openclaw/openclaw/pull/110091)
 - Remove the Signal ingress global test hook [#110094](https://github.com/openclaw/openclaw/pull/110094)
 - Centralize bundled channel turn execution in core [#110095](https://github.com/openclaw/openclaw/pull/110095)

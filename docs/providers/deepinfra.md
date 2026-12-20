@@ -1,8 +1,8 @@
 ---
-summary: "Use DeepInfra's unified API to access the most popular open source and frontier models in OpenClaw"
+summary: "Use DeepInfra's unified API to access the most popular open source and frontier models in NightClaw"
 read_when:
   - You want a single API key for the top open source LLMs
-  - You want to run models via DeepInfra's API in OpenClaw
+  - You want to run models via DeepInfra's API in NightClaw
 title: "DeepInfra"
 ---
 
@@ -24,7 +24,7 @@ and config; DeepInfra-specific values are below.
 
 ## Surfaces
 
-| Surface                  | Default model                      | OpenClaw config/tool                                  |
+| Surface                  | Default model                      | NightClaw config/tool                                  |
 | ------------------------ | ---------------------------------- | ----------------------------------------------------- |
 | Chat / model provider    | `deepseek-ai/DeepSeek-V4-Flash`    | `agents.defaults.model`                               |
 | Image generation/editing | `black-forest-labs/FLUX-1-schnell` | `image_generate`, `agents.defaults.mediaModels.image` |
@@ -65,7 +65,7 @@ response, and a successful empty response clears discovered chat models. A
 failed request marks chat discovery unavailable and keeps the last successful
 catalog for the same configuration and credentials. (The plugin's public
 `buildDeepInfraProvider` API keeps an advisory default that retains bundled
-choices on failure; OpenClaw's registered catalog hook uses
+choices on failure; NightClaw's registered catalog hook uses
 `discoveryMode: "strict"`.)
 
 ## Thinking
@@ -78,11 +78,11 @@ Off support is model-specific.
 
 ## Prompt caching
 
-On `https://api.deepinfra.com/v1/openai`, OpenClaw sends a stable
+On `https://api.deepinfra.com/v1/openai`, NightClaw sends a stable
 `prompt_cache_key` (an explicit request cache key, else the session ID) to
 improve automatic prefix cache reuse. `cacheRetention: "none"` suppresses the
 hint but does not disable DeepInfra's automatic cache. Custom endpoints keep
-their configured behavior. OpenClaw does not enable paid cache retention. See
+their configured behavior. NightClaw does not enable paid cache retention. See
 [DeepInfra prompt caching](https://docs.deepinfra.com/chat/prompt-caching).
 
 ## Price estimates

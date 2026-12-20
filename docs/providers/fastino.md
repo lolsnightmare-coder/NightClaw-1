@@ -27,7 +27,7 @@ Choose `fastino/fastino/GLiDE` in the **Decision** picker or merge this role set
 }
 ```
 
-The repeated prefix is intentional: `fastino` is the OpenClaw provider and
+The repeated prefix is intentional: `fastino` is the NightClaw provider and
 `fastino/GLiDE` is the [documented hosted model selector](https://docs.fastino.ai/inference/systemone).
 The server reports `glide`. That unversioned selector is **not a verified pin** to
 the GLiDE v1.2 checkpoint in Artificial Analysis's evaluation.
@@ -55,7 +55,7 @@ by this initial adapter, even where the vendor API supports additional inputs.
 
 GLiDE's [native Score contract](https://docs.fastino.ai/concepts/glide-score.md)
 distinguishes integer `score` (the winning index) from fractional
-`expected_level` (the weighted rubric position). OpenClaw's `score` preserves
+`expected_level` (the weighted rubric position). NightClaw's `score` preserves
 **`expected_level`**, not the integer winner and not a recomputation from rounded
 probabilities. Missing expected levels produce an invalid-response result.
 Probabilities, reported token usage, model identity, and provider-specific

@@ -1,13 +1,13 @@
 ---
-summary: "Connect OpenClaw agents to Buzz rooms"
+summary: "Connect NightClaw agents to Buzz rooms"
 read_when:
-  - You want people to reach an OpenClaw agent from Buzz
+  - You want people to reach an NightClaw agent from Buzz
   - You are setting up a Buzz bot identity and room access
   - You are troubleshooting a Buzz connection
 title: "Buzz"
 ---
 
-Buzz is an official channel plugin that connects OpenClaw agents to team rooms
+Buzz is an official channel plugin that connects NightClaw agents to team rooms
 in a hosted or self-hosted Buzz workspace.
 
 ## What it does
@@ -15,7 +15,7 @@ in a hosted or self-hosted Buzz workspace.
 - Receives normal, rich-content, and structured-diff messages from approved
   Buzz rooms and replies in the same room and thread
 - Shows typing while an accepted agent turn is running
-- Sends Markdown text through OpenClaw's built-in `message` tool, with native
+- Sends Markdown text through NightClaw's built-in `message` tool, with native
   Buzz mentions of current room members
 - Supports mention requirements and sender allowlists
 - Discovers rooms after the bot is approved, and resolves profile names,
@@ -30,7 +30,7 @@ rotation are not supported.
 
 Buzz uses Nostr keypairs for identity:
 
-- The **private key** lets OpenClaw authenticate and sign messages. It stays with
+- The **private key** lets NightClaw authenticate and sign messages. It stays with
   the Gateway.
 - The **public key** identifies the bot. Buzz owners use it for relay approval,
   room admins use it to grant the **Bot** role, and sender allowlists can use
@@ -49,7 +49,7 @@ You need:
 3. At least one room where the bot can be added with the **Bot** role.
 
 <Warning>
-Never give OpenClaw a human Buzz owner's private key. OpenClaw creates or uses a
+Never give NightClaw a human Buzz owner's private key. NightClaw creates or uses a
 dedicated bot identity and displays the public key that an admin needs for
 approval.
 </Warning>
@@ -79,7 +79,7 @@ The setup flow:
    (same relay and identity) or Back. The timeout does not disable Buzz.
 6. Select rooms and the default outbound room (a single room is selected
    automatically). At least one authorized room is required.
-7. Save. When the Gateway is running, OpenClaw verifies the room.
+7. Save. When the Gateway is running, NightClaw verifies the room.
 
 Fresh setup accepts normal messages from current room members without a
 mention. Rerunning setup preserves existing mention and sender-allowlist
@@ -92,7 +92,7 @@ nothing.
 Every target room must contain the bot identity with the **Bot** role. A human
 or ordinary member role is not enough.
 
-At startup, OpenClaw skips configured rooms where the bot lacks the Bot role and
+At startup, NightClaw skips configured rooms where the bot lacks the Bot role and
 logs a warning for each. If no configured room has the Bot role, the account
 cannot start. A room that later gains the Bot role starts without a restart.
 
@@ -114,17 +114,17 @@ grants relay access only, not the Bot role in a room:
 buzz-admin add-member --pubkey <BOT_PUBLIC_KEY> --role member
 ```
 
-OpenClaw cannot grant room or relay access.
+NightClaw cannot grant room or relay access.
 
 ### Bot profile and presence
 
-When it connects, OpenClaw keeps an existing non-empty profile display name.
+When it connects, NightClaw keeps an existing non-empty profile display name.
 For a new profile it uses the Buzz account name, then the identity name of the
-single agent routed to the configured rooms, then `OpenClaw`.
+single agent routed to the configured rooms, then `NightClaw`.
 
-OpenClaw also registers the identity in Buzz's agent directory (keeping any
+NightClaw also registers the identity in Buzz's agent directory (keeping any
 existing profile and channel-add policy), so Buzz assigns the **Bot** role when
-the identity is invited to more rooms. OpenClaw still only receives messages
+the identity is invited to more rooms. NightClaw still only receives messages
 from rooms listed in that account's `groups`.
 
 Buzz shows `owner unavailable` when the profile has no valid NIP-OA owner
@@ -132,7 +132,7 @@ attestation. Room access is unaffected. Set the identity's `authTag`
 (`channels.buzz.authTag` or `channels.buzz.accounts.<id>.authTag`) so Buzz can
 show the verified human owner.
 
-While connected, OpenClaw refreshes the bot's presence every 30 seconds. Buzz
+While connected, NightClaw refreshes the bot's presence every 30 seconds. Buzz
 clears it when the last Gateway connection for that identity closes.
 
 ## Agent tools and messaging
@@ -161,12 +161,12 @@ Test the outbound path from the CLI:
 openclaw message send \
   --channel buzz \
   --target buzz:<ROOM_UUID> \
-  --message "Hello from OpenClaw"
+  --message "Hello from NightClaw"
 ```
 
 ### Native mentions
 
-Write a unique current room member's profile name as `@Display Name`. OpenClaw
+Write a unique current room member's profile name as `@Display Name`. NightClaw
 keeps the text and adds the native Buzz `p` tag, including in threads. Names
 resolve only against the target room's current membership.
 
@@ -193,7 +193,7 @@ Rules:
 
 ### Directory and sender labels
 
-OpenClaw keeps a snapshot of configured rooms, their members, room metadata,
+NightClaw keeps a snapshot of configured rooms, their members, room metadata,
 and member profiles. Agent context uses current profile and room names; the
 sender public key stays the identity for authorization, routing, and sessions.
 
@@ -270,7 +270,7 @@ the bot's own Bot role stops output.
 Startup and reconnect recover eligible messages from the last 24 hours, but
 never from before the room's first activation by this account. Completed
 messages never run twice. A relay rate limit pauses only the affected room;
-after three retries OpenClaw warns that history recovery is incomplete and keeps
+after three retries NightClaw warns that history recovery is incomplete and keeps
 live delivery running.
 
 Use `groupPolicy: "allowlist"` with `groupAllowFrom` (64-character hex public
@@ -301,7 +301,7 @@ in threads started by this bot while keeping mentions required elsewhere:
 Named accounts use `channels.buzz.accounts.<id>.groups.<roomId>`. Setting it to
 `true` requires mentions in bot-started threads even when the room otherwise
 accepts unmentioned messages; omitting it keeps the room policy. A thread counts
-as bot-started only when OpenClaw verifies its root message; replying inside
+as bot-started only when NightClaw verifies its root message; replying inside
 someone else's thread does not count.
 
 These controls decide who can start a run, not what the agent can do. Treat room
@@ -356,7 +356,7 @@ Guided setup is recommended. The equivalent configuration:
 {
   channels: {
     buzz: {
-      name: "OpenClaw",
+      name: "NightClaw",
       relayUrl: "wss://buzz.example.com",
       privateKey: "nsec1...",
       groupPolicy: "open",
@@ -514,7 +514,7 @@ room with the **Bot** role. Then send a real message:
 openclaw message send \
   --channel buzz \
   --target buzz:<ROOM_UUID> \
-  --message "OpenClaw Buzz test"
+  --message "NightClaw Buzz test"
 ```
 
 For a round trip, have an allowed Buzz user mention the bot and confirm the

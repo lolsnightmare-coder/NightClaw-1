@@ -1,10 +1,10 @@
 ---
-summary: "Use Requesty's unified OpenAI-compatible router to access hundreds of models in OpenClaw"
+summary: "Use Requesty's unified OpenAI-compatible router to access hundreds of models in NightClaw"
 title: "Requesty"
 read_when:
   - You want a single API key for many LLMs
-  - You want to sign in to Requesty from OpenClaw instead of pasting an API key
-  - You want to run models via Requesty in OpenClaw
+  - You want to sign in to Requesty from NightClaw instead of pasting an API key
+  - You want to run models via Requesty in NightClaw
 ---
 
 [Requesty](https://requesty.ai) routes requests to hundreds of models behind a
@@ -16,7 +16,7 @@ config; Requesty-specific values are below.
 | Property        | Value                                                |
 | --------------- | ---------------------------------------------------- |
 | Provider id     | `requesty`                                           |
-| Package         | Bundled with OpenClaw (no install step)              |
+| Package         | Bundled with NightClaw (no install step)              |
 | Auth env var    | `REQUESTY_API_KEY`                                   |
 | Onboarding flag | `--auth-choice requesty-oauth` or `requesty-api-key` |
 | Direct CLI flag | `--requesty-api-key <key>`                           |
@@ -34,15 +34,15 @@ openclaw onboard --auth-choice requesty-oauth
 In the Control UI, open **Settings → Models → Connect** and choose
 **Requesty OAuth** instead.
 
-OpenClaw opens Requesty's sign-in page. After you approve access, it creates a
-Requesty API key named `OpenClaw (<hostname>)` and stores it in an OpenClaw
-auth profile. If you belong to more than one Requesty group, OpenClaw asks
+NightClaw opens Requesty's sign-in page. After you approve access, it creates a
+Requesty API key named `NightClaw (<hostname>)` and stores it in an NightClaw
+auth profile. If you belong to more than one Requesty group, NightClaw asks
 which group owns the key.
 
 Requesty returns the browser to `http://127.0.0.1:<port>/callback` on the
 computer that runs the Gateway. When your browser runs on another computer,
 that page fails to load: copy its address from the browser and paste it into
-OpenClaw to finish.
+NightClaw to finish.
 
 To sign in on an existing install:
 
@@ -83,7 +83,7 @@ paid model for image input or a stronger model:
 openclaw models set requesty/claude-sonnet-5-5
 ```
 
-Once a key is configured, OpenClaw queries
+Once a key is configured, NightClaw queries
 `GET https://router.requesty.ai/v1/models/managed` with that key and publishes
 the managed policies your key can route to, with Requesty's live prices,
 context window, output limit, vision, and reasoning flags. Managed policies are
@@ -99,7 +99,7 @@ because that mode skips discovery.
 
 To pin a specific host (`vertex/claude-sonnet-4-6`,
 `bedrock/claude-sonnet-4-6`), add that id under
-`models.providers.requesty.models`; OpenClaw publishes authored rows alongside
+`models.providers.requesty.models`; NightClaw publishes authored rows alongside
 the discovered policies.
 
 ## Behavior notes
@@ -109,14 +109,14 @@ the discovered policies.
   flags advertise them. `/think` levels are sent as `reasoning_effort` for
   models that report `supports_reasoning`.
 - **Gemini routes:** Gemini-backed refs stay on the proxy-Gemini replay path.
-  OpenClaw sanitizes Gemini thought signatures there but does not enable native
+  NightClaw sanitizes Gemini thought signatures there but does not enable native
   Gemini replay validation.
-- **Prompt caching:** OpenClaw does not send Anthropic `cache_control` markers
+- **Prompt caching:** NightClaw does not send Anthropic `cache_control` markers
   or enable Requesty's `auto_cache`. Caching is controlled by Requesty and the
   upstream provider. Discovered cache read and write rates are for usage
   accounting only.
 - **App attribution:** requests to `router.requesty.ai` carry
-  `HTTP-Referer: https://openclaw.ai` and `X-Title: OpenClaw`. Custom headers
+  `HTTP-Referer: https://openclaw.ai` and `X-Title: NightClaw`. Custom headers
   you set elsewhere are preserved; these two are provider-owned.
 
 ## Troubleshooting
@@ -125,7 +125,7 @@ the discovered policies.
   `REQUESTY_API_KEY`; the list reflects what that key is approved to use.
 - If browser sign-in reports that your account is not in a group yet, wait a
   moment and sign in again, or use an API key.
-- If discovery fails, OpenClaw reports an unavailable catalog refresh and keeps
+- If discovery fails, NightClaw reports an unavailable catalog refresh and keeps
   the static rows; a rejected key is reported as an authentication failure
   rather than an empty catalog.
 - If a policy you expect is missing, check the key's approved models and

@@ -2,7 +2,7 @@
 summary: "Groq setup (auth + model selection + Whisper transcription)"
 title: "Groq"
 read_when:
-  - You want to use Groq with OpenClaw
+  - You want to use Groq with NightClaw
   - You need the API key env var or CLI auth choice
   - You are configuring Whisper audio transcription on Groq
 ---
@@ -35,7 +35,7 @@ model id works with the `groq/` prefix. See
 - GPT OSS: `/think` levels map to `reasoning_effort` `low`, `medium`, or
   `high`. `/think off` or `/think none` omits `reasoning_effort`.
 - Qwen 3.6 27B: `/think off` or `/think none` sends `reasoning_effort: "none"`;
-  every enabled level sends `"default"`. With reasoning enabled, OpenClaw
+  every enabled level sends `"default"`. With reasoning enabled, NightClaw
   requests `reasoning_format: "parsed"` so reasoning stays in thinking blocks.
 
 See [Thinking modes](/tools/thinking).

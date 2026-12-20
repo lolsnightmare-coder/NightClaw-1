@@ -1,5 +1,5 @@
 ---
-summary: "How OpenClaw picks an agent and session for each inbound message, and how replies route back"
+summary: "How NightClaw picks an agent and session for each inbound message, and how replies route back"
 read_when:
   - Changing channel routing or inbox behavior
 title: "Channel routing"
@@ -7,7 +7,7 @@ title: "Channel routing"
 
 # Channels & routing
 
-OpenClaw routes replies **back to the channel where a message came from**. The
+NightClaw routes replies **back to the channel where a message came from**. The
 model does not choose a channel; routing follows fixed rules controlled by the
 host configuration. Under the default DM scope, direct messages from every
 channel converge on the agent's [main session](/concepts/main-session).
@@ -76,14 +76,14 @@ Examples:
 
 When `session.dmScope` is `main`, direct messages may share one main session.
 To prevent the session's `lastRoute` from being overwritten by non-owner DMs,
-OpenClaw infers a pinned owner from `allowFrom` when all of these are true:
+NightClaw infers a pinned owner from `allowFrom` when all of these are true:
 
 - `allowFrom` has exactly one non-wildcard entry. Senders approved through
   pairing are not counted.
 - The entry can be normalized to a concrete sender ID for that channel.
 - The inbound DM sender does not match that pinned owner.
 
-In that mismatch case, OpenClaw still replies to the sender and, on channels
+In that mismatch case, NightClaw still replies to the sender and, on channels
 whose reply setup carries the pin, keeps the main session's current `lastRoute`.
 Main-session reminders keep going wherever that route already points.
 
@@ -96,8 +96,8 @@ route.
 ## Guarded inbound recording
 
 Channel plugins can mark an inbound session record as `createIfMissing: false`
-when a guarded path must not create a new OpenClaw session. In that mode,
-OpenClaw may update metadata and `lastRoute` for an existing session, but it
+when a guarded path must not create a new NightClaw session. In that mode,
+NightClaw may update metadata and `lastRoute` for an existing session, but it
 does not create a route-only session entry just because a message was observed.
 
 ## Routing rules (how an agent is chosen)

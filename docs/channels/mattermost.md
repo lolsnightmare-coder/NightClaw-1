@@ -1,5 +1,5 @@
 ---
-summary: "Mattermost bot setup and OpenClaw config"
+summary: "Mattermost bot setup and NightClaw config"
 read_when:
   - Setting up Mattermost
   - Debugging Mattermost routing
@@ -39,7 +39,7 @@ Details: [Plugins](/tools/plugin)
   <Step title="Copy the base URL">
     Copy the Mattermost **base URL** (e.g., `https://chat.example.com`). A trailing `/api/v4` is stripped automatically.
   </Step>
-  <Step title="Configure OpenClaw and start the gateway">
+  <Step title="Configure NightClaw and start the gateway">
     Minimal config:
 
     ```json5
@@ -76,7 +76,7 @@ Posts with attachment cards (such as `slack_attachment` link previews) follow no
 
 ## Corrections in group history
 
-If someone edits a text post while a question is waiting, OpenClaw can use the
+If someone edits a text post while a question is waiting, NightClaw can use the
 correction in the history selected for that question. The edit must reach the
 running bot before it submits the question. An edit alone never starts a reply.
 This covers individual posts already in live history, excluding combined posts,
@@ -84,13 +84,13 @@ attachments and history fetched after a restart.
 
 ## Editing a waiting DM
 
-In the built-in runtime, OpenClaw re-reads a waiting single-post DM before it starts a queued follow-up or steers an active reply. Edits made before that check reach the model and the saved conversation. The re-read waits up to three seconds; on failure or timeout OpenClaw uses the text it has.
+In the built-in runtime, NightClaw re-reads a waiting single-post DM before it starts a queued follow-up or steers an active reply. Edits made before that check reach the model and the saved conversation. The re-read waits up to three seconds; on failure or timeout NightClaw uses the text it has.
 
 Edits do not restart a reply, change text the model already consumed, run the edited text as a command, or refresh a combined batch.
 
 ## Native slash commands
 
-Native slash commands are opt-in. OpenClaw registers `oc_*` slash commands on every team the bot belongs to and receives callback POSTs on the gateway HTTP server.
+Native slash commands are opt-in. NightClaw registers `oc_*` slash commands on every team the bot belongs to and receives callback POSTs on the gateway HTTP server.
 
 ```json5
 {
@@ -114,7 +114,7 @@ Registered commands: `/oc_status`, `/oc_model`, `/oc_models`, `/oc_new`, `/oc_he
   <Accordion title="Behavior notes">
     - `native` and `nativeSkills` default to `"auto"`, which resolves to disabled for Mattermost. Set them to `true` explicitly.
     - `callbackPath` defaults to `/api/channels/mattermost/command`.
-    - If `callbackUrl` is omitted, OpenClaw derives `http://<gateway.customBindHost or localhost>:<gateway.port, default 18789><callbackPath>`. Wildcard bind hosts (`0.0.0.0`, `::`) fall back to `localhost`.
+    - If `callbackUrl` is omitted, NightClaw derives `http://<gateway.customBindHost or localhost>:<gateway.port, default 18789><callbackPath>`. Wildcard bind hosts (`0.0.0.0`, `::`) fall back to `localhost`.
     - `commands` can also be set under `channels.mattermost.accounts.<id>.commands`; account values override top-level fields.
     - Slash commands with the same trigger from other integrations are skipped. Commands the bot created are updated when the callback URL changes.
     - Each callback must carry the token Mattermost issued for that command, and the Mattermost API must confirm the command is still registered. Tokens from deleted or regenerated commands are rejected without a gateway restart.
@@ -125,9 +125,9 @@ Registered commands: `/oc_status`, `/oc_model`, `/oc_models`, `/oc_new`, `/oc_he
   <Accordion title="Reachability requirement">
     The callback endpoint must be reachable from the Mattermost server.
 
-    - Do not set `callbackUrl` to `localhost` unless Mattermost runs on the same host/network namespace as OpenClaw.
-    - Do not set `callbackUrl` to your Mattermost base URL unless that URL reverse-proxies `/api/channels/mattermost/command` to OpenClaw.
-    - A quick check is `curl https://<gateway-host>/api/channels/mattermost/command`; a GET should return `405 Method Not Allowed` from OpenClaw, not `404`.
+    - Do not set `callbackUrl` to `localhost` unless Mattermost runs on the same host/network namespace as NightClaw.
+    - Do not set `callbackUrl` to your Mattermost base URL unless that URL reverse-proxies `/api/channels/mattermost/command` to NightClaw.
+    - A quick check is `curl https://<gateway-host>/api/channels/mattermost/command`; a GET should return `405 Method Not Allowed` from NightClaw, not `404`.
 
   </Accordion>
   <Accordion title="Mattermost egress allowlist">
@@ -265,7 +265,7 @@ Example:
 
 ## Posts from other bots
 
-OpenClaw identifies bot posts by Mattermost's `from_bot` marker. The receiving bot's own posts are always ignored. Integrations that post with a regular user's token look like people.
+NightClaw identifies bot posts by Mattermost's `from_bot` marker. The receiving bot's own posts are always ignored. Integrations that post with a regular user's token look like people.
 
 `channels.mattermost.allowBots` controls whether posts from other bot accounts can start a turn:
 
@@ -310,7 +310,7 @@ Outbound sends carry at most one attachment per message; split multiple files in
 `channels.mattermost.mediaMaxMb` caps each inbound download and outbound attachment in MiB. Precedence: `accounts.<id>.mediaMaxMb`, the channel value, then `agents.defaults.mediaMaxMb`. With no cap, inbound downloads default to 8 MiB and a failed upload falls back to posting the URL. With a cap, a failed download or upload fails the send.
 
 <Warning>
-Bare IDs (like `64ifufp...`) are ambiguous. OpenClaw resolves them **user-first**: if `GET /api/v4/users/<id>` succeeds it sends a DM, otherwise it treats the ID as a channel. Use `user:<id>` or `channel:<id>` to be explicit.
+Bare IDs (like `64ifufp...`) are ambiguous. NightClaw resolves them **user-first**: if `GET /api/v4/users/<id>` succeeds it sends a DM, otherwise it treats the ID as a channel. Use `user:<id>` or `channel:<id>` to be explicit.
 </Warning>
 
 ## DM channel retry
@@ -357,8 +357,8 @@ Preview streaming is **on by default** in `partial` mode. Configure via `channel
 
   </Accordion>
   <Accordion title="Streaming behavior notes">
-    - If the preview cannot be finalized in place (for example it was deleted), OpenClaw sends a fresh final post.
-    - The preview is finalized in place only while it is still the newest post in its thread (or channel). If anything else was posted after it, such as a `message` tool send or another reply, OpenClaw sends the answer as a new post and deletes the preview, because edits neither move a post nor notify. System posts such as channel joins do not count.
+    - If the preview cannot be finalized in place (for example it was deleted), NightClaw sends a fresh final post.
+    - The preview is finalized in place only while it is still the newest post in its thread (or channel). If anything else was posted after it, such as a `message` tool send or another reply, NightClaw sends the answer as a new post and deletes the preview, because edits neither move a post nor notify. System posts such as channel joins do not count.
     - If an old preview cannot be deleted, it may remain; verbose logs show the failure.
     - Thinking-only text, including `> Thinking` blockquotes, is never posted. The final post contains only the answer; use `/reasoning on` to see thinking on other surfaces.
     - See [Streaming](/concepts/streaming#preview-streaming-modes) for the channel-mapping matrix.
@@ -601,7 +601,7 @@ Account values override top-level fields. `defaultAccount` and the other shared 
 
   </Accordion>
   <Accordion title="Native slash commands fail">
-    - `Unauthorized: invalid command token.`: OpenClaw did not accept the callback token. Typical causes:
+    - `Unauthorized: invalid command token.`: NightClaw did not accept the callback token. Typical causes:
       - slash command registration failed or only partially completed at startup
       - the callback is hitting the wrong gateway/account
       - Mattermost still has old commands pointing at a previous callback target
@@ -614,7 +614,7 @@ Account values override top-level fields. `defaultAccount` and the other shared 
   <Accordion title="Buttons issues">
     - Buttons appear as white boxes or not at all: the button data is malformed. Each presentation button needs a `label` and a `value` (buttons missing either are dropped).
     - Buttons render but clicks do nothing: verify the gateway is reachable from the Mattermost server, the Mattermost server IP is included in `channels.mattermost.interactions.allowedSourceIps` (only loopback is accepted without it), and `ServiceSettings.AllowedUntrustedInternalConnections` includes the callback host for private targets.
-    - Buttons return 404 ("Page not found") on click: the action `id` contains a character outside `[a-zA-Z0-9]`, so Mattermost's action router never reaches OpenClaw. Buttons sent through OpenClaw and `buildButtonAttachments` get valid IDs; raw JSON integrations must use `[a-zA-Z0-9]` only.
+    - Buttons return 404 ("Page not found") on click: the action `id` contains a character outside `[a-zA-Z0-9]`, so Mattermost's action router never reaches NightClaw. Buttons sent through NightClaw and `buildButtonAttachments` get valid IDs; raw JSON integrations must use `[a-zA-Z0-9]` only.
     - Gateway logs `rejected callback source`: the click came from an IP outside `interactions.allowedSourceIps`. Allowlist the Mattermost server or your ingress, and set `gateway.trustedProxies` behind a reverse proxy.
     - Gateway logs `invalid _token`: HMAC mismatch. Check that you sign all context fields (not a subset), use sorted keys, and use compact JSON (no spaces). See the HMAC section above.
     - Gateway logs `missing _token in context`: the `_token` field is not in the button's context. Include it when building the integration payload.

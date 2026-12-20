@@ -1,14 +1,14 @@
 ---
 summary: "Install the external WeCom plugin and find its versioned setup documentation"
 read_when:
-  - You want to connect OpenClaw to WeCom
+  - You want to connect NightClaw to WeCom
   - You need the supported WeCom plugin and its setup documentation
 title: "WeCom"
 ---
 
-OpenClaw exposes WeCom through the external
+NightClaw exposes WeCom through the external
 `@wecom/wecom-openclaw-plugin` package maintained by the Tencent WeCom team.
-The plugin is listed in OpenClaw's official channel catalog but is not bundled
+The plugin is listed in NightClaw's official channel catalog but is not bundled
 with the core install.
 
 ## Install
@@ -18,7 +18,7 @@ openclaw channels add --channel wecom
 openclaw channels status --channel wecom
 ```
 
-The OpenClaw catalog installs an exact version of
+The NightClaw catalog installs an exact version of
 `@wecom/wecom-openclaw-plugin`. Start the Gateway if it is offline; see
 [Apply changes and inspect](/plugins/manage-plugins#apply-changes-and-inspect).
 
@@ -26,7 +26,7 @@ The OpenClaw catalog installs an exact version of
 
 WeCom credentials, connection modes, callback routes, and access-control
 behavior belong to the external plugin and can change independently of
-OpenClaw. Follow the
+NightClaw. Follow the
 [package documentation](https://www.npmjs.com/package/@wecom/wecom-openclaw-plugin)
 for the installed release before configuring the channel.
 

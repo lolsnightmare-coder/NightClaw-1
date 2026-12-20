@@ -1,5 +1,5 @@
 ---
-summary: "Use Ollama Cloud directly with OpenClaw"
+summary: "Use Ollama Cloud directly with NightClaw"
 read_when:
   - You want to use hosted Ollama models without a local Ollama server
   - You need the ollama-cloud provider id, key, or endpoint
@@ -11,7 +11,7 @@ directly at `https://ollama.com` over Ollama's native `/api/chat` API, with no
 local Ollama server and no local Ollama app signed into cloud mode. Use model
 refs like `ollama-cloud/kimi-k2.6`.
 
-OpenClaw registers `ollama-cloud` as its own provider id so cloud-only
+NightClaw registers `ollama-cloud` as its own provider id so cloud-only
 credentials, live catalog discovery, and model selection do not get mixed with
 a local `ollama` host. For local Ollama, hybrid cloud-plus-local routing,
 embeddings, and custom host details, see [Ollama](/providers/ollama).
@@ -36,7 +36,7 @@ Non-interactive onboarding accepts the key directly:
 openclaw onboard --auth-choice ollama-cloud --ollama-cloud-api-key "<key>"
 ```
 
-Onboarding sets the default model to the first model in OpenClaw's
+Onboarding sets the default model to the first model in NightClaw's
 recommended Ollama Cloud list that your key can use. If that lookup can't run
 (offline, or `models.catalogRefresh.enabled: false`), it uses
 `ollama-cloud/minimax-m3`. When `models.providers.ollama-cloud.baseUrl` points
@@ -45,11 +45,11 @@ uses the first model configured for `ollama-cloud`, or the earlier default
 `ollama-cloud/minimax-m2.7` if none is.
 
 Any model Ollama Cloud serves works as soon as it's selected, including on the
-first run before OpenClaw has listed the account's models.
+first run before NightClaw has listed the account's models.
 
 Ollama retired `minimax-m2.7`, `mistral-large-3:675b`, and
 `nemotron-3-nano:30b` on 2026-11-09. On `https://ollama.com`, a config that
-still names one fails with a message saying so. OpenClaw doesn't change the
+still names one fails with a message saying so. NightClaw doesn't change the
 saved config; switch with `openclaw models set`. A custom `baseUrl` that still
 serves one keeps working.
 
@@ -69,7 +69,7 @@ it is not a hosted API key.
 ## When to choose Ollama Cloud
 
 - You want hosted Ollama models without running `ollama serve` locally.
-- You want the same native Ollama chat API shape OpenClaw uses for local
+- You want the same native Ollama chat API shape NightClaw uses for local
   Ollama, but pointed at `https://ollama.com`.
 - You want a simple cloud path for models that are already in Ollama's hosted
   catalog.
@@ -83,7 +83,7 @@ semantics or provider-specific OpenAI-style features.
 ## Models
 
 The provider requires an API key; without one it stays inactive. With a key,
-OpenClaw discovers Ollama Cloud models live from the hosted catalog:
+NightClaw discovers Ollama Cloud models live from the hosted catalog:
 
 ```bash
 openclaw models list --provider ollama-cloud
@@ -93,7 +93,7 @@ openclaw models set ollama-cloud/kimi-k2.6
 Hosted ids in the live catalog include `deepseek-v4-pro`, `glm-5.2`,
 `gpt-oss:20b`, `kimi-k3`, and `minimax-m3`. Failed discovery keeps the last
 successful inventory for the same credentials. Without a prior inventory,
-OpenClaw offers bundled suggestions and records the discovery failure. A
+NightClaw offers bundled suggestions and records the discovery failure. A
 successful empty response clears discovered models; later failures preserve
 that empty result. Retired models are removed from bundled suggestions;
 existing configurations are not rewritten automatically.

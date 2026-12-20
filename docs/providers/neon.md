@@ -1,5 +1,5 @@
 ---
-summary: "Route OpenClaw through Neon AI Gateway with one branch-scoped Neon credential"
+summary: "Route NightClaw through Neon AI Gateway with one branch-scoped Neon credential"
 title: "Neon AI Gateway"
 read_when:
   - You already use Neon and want one credential for LLM access
@@ -9,7 +9,7 @@ read_when:
 
 [Neon AI Gateway](https://neon.com/docs/ai-gateway/overview) is an OpenAI-compatible inference
 gateway provided by Neon. One Neon credential reaches models from OpenAI, Anthropic, Google, Meta,
-Databricks and Alibaba, so OpenClaw talks to it over the same `openai-completions` transport used
+Databricks and Alibaba, so NightClaw talks to it over the same `openai-completions` transport used
 for other proxy providers.
 
 Each Neon branch has its own gateway host, so requests are scoped to the branch you point at, the
@@ -18,13 +18,13 @@ same isolation your Neon database already has.
 | Property    | Value                                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------------- |
 | Provider id | `neon` (custom; configure under `models.providers.neon`)                                          |
-| Plugin      | none; not a bundled OpenClaw provider plugin                                                      |
+| Plugin      | none; not a bundled NightClaw provider plugin                                                      |
 | Auth        | Neon credential with the `ai_gateway:invoke` scope, sent as a bearer token                        |
 | API         | `openai-completions`, plus `openai-responses` and `anthropic-messages` for specific models        |
 | Base URL    | `$NEON_AI_GATEWAY_BASE_URL/v1`, `/openai/v1` for Responses or `/anthropic` for Anthropic Messages |
 
 <Note>
-  Neon AI Gateway is a custom OpenAI-compatible provider, not a bundled OpenClaw provider plugin.
+  Neon AI Gateway is a custom OpenAI-compatible provider, not a bundled NightClaw provider plugin.
   `openclaw onboard` offers no Neon auth choice, so you write the `models.providers.neon` entry
   yourself.
 </Note>
@@ -125,7 +125,7 @@ same isolation your Neon database already has.
 ```
 
 `baseUrl` is the bare host from `NEON_AI_GATEWAY_BASE_URL` with `/v1` on the end, so replace
-`<your-neon-branch-host>` before loading the config. The `/v1` suffix is required because OpenClaw
+`<your-neon-branch-host>` before loading the config. The `/v1` suffix is required because NightClaw
 hands the URL to the OpenAI client, which appends `chat/completions`. Neon serves the same endpoint
 at the longer `/ai-gateway/mlflow/v1` path, and Neon documents that both forms behave identically and
 neither is deprecated, with the longer `/ai-gateway/...` paths guaranteed to keep working
@@ -137,10 +137,10 @@ Because a Neon branch host is a public HTTPS endpoint, you do not need a private
 
 Set `cost` from the [Neon model catalog](https://neon.com/docs/ai-gateway/models). Neon charges the model provider's published per-token rate with no markup, billed from prepaid credits. The catalog
 rates for the three models above are $0.25 and $2.00 per million tokens for `gpt-5-mini`, $0.50 and
-$3.00 for `gemini-3-flash` and $0.15 and $1.20 for `qwen3-next-80b-a3b-instruct`. OpenClaw reads
+$3.00 for `gemini-3-flash` and $0.15 and $1.20 for `qwen3-next-80b-a3b-instruct`. NightClaw reads
 `cost` in USD per million tokens, so those numbers drop in as written.
 
-None of the model entries set `maxTokens`, which means OpenClaw applies its own default of 32768
+None of the model entries set `maxTokens`, which means NightClaw applies its own default of 32768
 output tokens, reduced to half of the model's `contextWindow` for windows below 65,536 tokens. Neon's catalog publishes context windows but
 no per-model output ceiling, so there is no upstream number to copy here. Set `maxTokens` yourself if
 you want longer completions. The 20,000 output tokens per minute that Neon documents is a rate limit,
@@ -148,20 +148,20 @@ not a per-request cap.
 
 The `input` array accepts `text`, `image`, `video` and `audio`. Neon's catalog lists more input
 types than that for some models, including PDF for `gpt-5-3-codex` and video and audio for Gemini,
-but only the four values above are valid in an OpenClaw model entry.
+but only the four values above are valid in an NightClaw model entry.
 
-### OpenClaw does not ask Neon for streamed token usage
+### NightClaw does not ask Neon for streamed token usage
 
-OpenClaw resolves `supportsUsageInStreaming` to `false` for this Neon route, so it does not send
-`stream_options` to Neon. A Neon branch host is a custom `baseUrl` that OpenClaw does not recognize
+NightClaw resolves `supportsUsageInStreaming` to `false` for this Neon route, so it does not send
+`stream_options` to Neon. A Neon branch host is a custom `baseUrl` that NightClaw does not recognize
 as one of its built-in endpoints, and for an unregistered endpoint like that the derived default is
 `false`. That applies to every model above, and no `compat` block is needed to get it.
 
 This is the default for the Neon route specifically, not a rule about every provider that sets a
-`baseUrl`: endpoints OpenClaw does classify can derive the opposite value, and an explicit
+`baseUrl`: endpoints NightClaw does classify can derive the opposite value, and an explicit
 `compat.supportsUsageInStreaming` on a model always overrides the derived default.
 
-This is a statement about the outgoing request, not about what you will see. OpenClaw still records
+This is a statement about the outgoing request, not about what you will see. NightClaw still records
 a `usage` object on any chunk that carries one, so a provider that reports usage without being asked
 is accounted for normally. In practice, not asking usually means no final usage arrives, and a
 streamed turn is then reported at zero tokens.
@@ -303,7 +303,7 @@ branch's response before selecting a model; contact Neon support if access is un
     - This endpoint takes Claude model IDs only. Sending a non-Anthropic ID returns
       `400 model "<model-id>" is not available on the anthropic_messages endpoint`, so keep this entry
       separate from the `/v1` entry, which reaches every model.
-    - On a non-`api.anthropic.com` host, OpenClaw suppresses implicit `anthropic-beta` headers, such as
+    - On a non-`api.anthropic.com` host, NightClaw suppresses implicit `anthropic-beta` headers, such as
       interleaved thinking, so a proxy does not reject them. Set `headers` with an `anthropic-beta` value
       on the provider if you need a specific beta.
 
@@ -318,7 +318,7 @@ branch's response before selecting a model; contact Neon support if access is un
 
   <Accordion title="Response shape">
     For most models `message.content` is a plain string. Some models return an array of typed
-    content blocks instead; see Neon's [content-shape guidance](https://neon.com/docs/ai-gateway/models#content-shape-varies-by-model). OpenClaw's
+    content blocks instead; see Neon's [content-shape guidance](https://neon.com/docs/ai-gateway/models#content-shape-varies-by-model). NightClaw's
     `openai-completions` transport flattens those blocks on the way in, treating `text` blocks as
     assistant output and `reasoning` blocks as thinking, so nothing in your config has to handle the
     array form.

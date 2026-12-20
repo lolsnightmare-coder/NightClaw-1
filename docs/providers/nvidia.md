@@ -1,7 +1,7 @@
 ---
-summary: "Use NVIDIA's OpenAI-compatible API in OpenClaw"
+summary: "Use NVIDIA's OpenAI-compatible API in NightClaw"
 read_when:
-  - You want to use open models in OpenClaw for free
+  - You want to use open models in NightClaw for free
   - You need NVIDIA_API_KEY setup
   - You want to use Nemotron 3 Ultra through NVIDIA
 title: "NVIDIA"
@@ -52,7 +52,7 @@ The bundled rows provide known chat metadata and an offline fallback. Costs are
   model. Selectable when the live inventory lists it, even if it is absent from
   the featured feed.
 - **Nemotron 3.5 Super VL**: vision-language model for text, image, and video
-  input. Pair it with Ultra by setting it as the image model; OpenClaw uses
+  input. Pair it with Ultra by setting it as the image model; NightClaw uses
   `imageModel` when the primary model cannot accept images:
 
 ```json5
@@ -83,7 +83,7 @@ available bundled chat models follow. A fresh inventory can restore a model
 that NVIDIA has republished.
 
 - The inventory includes embeddings and other non-chat endpoints without
-  capability metadata, so OpenClaw offers only models with bundled chat
+  capability metadata, so NightClaw offers only models with bundled chat
   metadata or valid featured metadata. It does not guess capabilities from
   names. Unknown ids can still be configured explicitly.
 - Exact bundled metadata keeps reasoning and image capabilities that the

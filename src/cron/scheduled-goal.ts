@@ -60,7 +60,7 @@ export function createScheduledGoalRunState(): ScheduledGoalRunState {
 function scheduledGoalMessage(spec: ScheduledGoalSpec, objective?: string): string {
   const marker = `${SCHEDULED_GOAL_MARKER_PREFIX}${JSON.stringify(spec)}]`;
   return [
-    "Continue the active goal for this session. Read its goal state first, do one bounded step, update the Workboard checkpoint, and stop when blocked or finished.",
+    "Continue the active goal: read its state, do one bounded step, checkpoint, stop when blocked or done.",
     objective ? `Goal: ${objective}` : undefined,
     marker,
   ]

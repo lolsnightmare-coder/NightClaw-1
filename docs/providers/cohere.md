@@ -2,7 +2,7 @@
 summary: "Cohere setup (auth + model selection)"
 title: "Cohere"
 read_when:
-  - You want to use Cohere with OpenClaw
+  - You want to use Cohere with NightClaw
   - You need the Cohere API key env var or CLI auth choice
 ---
 

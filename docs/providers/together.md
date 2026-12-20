@@ -2,7 +2,7 @@
 summary: "Together AI setup (auth + model selection)"
 title: "Together AI"
 read_when:
-  - You want to use Together AI with OpenClaw
+  - You want to use Together AI with NightClaw
   - You need the API key env var or CLI auth choice
 ---
 
@@ -15,7 +15,7 @@ config; Together-specific values are below. Create an API key at
 | Property        | Value                                    |
 | --------------- | ---------------------------------------- |
 | Provider id     | `together` (alias: `togetherai`)         |
-| Package         | Bundled with OpenClaw (no install step)  |
+| Package         | Bundled with NightClaw (no install step)  |
 | Auth env var    | `TOGETHER_API_KEY`                       |
 | Onboarding flag | `--auth-choice together-api-key`         |
 | Direct CLI flag | `--together-api-key <key>`               |
@@ -34,7 +34,7 @@ Cost is USD per million tokens.
 
 ## Prompt caching
 
-Together automatically reuses matching prompt prefixes. OpenClaw sends a stable
+Together automatically reuses matching prompt prefixes. NightClaw sends a stable
 `prompt_cache_key` on native Together requests to improve routing across turns.
 Cache usage is read from both `usage.prompt_tokens_details.cached_tokens` and
 `usage.cached_tokens`, depending on the model's response format. Keep the model,
@@ -51,10 +51,10 @@ The same plugin registers Together for the
 | Default video model  | `Wan-AI/wan2.7-t2v`                                                                        |
 | Other models         | `Wan-AI/wan2.7-i2v`, `minimax/hailuo-02` (examples; any Together video id is sent)         |
 | Modes                | text-to-video; image-to-video with one first-frame image (for example `Wan-AI/wan2.7-i2v`) |
-| Duration             | Wan 2.7: 2-10 seconds in OpenClaw; Hailuo duration support is model-specific               |
+| Duration             | Wan 2.7: 2-10 seconds in NightClaw; Hailuo duration support is model-specific               |
 | Supported parameters | `size` (see below); `aspectRatio`/`resolution` are not read                                |
 
-For Wan 2.7, OpenClaw translates `size` into Together's `resolution` and `ratio`
+For Wan 2.7, NightClaw translates `size` into Together's `resolution` and `ratio`
 fields. Supported sizes follow [Together's Wan 2.7 guide](https://docs.together.ai/docs/wan2.7-quickstart):
 
 | Aspect ratio | 720P size  | 1080P size  |

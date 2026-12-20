@@ -1,25 +1,25 @@
 ---
 summary: "Slack acknowledgements, streaming previews, slash commands, threads and sessions, media, native charts and tables, approvals, and events"
 read_when:
-  - Changing how OpenClaw acknowledges an inbound Slack message
+  - Changing how NightClaw acknowledges an inbound Slack message
   - Configuring live progress cards or draft previews
   - Choosing between one slash command and native commands
-  - Working out which OpenClaw session a Slack message lands on
+  - Working out which NightClaw session a Slack message lands on
   - Configuring reply threading, reply tags, or Agent View DMs
-  - Sending voice clips or files to OpenClaw in Slack, or debugging a skipped attachment
+  - Sending voice clips or files to NightClaw in Slack, or debugging a skipped attachment
   - Rendering charts or tables natively in Slack, or approving exec and plugin requests from Slack
   - Working out which Slack events become system events, or enabling presence wakes
 title: "Slack message behavior"
 sidebarTitle: "Message behavior"
 ---
 
-How Slack messages reach OpenClaw sessions, what a conversation looks like while OpenClaw works, and how replies, media, and interactive surfaces are delivered.
+How Slack messages reach NightClaw sessions, what a conversation looks like while NightClaw works, and how replies, media, and interactive surfaces are delivered.
 
 Reply threading, history limits, text chunk limits, streaming, typing reactions, unfurl settings, and ack scope apply to the next admitted message without reconnecting Slack. A reply already in progress keeps the settings it started with. The same applies to account overrides.
 
 ## Ack reactions
 
-`ackReaction` sends an acknowledgement emoji while OpenClaw processes an inbound message. `ackReactionScope` decides _when_ that emoji is sent.
+`ackReaction` sends an acknowledgement emoji while NightClaw processes an inbound message. `ackReactionScope` decides _when_ that emoji is sent.
 
 The acknowledgement stays static during work. With `messages.statusReactions.enabled: true`, a failure briefly shows an error reaction before the acknowledgement returns. Tool calls, thinking, and compaction do not add reactions, and successful completion does not flash a success emoji.
 
@@ -114,7 +114,7 @@ For threaded turns, including Agent View, Assistant View, and Slack-managed thre
 - The card appears only once tool or plan activity is still running after a short delay, so a plain question gets no card. Routine updates coalesce at one-second intervals.
 - While the turn runs, the card is titled **Working**. After 30 seconds on one activity, the newest row shows elapsed time, such as `Running the full test suite. · 2m 15s`. Before the first commentary, one row names the running tool (with its command when `commandText` is `raw`), otherwise `Thinking`.
 - Finished cards are titled **Completed**, **Failed**, or **Stopped** unless `progress.label` is set. **Waiting for results** means the agent paused for a follow-up; **No final reply** means the turn ended without a visible reply.
-- If Slack already closed the stream when a turn fails, OpenClaw posts a separate **Failed** card in the thread.
+- If Slack already closed the stream when a turn fails, NightClaw posts a separate **Failed** card in the thread.
 
 ### Block Kit and compact progress
 
@@ -146,7 +146,7 @@ For streamed preambles, Slack waits for the first complete preamble before it cr
 
 ### Session links
 
-Cards link the session with **Open in OpenClaw** only when `gateway.publicOrigin` is set and the Control UI is not disabled with `gateway.controlUi.enabled: false`. If the Control UI is served below a path prefix, also set `gateway.controlUi.basePath`. When a turn spawns visible work sessions, the finished card links to them with **Open work session** (up to five links); hidden subagents do not replace the conversation link.
+Cards link the session with **Open in NightClaw** only when `gateway.publicOrigin` is set and the Control UI is not disabled with `gateway.controlUi.enabled: false`. If the Control UI is served below a path prefix, also set `gateway.controlUi.basePath`. When a turn spawns visible work sessions, the finished card links to them with **Open work session** (up to five links); hidden subagents do not replace the conversation link.
 
 ### Delivery rules
 
@@ -213,7 +213,7 @@ The answer appears under the last card when it fits, otherwise in its own messag
 
 ## Typing reaction fallback
 
-`typingReaction` adds a temporary reaction to the inbound Slack message while OpenClaw processes a reply, then removes it. Thread replies use Slack's `processing` session status instead.
+`typingReaction` adds a temporary reaction to the inbound Slack message while NightClaw processes a reply, then removes it. Thread replies use Slack's `processing` session status instead.
 
 Resolution order:
 
@@ -225,7 +225,7 @@ Slack expects shortcodes. Use `""` to disable the typing reaction, including the
 
 ## Question buttons
 
-When an `ask_user` question is answered, canceled, or expires, OpenClaw updates the question card with its outcome. Only that question's answer buttons are removed.
+When an `ask_user` question is answered, canceled, or expires, NightClaw updates the question card with its outcome. Only that question's answer buttons are removed.
 
 ## Commands and slash behavior
 
@@ -307,14 +307,14 @@ Delayed `sessions_send` completions and visible `sessions_spawn` completions kee
 
 ### Agent View DMs
 
-Slack Agent View (`features.agent_view`) is Slack's messaging experience for AI apps. In the app's **Messages** tab, each top-level composer message starts a new root that Slack threads; follow-ups go inside that root's thread. OpenClaw treats every root as a separate conversation:
+Slack Agent View (`features.agent_view`) is Slack's messaging experience for AI apps. In the app's **Messages** tab, each top-level composer message starts a new root that Slack threads; follow-ups go inside that root's thread. NightClaw treats every root as a separate conversation:
 
 - Each root gets a `:thread:<rootTs>` suffix on the base session that `session.dmScope` selects. With `per-channel-peer`: `agent:main:slack:direct:U12345678:thread:1777244748.777299`. With `main`: `agent:main:main:thread:1777244748.777299`.
 - Follow-ups in the root's thread stay on that session. A new top-level message starts a new session.
 - Replies and thread status stay on the visible root regardless of `replyToMode`.
 - Slack's active-view entities (`app_context`) reach the agent only as structured untrusted context. A DM without `app_context` clears the entities for that turn.
 
-OpenClaw detects Agent View from an `app_context_changed` event, a DM that carries `app_context`, or Slack's response to the suggested-prompts call made when a member opens the **Messages** tab. A DM whose `thread_ts` equals its `ts` is a Slack-managed root. Until a signal is seen, a plain DM root follows ordinary DM routing.
+NightClaw detects Agent View from an `app_context_changed` event, a DM that carries `app_context`, or Slack's response to the suggested-prompts call made when a member opens the **Messages** tab. A DM whose `thread_ts` equals its `ts` is a Slack-managed root. Until a signal is seen, a plain DM root follows ordinary DM routing.
 
 Detection survives Gateway restarts once the Slack app ID is known. Socket Mode reads the app ID from the app token at startup. HTTP mode learns it from the first signed event and logs `slack app id <id> learned from signed event`. Relay mode keeps detection only for the running process. Apps on `features.assistant_view` keep Assistant View threads; see [Additional manifest settings](/channels/slack/manifest-and-scopes#additional-manifest-settings).
 
@@ -331,9 +331,9 @@ Admitted channel and group turns fetch a recent window from Slack, including aft
 Account overrides apply. The JSON integer maximum (`9007199254740991`) selects each key's default. These keys also control embedded session transcript trimming, where `0` means no trimming.
 
 - With `requireMention: true`, messages that fail the mention gates do not start turns or history reads.
-- Slack is the source: edits, deletions, retention, token scopes, and availability govern what is retrieved. OpenClaw keeps no separate archive.
+- Slack is the source: edits, deletions, retention, token scopes, and availability govern what is retrieved. NightClaw keeps no separate archive.
 - The current message, debounced source messages, and later messages are excluded. Unchanged requests that already have a completed answer in the session transcript are not quoted again.
-- Thread-scoped history reads only that thread and stops after three pages. If that does not reach the recent end, OpenClaw logs an omission. A read failure omits history but keeps the message.
+- Thread-scoped history reads only that thread and stops after three pages. If that does not reach the recent end, NightClaw logs an omission. A read failure omits history but keeps the message.
 - With `thread.historyScope: "channel"`, the recent window uses the channel timeline; initial thread seeding stays separate.
 - Recent-window media recovery tries at most four image attachments. With thread-scoped history, the first mention in an existing thread also recovers images from earlier replies in the initial history window.
 - On the first reply in a room thread the bot started, the assistant receives its full opening message, even if `historyLimit` or `thread.initialHistoryLimit` is `0`.
@@ -342,12 +342,12 @@ Account overrides apply. The JSON integer maximum (`9007199254740991`) selects e
 
 ## Voice input
 
-To speak to OpenClaw in Slack, send a Slack audio clip to the OpenClaw app.
+To speak to NightClaw in Slack, send a Slack audio clip to the NightClaw app.
 
-- **[Slack audio clips](https://slack.com/help/articles/4406235165587-Record-audio-and-video-clips-in-Slack)** are Slack files you can post in an OpenClaw DM, channel, or thread. OpenClaw downloads the clip with the bot token and sends it through the [audio transcription pipeline](/nodes/audio). The recommended manifest includes the required `files:read` scope. Clips follow Slack file-retention policy.
-- **[Slackbot voice dictation](https://slack.com/help/articles/202026038-How-to-use-Slackbot)** is a Slack-owned feature in the user's private Slackbot conversation. Slack sends no audio or dictation event to third-party apps, so OpenClaw cannot receive it.
+- **[Slack audio clips](https://slack.com/help/articles/4406235165587-Record-audio-and-video-clips-in-Slack)** are Slack files you can post in an NightClaw DM, channel, or thread. NightClaw downloads the clip with the bot token and sends it through the [audio transcription pipeline](/nodes/audio). The recommended manifest includes the required `files:read` scope. Clips follow Slack file-retention policy.
+- **[Slackbot voice dictation](https://slack.com/help/articles/202026038-How-to-use-Slackbot)** is a Slack-owned feature in the user's private Slackbot conversation. Slack sends no audio or dictation event to third-party apps, so NightClaw cannot receive it.
 
-In a channel with `requireMention: true`, a captionless audio clip can pass the gate by speaking a configured mention pattern (`agents.entries.*.groupChat.mentionPatterns`, falling back to `messages.groupChat.mentionPatterns`). OpenClaw authorizes the sender before it downloads the clip and admits it only when the transcript matches. A nonmatching transcript is discarded with the clip. Speech cannot carry a native `@bot` mention, so configure a spoken-name pattern or type a mention. Transcript echoes are sent only after admission.
+In a channel with `requireMention: true`, a captionless audio clip can pass the gate by speaking a configured mention pattern (`agents.entries.*.groupChat.mentionPatterns`, falling back to `messages.groupChat.mentionPatterns`). NightClaw authorizes the sender before it downloads the clip and admits it only when the transcript matches. A nonmatching transcript is discarded with the clip. Speech cannot carry a native `@bot` mention, so configure a spoken-name pattern or type a mention. Transcript echoes are sent only after admission.
 
 ## Media, chunking, and delivery
 
@@ -380,7 +380,7 @@ Audio clips can be transcribed, images can go through media understanding or dir
 
 The `message` tool's `download-file` action needs a Slack `fileId` from a message or file placeholder. It uses the current Slack channel unless you give `channelId`. An explicit `threadId` also requires the file to be shared in that thread. Images up to 20 MB return as image content; larger images return a saved file path.
 
-OpenClaw checks the channel's access policy and fresh `files.info` share evidence before it downloads. Read credentials, Slack/GovSlack host restrictions, HTTPS and redirect checks, and `channels.slack.mediaMaxMb` apply.
+NightClaw checks the channel's access policy and fresh `files.info` share evidence before it downloads. Read credentials, Slack/GovSlack host restrictions, HTTPS and redirect checks, and `channels.slack.mediaMaxMb` apply.
 
 ### Supported media types
 
@@ -395,7 +395,7 @@ OpenClaw checks the channel's access policy and fresh `files.info` share evidenc
 
 ### Inbound pipeline
 
-1. OpenClaw downloads the file from Slack's private URL with the bot token.
+1. NightClaw downloads the file from Slack's private URL with the bot token.
 2. The file is written to the media store.
 3. Media paths and content types are added to the inbound context.
 4. Audio clips go to transcription; image-capable model and tool paths can use images from the same context.
@@ -430,16 +430,16 @@ OpenClaw checks the channel's access policy and fresh `files.info` share evidenc
 | Captionless clip does not pass a mention gate | Dropped after private speculative transcription; transcript and download discarded | Configure a spoken-name mention pattern, add a typed bot mention, or use a DM |
 | Vision model not configured                   | Images are stored as media references but not analyzed                             | Configure `agents.defaults.imageModel` or use a vision-capable reply model    |
 | Files over a configured `mediaMaxMb`          | Skipped; the reason names the cap and the key                                      | Increase `channels.slack.mediaMaxMb` (no restart needed)                      |
-| Forwarded/shared attachments                  | Text and Slack-hosted image/file media are best-effort                             | Re-share directly in the OpenClaw thread                                      |
+| Forwarded/shared attachments                  | Text and Slack-hosted image/file media are best-effort                             | Re-share directly in the NightClaw thread                                      |
 | PDF attachments                               | Stored as file context, not routed through image vision                            | Use `download-file` for file metadata or the `pdf` tool for PDF analysis      |
 
 <a id="related-documentation" />See also [Media understanding](/nodes/media-understanding), [Audio and voice notes](/nodes/audio), and the [PDF tool](/tools/pdf).
 
 ## Native charts
 
-When a reply has both authored text and presentation blocks, OpenClaw does not repeat text the blocks already show. Authored Markdown uses the Slack account's formatting settings.
+When a reply has both authored text and presentation blocks, NightClaw does not repeat text the blocks already show. Authored Markdown uses the Slack account's formatting settings.
 
-Slack's [`data_visualization` Block Kit block](https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block/) renders line, bar, area, and pie charts in messages. OpenClaw maps the portable `presentation` `chart` block to it. Only normal `chat:write` access is needed: no extra scope, upload, renderer, or Slack setting. Slack publishes no paid-plan restriction for app-sent charts. Charts are message-only, not App Home, modal, or Canvas content.
+Slack's [`data_visualization` Block Kit block](https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block/) renders line, bar, area, and pie charts in messages. NightClaw maps the portable `presentation` `chart` block to it. Only normal `chat:write` access is needed: no extra scope, upload, renderer, or Slack setting. Slack publishes no paid-plan restriction for app-sent charts. Charts are message-only, not App Home, modal, or Canvas content.
 
 ```json
 {
@@ -469,7 +469,7 @@ Every chart also carries a text representation for screen readers, notifications
 
 ## Native tables
 
-Slack's [`data_table` Block Kit block](https://docs.slack.dev/reference/block-kit/blocks/data-table-block/) renders rows and columns in messages. OpenClaw maps an explicit `presentation` `table` block to `data_table`, not to Slack's legacy [`table` block](https://docs.slack.dev/reference/block-kit/blocks/table-block/). Only normal `chat:write` access is needed.
+Slack's [`data_table` Block Kit block](https://docs.slack.dev/reference/block-kit/blocks/data-table-block/) renders rows and columns in messages. NightClaw maps an explicit `presentation` `table` block to `data_table`, not to Slack's legacy [`table` block](https://docs.slack.dev/reference/block-kit/blocks/table-block/). Only normal `chat:write` access is needed.
 
 ```json
 {
@@ -499,7 +499,7 @@ Slack's `data_table` limits are checked before native rendering:
 
 A table that cannot render natively becomes complete text, split into ordered chunks if needed. Table edits that do not fit fail with a size error instead of dropping rows.
 
-Every native table carries a text representation. Chart and table values stay literal in it, so cell data such as `<@U123>` does not become a mention. If Slack rejects native chart or table blocks with `invalid_blocks`, OpenClaw removes the native data blocks, keeps sibling blocks such as buttons and selects, and sends the complete chart and table text with Slack formatting disabled. Slash-command replies stay within Slack's five-call `response_url` budget, or fail before posting a batch.
+Every native table carries a text representation. Chart and table values stay literal in it, so cell data such as `<@U123>` does not become a mention. If Slack rejects native chart or table blocks with `invalid_blocks`, NightClaw removes the native data blocks, keeps sibling blocks such as buttons and selects, and sends the complete chart and table text with Slack formatting disabled. Slash-command replies stay within Slack's five-call `response_url` budget, or fail before posting a batch.
 
 Only explicit `presentation` table blocks become native tables. Markdown pipe tables stay as authored text. Trusted Slack-native producers can still pass raw blocks through `channelData.slack.blocks`; portable agent, CLI, and plugin output should use `presentation`.
 
@@ -533,7 +533,7 @@ Slack can act as a native approval client with Block Kit buttons, instead of the
 - Reviewer IDs are raw `U…`/`W…` IDs in the selected account or `team:<workspace-id>:user:<user-id>`. See [Plugin permission requests](/plugins/plugin-permission-requests#route-approval-prompts) for precedence and tool keys.
 - Approver authorization is enforced: exec-only approvers cannot approve plugin requests.
 - For Enterprise Grid org installs, the originating event's workspace is used for the prompt, approver DM, button callback, and final update. Delivery is blocked when an org-installed account lacks that workspace scope.
-- If Slack may have received a card but the reply is lost, OpenClaw does not send a second prompt.
+- If Slack may have received a card but the reply is lost, NightClaw does not send a second prompt.
 
 Use command owners as approvers:
 
@@ -573,7 +573,7 @@ Shared `approvals.exec` and `approvals.plugin` forwarding are separate: use them
 - Message edits/deletes, reaction add/remove, member join/leave, channel created/renamed, and pin add/remove events become system events.
 - Thread broadcasts ("Also send to channel" replies) are processed as normal user messages.
 - If the system-event queue is full, the warning counts waiting notices by source (for example `slack:reaction`) and names the refused source; unknown sources appear as `unknown`.
-- Reaction, pin, member, edit/delete, and interaction events are dropped when OpenClaw cannot learn the conversation type. Grant the manifest's `channels:read`, `groups:read`, and `mpim:read` scopes to avoid this.
+- Reaction, pin, member, edit/delete, and interaction events are dropped when NightClaw cannot learn the conversation type. Grant the manifest's `channels:read`, `groups:read`, and `mpim:read` scopes to avoid this.
 - When the bot joins an allowed channel, it posts one introduction based on the channel name, purpose or topic, and recent messages. Never in DMs. Disable with `channels.slack.joinIntro: false` or per account with `channels.slack.accounts.<accountId>.joinIntro`. See [group join introductions](/channels#group-join-introductions).
 - `channel_id_changed` can migrate channel config keys when `configWrites` is enabled.
 - Channel topic/purpose and Agent View `app_context` are untrusted context.
@@ -584,13 +584,13 @@ Shared `approvals.exec` and `approvals.plugin` forwarding are separate: use them
   - message shortcuts: callback, actor, channel, thread, and selected-message context
   - modal `view_submission` and `view_closed` events with routed channel metadata and form inputs
 
-Define global or message shortcuts in your Slack app with any non-empty callback ID. OpenClaw applies the same DM/channel sender policy as other interactions. Trigger IDs and response URLs are redacted from agent context.
+Define global or message shortcuts in your Slack app with any non-empty callback ID. NightClaw applies the same DM/channel sender policy as other interactions. Trigger IDs and response URLs are redacted from agent context.
 
 A channel `users` list governs shortcuts, buttons, and modals in that channel. Only `commands.ownerAllowFrom` owners can use them without being on the list; DM allowlists and pairing approvals do not grant that exception. Approval controls keep their own authorization.
 
 ### Presence events
 
-Slack does not send presence changes to apps. OpenClaw can instead poll [`users.getPresence`](https://docs.slack.dev/reference/methods/users.getPresence/) for human participants whose messages passed Slack access and routing checks. The bot token needs `users:read`, included in the recommended manifest.
+Slack does not send presence changes to apps. NightClaw can instead poll [`users.getPresence`](https://docs.slack.dev/reference/methods/users.getPresence/) for human participants whose messages passed Slack access and routing checks. The bot token needs `users:read`, included in the recommended manifest.
 
 ```json5
 {
@@ -617,7 +617,7 @@ Slack does not send presence changes to apps. OpenClaw can instead poll [`users.
 
 Use `channels.<channel-id>.presenceEvents` to force or suppress one channel.
 
-OpenClaw polls at most 45 workspace-user pairs per minute per Slack account and wakes only on an observed `away` to `active` transition. An 8-hour cooldown applies per account, workspace, and user. The event goes to that person's most recently active eligible conversation and tells the agent to check memory and timezone context before it sends one short greeting or stays silent.
+NightClaw polls at most 45 workspace-user pairs per minute per Slack account and wakes only on an observed `away` to `active` transition. An 8-hour cooldown applies per account, workspace, and user. The event goes to that person's most recently active eligible conversation and tells the agent to check memory and timezone context before it sends one short greeting or stays silent.
 
 The event includes `observed_away_at_ms`, `observed_active_at_ms`, and `observed_away_duration_ms`. The duration is between sampled states, not exact time away, and it records what Slack reported, not whether the person was at the keyboard.
 

@@ -1,6 +1,6 @@
 ---
 title: "v2026.8.1: Maintenance changes (part 7 of 8)"
-description: "Part 7 of the 6,016 routine maintenance changes in OpenClaw v2026.8.1, with a source link for each one."
+description: "Part 7 of the 6,016 routine maintenance changes in NightClaw v2026.8.1, with a source link for each one."
 ---
 
 Maintenance changes 4,513 to 5,264 of 6,016. See [Maintainer and Internal Changes](/releases/2026.8.1/maintainer-and-internal-changes) for the other categories and the remaining parts.
@@ -271,7 +271,7 @@ Maintenance changes 4,513 to 5,264 of 6,016. See [Maintainer and Internal Change
 - Repair full-release E2E harness drift [#125681](https://github.com/openclaw/openclaw/pull/125681)
 - Restore the node MCP authenticated live proof [#125683](https://github.com/openclaw/openclaw/pull/125683)
 - Opt Matrix mention-safety QA into raw command text [#125685](https://github.com/openclaw/openclaw/pull/125685)
-- Stabilize OpenClawKit model-patch rollback tests under load [#125689](https://github.com/openclaw/openclaw/pull/125689)
+- Stabilize NightClawKit model-patch rollback tests under load [#125689](https://github.com/openclaw/openclaw/pull/125689)
 - Redact shared release-lane failure diagnostics [#125697](https://github.com/openclaw/openclaw/pull/125697)
 - Restore real auth persistence coverage in tests [#125699](https://github.com/openclaw/openclaw/pull/125699)
 - Centralize reliable waits for Control UI tests [#125702](https://github.com/openclaw/openclaw/pull/125702)

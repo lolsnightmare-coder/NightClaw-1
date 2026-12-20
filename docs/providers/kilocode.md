@@ -1,9 +1,9 @@
 ---
-summary: "Use Kilo Gateway's unified API to access many models in OpenClaw"
+summary: "Use Kilo Gateway's unified API to access many models in NightClaw"
 title: "Kilo Gateway"
 read_when:
   - You want a single API key for many LLMs
-  - You want to run models via Kilo Gateway in OpenClaw
+  - You want to run models via Kilo Gateway in NightClaw
 ---
 
 Kilo Gateway routes requests to many models behind a single OpenAI-compatible
@@ -35,22 +35,22 @@ request. Its static catalog entry is `Auto Balanced`,
 `input: ["text", "image"]`, `reasoning: true`, `contextWindow: 1000000`,
 `maxTokens: 65536`.
 
-At startup OpenClaw queries `GET https://api.kilo.ai/api/gateway/models` and
+At startup NightClaw queries `GET https://api.kilo.ai/api/gateway/models` and
 combines a nonempty list with the static entry. Any gateway model is
 addressable as `kilocode/<upstream-id>` (for example
 `kilocode/anthropic/claude-sonnet-4`, `kilocode/openai/gpt-5.5`). Run
 `/models kilocode` to see the discovered list.
 
-If discovery fails, OpenClaw reports an unavailable catalog refresh. It does
+If discovery fails, NightClaw reports an unavailable catalog refresh. It does
 not substitute static rows or turn an empty response into
 `kilocode/kilo-auto/balanced`. Check that your key is valid and your Kilo
 account has the models enabled.
 
 ## Request behavior
 
-- Kilo Gateway is OpenRouter-compatible, so OpenClaw uses the proxy-style
+- Kilo Gateway is OpenRouter-compatible, so NightClaw uses the proxy-style
   request path: no `store`, no OpenAI reasoning-effort payload.
-- Gemini-backed refs stay on the proxy-Gemini path: OpenClaw sanitizes Gemini
+- Gemini-backed refs stay on the proxy-Gemini path: NightClaw sanitizes Gemini
   thought signatures but does not enable native Gemini replay validation or
   bootstrap rewrites.
 - Requests send an `X-KILOCODE-FEATURE` header (default `openclaw`; override

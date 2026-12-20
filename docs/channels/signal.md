@@ -6,7 +6,7 @@ read_when:
 title: "Signal"
 ---
 
-Signal is a downloadable channel plugin (`@openclaw/signal`). The gateway talks to `signal-cli` over HTTP: either the native daemon (JSON-RPC + SSE) or the [bbernhard/signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api) container (REST + WebSocket). OpenClaw does not embed libsignal.
+Signal is a downloadable channel plugin (`@openclaw/signal`). The gateway talks to `signal-cli` over HTTP: either the native daemon (JSON-RPC + SSE) or the [bbernhard/signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api) container (REST + WebSocket). NightClaw does not embed libsignal.
 
 ## The number model (read this first)
 
@@ -36,7 +36,7 @@ Signal is a downloadable channel plugin (`@openclaw/signal`). The gateway talks 
 
   </Step>
   <Step title="Link or register the account">
-    - **QR link (fastest):** `signal-cli link -n "OpenClaw"`, then scan with Signal. See [Path A](#setup-path-a-link-existing-signal-account-qr).
+    - **QR link (fastest):** `signal-cli link -n "NightClaw"`, then scan with Signal. See [Path A](#setup-path-a-link-existing-signal-account-qr).
     - **SMS registration:** dedicated number with captcha + SMS verification. See [Path B](#setup-path-b-register-dedicated-bot-number-sms-linux).
 
   </Step>
@@ -80,7 +80,7 @@ Account keys use the normalized IDs shown by status (`Work Phone` runs as `work-
 ## Setup path A: link existing Signal account (QR)
 
 1. Install `signal-cli` (JVM or native build), or let `openclaw channels add` install it.
-2. Link a bot account: `signal-cli link -n "OpenClaw"`, then scan the QR in Signal.
+2. Link a bot account: `signal-cli link -n "NightClaw"`, then scan the QR in Signal.
 3. Configure Signal and start the gateway.
 
 ## Setup path B: register dedicated bot number (SMS, Linux)
@@ -118,7 +118,7 @@ signal-cli -a +<BOT_PHONE_NUMBER> register --captcha '<SIGNALCAPTCHA_URL>'
 signal-cli -a +<BOT_PHONE_NUMBER> verify <VERIFICATION_CODE>
 ```
 
-4. Configure OpenClaw and verify. Config changes follow [hot reload](/gateway/configuration/hot-reload); restart the Gateway if you changed the service's `PATH` to find `signal-cli`.
+4. Configure NightClaw and verify. Config changes follow [hot reload](/gateway/configuration/hot-reload); restart the Gateway if you changed the service's `PATH` to find `signal-cli`.
 
 ```bash
 openclaw doctor
@@ -135,7 +135,7 @@ Upstream references: `https://github.com/AsamK/signal-cli` (README), `https://gi
 
 ## External native daemon mode
 
-To manage `signal-cli` yourself (slow JVM cold starts, container init, shared CPUs), run the daemon separately and point OpenClaw at it:
+To manage `signal-cli` yourself (slow JVM cold starts, container init, shared CPUs), run the daemon separately and point NightClaw at it:
 
 ```bash
 openclaw channels add --channel signal --signal-number +15551234567 \
@@ -188,7 +188,7 @@ openclaw channels add --channel signal --signal-number +15551234567 \
 Requirements:
 
 - The container **must** run with `MODE=json-rpc`. With `MODE=normal`, `/v1/about` looks healthy but `/v1/receive/{account}` will not upgrade to WebSocket, so the receive check fails.
-- Register or link your Signal account inside the container before connecting OpenClaw.
+- Register or link your Signal account inside the container before connecting NightClaw.
 
 ```yaml
 signal-cli:
@@ -226,7 +226,7 @@ signal-cli:
 
 Setup and `openclaw doctor --fix` may probe an existing endpoint once to identify its kind. Runtime does not auto-detect or switch protocols.
 
-Container mode supports sends, receives, attachments, typing indicators, read/viewed receipts, reactions, groups, and styled text where the container exposes matching APIs. Attachment downloads honor the same media byte limits as native mode. If the container stops answering WebSocket pings, OpenClaw reconnects; a quiet account alone never triggers a reconnect.
+Container mode supports sends, receives, attachments, typing indicators, read/viewed receipts, reactions, groups, and styled text where the container exposes matching APIs. Attachment downloads honor the same media byte limits as native mode. If the container stops answering WebSocket pings, NightClaw reconnects; a quiet account alone never triggers a reconnect.
 
 ## Opt-in private UNIX socket
 
@@ -249,7 +249,7 @@ On POSIX systems, a managed native daemon can listen on a UNIX socket instead of
 
 Rules:
 
-- The socket's directory must belong to the Gateway OS user with mode `0700`. OpenClaw creates it if missing (when the parent exists) but does not repair permissions on existing directories.
+- The socket's directory must belong to the Gateway OS user with mode `0700`. NightClaw creates it if missing (when the parent exists) but does not repair permissions on existing directories.
 - Symlink paths are rejected. On macOS, access-granting ACL entries for non-owners (including inheritable ones) are rejected. On Linux, ACLs are not inspected; choose a parent hierarchy without access-granting ACLs.
 - Use a distinct socket path per account. Windows is not supported.
 - `socketPath` requires `kind: "managed-native"` and cannot be combined with `url`, `httpHost`, or `httpPort`. Omit `receiveMode` or set it to `"manual"`.
@@ -272,7 +272,7 @@ Groups (shared behavior: [Groups](/channels/groups)):
 - A populated `channels.signal.accounts.<id>.groups` map replaces the channel-level `groups` map for that account (no merge, so a channel-level wildcard does not carry over). An empty account map still inherits the channel map.
 - Allowlisting a group through `groupAllowFrom` does not disable mention gating. A configured `groups["<group-id>"]` entry processes every message unless `requireMention=true`.
 - With `requireMention=true`, native @mentions match the bot account phone or `accountUuid`. Plain-text matching uses `agents.entries.*.groupChat.mentionPatterns`, then `messages.groupChat.mentionPatterns`, then patterns derived from the agent's `identity.name` and `identity.emoji`. An explicit `mentionPatterns: []` disables the text fallback but not native @mentions.
-- Quote-only replies stay quiet in mention-gated groups. Set `channels.signal.implicitMentions.quotedBot: true` (or `channels.signal.accounts.<id>.implicitMentions.quotedBot`) to count an allowed sender's native reply to an OpenClaw message as a mention. OpenClaw must have a record of sending the quoted message from that account in that group; otherwise use an explicit @mention. `channels.defaults.implicitMentions.quotedBot: false` disables this for all Signal accounts.
+- Quote-only replies stay quiet in mention-gated groups. Set `channels.signal.implicitMentions.quotedBot: true` (or `channels.signal.accounts.<id>.implicitMentions.quotedBot`) to count an allowed sender's native reply to an NightClaw message as a mention. NightClaw must have a record of sending the quoted message from that account in that group; otherwise use an explicit @mention. `channels.defaults.implicitMentions.quotedBot: false` disables this for all Signal accounts.
 - A message skipped by mention gating never starts a turn. It is kept in pending history only when `historyLimit` > 0. Set `ingest: true` on the group entry to also publish it to the `message:received` hook. A group without `ingest` falls back to the `"*"` entry, so an explicit `false` overrides a wildcard `true`. History and hook delivery are independent.
 
 Mention-gated group with bounded context:
@@ -303,7 +303,7 @@ Unaddressed messages stay in the pending history window. A later mention (native
 
 To include other members' photos in an unquoted mention, set `includeOtherMembersHistoryImages: true` on an exact group entry (the `"*"` entry cannot enable it; named accounts use `channels.signal.accounts.<id>.groups`). Default off.
 
-OpenClaw reads up to four photos per mention, prioritizing the replied-to photo and looking back up to 30 minutes. It applies the account's [context visibility policy](/channels/groups#context-visibility-and-allowlists), `ignoreAttachments`, and the media size limit. View-once and disappearing images are excluded; unretrievable attachments stay as placeholders.
+NightClaw reads up to four photos per mention, prioritizing the replied-to photo and looking back up to 30 minutes. It applies the account's [context visibility policy](/channels/groups#context-visibility-and-allowlists), `ignoreAttachments`, and the media size limit. View-once and disappearing images are excluded; unretrievable attachments stay as placeholders.
 
 ## How it works (behavior)
 
@@ -322,7 +322,7 @@ OpenClaw reads up to four photos per mention, prioritizing the replied-to photo 
 ## Typing + read receipts
 
 - Typing indicators are sent via `signal-cli sendTyping` and refreshed while a reply runs.
-- With `channels.signal.sendReadReceipts: true`, OpenClaw forwards read receipts for allowed DMs. `signal-cli` does not expose read receipts for groups.
+- With `channels.signal.sendReadReceipts: true`, NightClaw forwards read receipts for allowed DMs. `signal-cli` does not expose read receipts for groups.
 
 ## Lifecycle status reactions
 
@@ -373,7 +373,7 @@ Signal does not expose the [`ask_user`](/tools/ask-user) tool. The agent asks in
 
 ## Aliases
 
-Aliases give stable names to recurring targets. They are OpenClaw config only and do not touch Signal contacts.
+Aliases give stable names to recurring targets. They are NightClaw config only and do not touch Signal contacts.
 
 ```json5
 {
@@ -445,7 +445,7 @@ All keys live under `channels.signal`; most also work per account under `channel
 | `sendReadReceipts`                                            | boolean                                          |                  | Forward read receipts for allowed DMs                                                               |
 | `dmPolicy`                                                    | `pairing \| allowlist \| open \| disabled`       | `pairing`        | DM access                                                                                           |
 | `allowFrom`                                                   | E.164 or `uuid:<id>`                             |                  | DM allowlist; `open` requires `"*"`. Signal has no usernames                                        |
-| `aliases`                                                     | map                                              |                  | OpenClaw-side target aliases; account aliases merge with top-level                                  |
+| `aliases`                                                     | map                                              |                  | NightClaw-side target aliases; account aliases merge with top-level                                  |
 | `groupPolicy`                                                 | `open \| allowlist \| disabled`                  | `allowlist`      | Group access                                                                                        |
 | `groupAllowFrom`                                              | group IDs, E.164, `uuid:<id>`                    |                  | Group allowlist                                                                                     |
 | `groups`                                                      | map by group ID or `"*"`                         |                  | `requireMention`, `tools`, `toolsBySender`, `ingest`, `includeOtherMembersHistoryImages` (exact ID) |

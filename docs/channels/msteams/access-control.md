@@ -42,7 +42,7 @@ not change a sibling account.
 **Group access**
 
 - `channels.msteams.groupPolicy` follows the shared [group policy](/channels/groups#group-policy). Default `allowlist` (blocked unless you add `groupAllowFrom`). Override it at `channels.msteams.accounts.<id>.groupPolicy`; the root schema default takes precedence over `channels.defaults.groupPolicy`.
-- `channels.msteams.groupAllowFrom` controls which senders, static sender access groups, or group/channel conversation IDs can trigger in group chats/channels (falls back to `channels.msteams.allowFrom`). Set it at the root to share it, or override it at `channels.msteams.accounts.<id>.groupAllowFrom`. Conversation IDs can use `19:...@thread.tacv2`, `19:...@thread.v2`, or `19:...@thread.skype`; preserve the exact ID casing. OpenClaw ignores `;messageid=...` suffixes. Conversation IDs never grant personal-DM access.
+- `channels.msteams.groupAllowFrom` controls which senders, static sender access groups, or group/channel conversation IDs can trigger in group chats/channels (falls back to `channels.msteams.allowFrom`). Set it at the root to share it, or override it at `channels.msteams.accounts.<id>.groupAllowFrom`. Conversation IDs can use `19:...@thread.tacv2`, `19:...@thread.v2`, or `19:...@thread.skype`; preserve the exact ID casing. NightClaw ignores `;messageid=...` suffixes. Conversation IDs never grant personal-DM access.
 
 Example:
 
@@ -66,7 +66,7 @@ Example:
 - Alternatively, deliberately set `groupPolicy: "open"` for broader delegated reads. This also admits **any group sender** (still mention-gated by default), so it is less restrictive than a scoped team/channel route.
 - Direct-operator reads and reads in the current conversation do not require an additional team/channel route.
 - The configure wizard accepts `Team/Channel` entries and stores them for you.
-- On startup, when Graph permissions allow, OpenClaw resolves team/channel allowlist names to IDs (and user allowlist names when `channels.msteams.dangerouslyAllowNameMatching: true` is set) and logs the mapping. Names that do not resolve stay in your config but are not used for routing. Editing these allowlists restarts the Teams channel under the default [hot reload](/gateway/configuration/hot-reload#reload-modes) mode; with `gateway.reload.mode: "off"`, edits wait for a manual restart.
+- On startup, when Graph permissions allow, NightClaw resolves team/channel allowlist names to IDs (and user allowlist names when `channels.msteams.dangerouslyAllowNameMatching: true` is set) and logs the mapping. Names that do not resolve stay in your config but are not used for routing. Editing these allowlists restarts the Teams channel under the default [hot reload](/gateway/configuration/hot-reload#reload-modes) mode; with `gateway.reload.mode: "off"`, edits wait for a manual restart.
 
 The `read`, `search`, `reactions`, `list-pins`, `member-info`, `channel-info`, and
 `channel-list` actions follow these access rules. With compatible core and Teams
@@ -148,7 +148,7 @@ https://teams.microsoft.com/l/channel/19%3A15bc...%40thread.tacv2/ChannelName?gr
 
 - Team key = path segment after `/team/` (URL-decoded, e.g., `19:Bk4j...@thread.tacv2`; older tenants may show `@thread.skype`, which is also valid).
 - Channel key = path segment after `/channel/` (URL-decoded).
-- **Ignore** the `groupId` query parameter for OpenClaw routing. It is the Microsoft Entra group ID, not the Bot Framework conversation ID used in incoming Teams activities.
+- **Ignore** the `groupId` query parameter for NightClaw routing. It is the Microsoft Entra group ID, not the Bot Framework conversation ID used in incoming Teams activities.
 
 ## Private channels
 

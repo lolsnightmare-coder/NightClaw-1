@@ -9,7 +9,7 @@ title: "Rerank (Decision models)"
 # Rerank
 
 The bundled `rerank` plugin turns any reranker behind a `/rerank` endpoint into
-a [Decision model](/concepts/decision-models). It ships with OpenClaw and is
+a [Decision model](/concepts/decision-models). It ships with NightClaw and is
 enabled by default; it does nothing until you configure an endpoint.
 
 A reranker answers one question: how relevant is this document to this query?
@@ -31,9 +31,9 @@ Any server that speaks the common `/rerank` API:
 | Jina                  | `https://api.jina.ai/v1`      |
 | Voyage                | `https://api.voyageai.com/v1` |
 
-OpenClaw posts to `<baseUrl>/rerank` with `model`, `query`, and the documents.
+NightClaw posts to `<baseUrl>/rerank` with `model`, `query`, and the documents.
 Most servers read the documents from `documents`; TEI reads `texts`. When an
-endpoint rejects the first form, OpenClaw retries once with `texts` and
+endpoint rejects the first form, NightClaw retries once with `texts` and
 remembers the working form for that endpoint.
 
 Responses may use the Cohere shape (`results[].relevance_score`), Voyage's
@@ -74,7 +74,7 @@ is the recommended model for the Knowledge recall gate (see below).
   expects.
 - A self-hosted server needs no credential. For a hosted API, set
   `models.providers.rerank.apiKey` (a [SecretRef](/gateway/secrets) is
-  recommended) or the `RERANK_API_KEY` environment variable. OpenClaw sends it
+  recommended) or the `RERANK_API_KEY` environment variable. NightClaw sends it
   as `Authorization: Bearer <key>`.
 - Private and LAN addresses are allowed because you authored the endpoint. Set
   `models.providers.rerank.request.allowPrivateNetwork: false` to refuse them.

@@ -2,7 +2,7 @@
 summary: "Arcee AI setup (auth + model selection)"
 title: "Arcee AI"
 read_when:
-  - You want to use Arcee AI with OpenClaw
+  - You want to use Arcee AI with NightClaw
   - You need the API key env var or CLI auth choice
 ---
 
@@ -41,7 +41,7 @@ All models take text input and support streaming and structured output (JSON
 mode and JSON schema). Tools are disabled on Trinity Large Thinking.
 
 The OpenRouter route exposes `arcee/trinity-large-preview` and
-`arcee/trinity-large-thinking` with the same model refs. OpenClaw sends
+`arcee/trinity-large-thinking` with the same model refs. NightClaw sends
 OpenRouter's `arcee-ai/*` runtime ids (for example
 `arcee-ai/trinity-large-thinking`). OpenRouter does not serve Trinity Mini; use
 the direct API for it.

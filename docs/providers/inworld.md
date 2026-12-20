@@ -1,14 +1,14 @@
 ---
-summary: "Inworld streaming text-to-speech for OpenClaw replies"
+summary: "Inworld streaming text-to-speech for NightClaw replies"
 read_when:
   - You want Inworld speech synthesis for outbound replies
   - You need PCM telephony or OGG_OPUS voice-note output from Inworld
 title: "Inworld"
 ---
 
-Inworld is a streaming text-to-speech (TTS) provider. In OpenClaw it synthesizes outbound reply audio (MP3 by default, OGG_OPUS for voice notes) and raw PCM audio for telephony channels such as Voice Call.
+Inworld is a streaming text-to-speech (TTS) provider. In NightClaw it synthesizes outbound reply audio (MP3 by default, OGG_OPUS for voice notes) and raw PCM audio for telephony channels such as Voice Call.
 
-OpenClaw posts to Inworld's streaming TTS endpoint, concatenates the returned base64 audio chunks into a single buffer, and hands the result to the standard reply-audio pipeline.
+NightClaw posts to Inworld's streaming TTS endpoint, concatenates the returned base64 audio chunks into a single buffer, and hands the result to the standard reply-audio pipeline.
 
 | Property      | Value                                                           |
 | ------------- | --------------------------------------------------------------- |
@@ -60,7 +60,7 @@ on the next startup. See [Apply changes and inspect](/plugins/manage-plugins#app
     ```
   </Step>
   <Step title="Send a message">
-    Send a reply through any connected channel. OpenClaw synthesizes the audio with Inworld and delivers it as MP3 (or OGG_OPUS when the channel expects a voice note).
+    Send a reply through any connected channel. NightClaw synthesizes the audio with Inworld and delivers it as MP3 (or OGG_OPUS when the channel expects a voice note).
   </Step>
 </Steps>
 
@@ -83,13 +83,13 @@ on the next startup. See [Apply changes and inspect](/plugins/manage-plugins#app
     Inworld uses HTTP Basic auth with a single Base64-encoded credential string. Copy it verbatim from the Inworld dashboard. The provider sends it as `Authorization: Basic <apiKey>` without any further encoding, so do not Base64-encode it yourself and do not pass a bearer-style token. See [TTS auth notes](/tools/tts#inworld-primary) for the same callout.
   </Accordion>
   <Accordion title="Models">
-    Supported model ids: `inworld-tts-1.5-max` (default), `inworld-tts-1.5-mini`, `inworld-tts-1-max`, `inworld-tts-1`, `inworld-tts-2`, `inworld-tts-2-flash`. Per Inworld's API reference, `inworld-tts-2` ignores `temperature` and takes `deliveryMode` (`STABLE`, `BALANCED`, `CREATIVE`) instead; OpenClaw sends `deliveryMode` only to `inworld-tts-2`, not to other models such as `inworld-tts-2-flash`. A `[[tts:delivery=creative]]` directive overrides it per message.
+    Supported model ids: `inworld-tts-1.5-max` (default), `inworld-tts-1.5-mini`, `inworld-tts-1-max`, `inworld-tts-1`, `inworld-tts-2`, `inworld-tts-2-flash`. Per Inworld's API reference, `inworld-tts-2` ignores `temperature` and takes `deliveryMode` (`STABLE`, `BALANCED`, `CREATIVE`) instead; NightClaw sends `deliveryMode` only to `inworld-tts-2`, not to other models such as `inworld-tts-2-flash`. A `[[tts:delivery=creative]]` directive overrides it per message.
   </Accordion>
   <Accordion title="Speaking rate">
     Set `tts.providers.inworld.speakingRate` between `0.5` and `1.5` to slow down or speed up the voice (`1.0` is the native speed; Inworld recommends values above `0.8` for quality). The value is sent as `audioConfig.speakingRate`. A `[[tts:speed=1.3]]` or `[[tts:speaking_rate=1.3]]` directive overrides it per message; out-of-range values are ignored with a warning.
   </Accordion>
   <Accordion title="Audio outputs">
-    Replies use MP3 by default. When the channel target is `voice-note`, OpenClaw asks Inworld for `OGG_OPUS` so the audio plays as a native voice bubble. Telephony synthesis uses raw `PCM` at 22050 Hz to feed the telephony bridge.
+    Replies use MP3 by default. When the channel target is `voice-note`, NightClaw asks Inworld for `OGG_OPUS` so the audio plays as a native voice bubble. Telephony synthesis uses raw `PCM` at 22050 Hz to feed the telephony bridge.
   </Accordion>
   <Accordion title="Custom endpoints">
     Override the API host with `tts.providers.inworld.baseUrl`. Trailing slashes are stripped before requests are sent.
@@ -106,7 +106,7 @@ on the next startup. See [Apply changes and inspect](/plugins/manage-plugins#app
     Full config reference including `tts` settings.
   </Card>
   <Card title="Providers" href="/providers" icon="grid">
-    All supported OpenClaw providers.
+    All supported NightClaw providers.
   </Card>
   <Card title="Troubleshooting" href="/help/troubleshooting" icon="wrench">
     Common issues and debugging steps.

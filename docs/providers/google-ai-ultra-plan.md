@@ -1,10 +1,10 @@
 ---
-summary: "Use your Google AI Ultra plan to run Gemini models from Google in OpenClaw"
+summary: "Use your Google AI Ultra plan to run Gemini models from Google in NightClaw"
 title: "Google AI Ultra plan"
 sidebarTitle: "Google AI Ultra plan"
 doc-schema-version: 1
 read_when:
-  - You want to run Gemini models in OpenClaw with your Google AI Ultra subscription
+  - You want to run Gemini models in NightClaw with your Google AI Ultra subscription
   - You need help with remote sign-in, staying signed in, the monthly plan allowance, or disconnecting your Google Account
 ---
 
@@ -20,7 +20,7 @@ bundled `google` plugin enabled.
 ## Sign in
 
 You can connect more than one Google Account; each is labeled with its email.
-Check that Google's consent screen shows **OpenClaw**, never Antigravity, and
+Check that Google's consent screen shows **NightClaw**, never Antigravity, and
 don't reuse Antigravity logins or tokens. At Google, sign in with your Ultra
 account, keep **Use your Google Account to access generative AI capabilities**
 checked, and approve access. Sign-in waits up to 10 minutes.
@@ -30,7 +30,7 @@ checked, and approve access. Sign-in waits up to 10 minutes.
     <iframe
       style={{ width: "100%", height: "auto", aspectRatio: "16 / 9", border: 0, borderRadius: "8px" }}
       src="https://www.youtube-nocookie.com/embed/wD-XggdTrJg"
-      title="Sign in with Google AI Ultra in the OpenClaw Control UI (51 seconds)"
+      title="Sign in with Google AI Ultra in the NightClaw Control UI (51 seconds)"
       allow="encrypted-media; picture-in-picture"
       referrerPolicy="strict-origin-when-cross-origin"
       allowFullScreen
@@ -45,18 +45,18 @@ checked, and approve access. Sign-in waits up to 10 minutes.
     openclaw models auth login --provider google
     ```
 
-    Sign in with Google is the default method. Add `--set-default` to make `google/gemini-4-hydrogen` your default model, or pass `--method api-key` to add a Gemini API key instead. OpenClaw opens Google's sign-in page, or prints the link on a remote host, and also accepts the returned address (see [Signing in from another computer](#signing-in-from-another-computer)). On success it prints `Google AI Ultra plan connected (<email>)`.
+    Sign in with Google is the default method. Add `--set-default` to make `google/gemini-4-hydrogen` your default model, or pass `--method api-key` to add a Gemini API key instead. NightClaw opens Google's sign-in page, or prints the link on a remote host, and also accepts the returned address (see [Signing in from another computer](#signing-in-from-another-computer)). On success it prints `Google AI Ultra plan connected (<email>)`.
 
   </Tab>
 
   <Tab title="Chat">
-    In a private chat with OpenClaw (not a group), send:
+    In a private chat with NightClaw (not a group), send:
 
     ```text
     /login google
     ```
 
-    Open the sign-in link and approve access. If the browser is not on the Gateway host and no paired computer finishes sign-in, the browser shows a page that can't load. Copy its full address (it starts with `http://127.0.0.1:8787`) and send it in the same chat. OpenClaw replies `Got it. Finishing Google sign-in…` and hides the address in saved history.
+    Open the sign-in link and approve access. If the browser is not on the Gateway host and no paired computer finishes sign-in, the browser shows a page that can't load. Copy its full address (it starts with `http://127.0.0.1:8787`) and send it in the same chat. NightClaw replies `Got it. Finishing Google sign-in…` and hides the address in saved history.
 
   </Tab>
 </Tabs>
@@ -131,11 +131,11 @@ an API key if Google refuses a plan search.
 ## Signing in from another computer
 
 Google returns the browser to `127.0.0.1` on the computer running the browser.
-OpenClaw finishes sign-in in one of these ways:
+NightClaw finishes sign-in in one of these ways:
 
 1. **Same computer**, including the Control UI at a loopback address such as
    `http://127.0.0.1:18789` or through `ssh -L 18789:127.0.0.1:18789 user@gateway-host`.
-2. **Paired computer.** A connected OpenClaw node on macOS, Linux, or Windows
+2. **Paired computer.** A connected NightClaw node on macOS, Linux, or Windows
    receives the return and sends only the one-time code to the Gateway.
 3. **SSH tunnel.** Run the printed command before opening the link:
 
@@ -165,14 +165,14 @@ model breakdown shows each model's share of usage, not separate limits.
 | Model or feature outside the plan | A notice that the model or feature isn't included, not an allowance notice. | Choose Helium, Hydrogen, Neon, Carbon, or Flash-Lite, disable the unsupported feature, or use a Gemini API key.                              |
 | Unsupported region                | A notice that plan access isn't available in your region.                   | Check [supported regions](https://aistudio.google.com/docs/available-regions). Turn off VPNs or proxies routing through unsupported regions. |
 | Monthly allowance used            | An allowance notice with Google's refresh countdown, when available.        | Wait for the refresh or use a Gemini API key. Switching plan models doesn't reset the allowance.                                             |
-| Short burst limit                 | A temporary rate-limit pause.                                               | Let OpenClaw retry with short backoff.                                                                                                       |
+| Short burst limit                 | A temporary rate-limit pause.                                               | Let NightClaw retry with short backoff.                                                                                                       |
 | No eligible plan or account       | A notice that the account has no eligible Ultra plan.                       | Check your account and [Google's guide](https://ai.dev/connect), [upgrade to Ultra](https://ai.dev/ultra), or use a Gemini API key.          |
 
 ### Monthly plan allowance
 
 One monthly token allowance covers all plan models and other connected eligible
 apps, with a discount for cache hits. It is separate from your Gemini app, AI
-Studio, and Antigravity limits. When it runs out, OpenClaw shows Google's
+Studio, and Antigravity limits. When it runs out, NightClaw shows Google's
 refresh countdown when available (for example "It refreshes in 12 days, 4
 hours.") and does not retry. You can
 [claim the monthly Gemini API credits included with Ultra](https://aistudio.google.com/docs/google-ai-plans#claim-api-credits).
@@ -182,7 +182,7 @@ Per-minute request limits are separate and retry with short backoff.
 ### Temporary request failures
 
 After sign-in or a plan upgrade, Google can report that a new permission has not
-taken effect. OpenClaw retries for about a minute; if it still fails, wait a few
+taken effect. NightClaw retries for about a minute; if it still fails, wait a few
 minutes. You do not need to sign in again. HTTP 503/504 failures and expired
 access tokens are retried automatically before a response starts.
 
@@ -191,11 +191,11 @@ access tokens are retried automatically before a response starts.
 In **Models → Providers**, select the account:
 
 - **Sign out on this device** removes the sign-in from this Gateway only.
-- **Disconnect Google Account** also asks Google to remove OpenClaw's access. If
-  Google cannot do that now, the sign-in stays saved and OpenClaw shows the error.
+- **Disconnect Google Account** also asks Google to remove NightClaw's access. If
+  Google cannot do that now, the sign-in stays saved and NightClaw shows the error.
 
-You can also remove OpenClaw at
-[Google Account Connections](https://myaccount.google.com/connections); OpenClaw
+You can also remove NightClaw at
+[Google Account Connections](https://myaccount.google.com/connections); NightClaw
 asks you to sign in again at its next renewal.
 
 ## Privacy
@@ -209,7 +209,7 @@ asks you to sign in again at its next renewal.
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="You've used your Google AI Ultra plan allowance for Gemini in OpenClaw">
+  <Accordion title="You've used your Google AI Ultra plan allowance for Gemini in NightClaw">
     See [Monthly plan allowance](#monthly-plan-allowance).
   </Accordion>
 
@@ -221,7 +221,7 @@ asks you to sign in again at its next renewal.
     The **Use your Google Account to access generative AI capabilities** checkbox was cleared or the permission was removed. Sign in again and keep it checked.
   </Accordion>
 
-  <Accordion title="Google disabled OpenClaw's sign-in">
+  <Accordion title="Google disabled NightClaw's sign-in">
     Signing in again will not help. Use a Gemini API key.
   </Accordion>
 
@@ -230,7 +230,7 @@ asks you to sign in again at its next renewal.
   </Accordion>
 
   <Accordion title="Send the address in a private chat with me, not in a group">
-    Send it in a private chat. If OpenClaw replies `No Google sign-in is waiting for this address`, the sign-in timed out after 10 minutes or was replaced. Run `/login google` again.
+    Send it in a private chat. If NightClaw replies `No Google sign-in is waiting for this address`, the sign-in timed out after 10 minutes or was replaced. Run `/login google` again.
   </Accordion>
 
   <Accordion title="This Google sign-in is not bound to this device">
@@ -242,11 +242,11 @@ asks you to sign in again at its next renewal.
   </Accordion>
 
   <Accordion title="Google could not revoke access right now">
-    Select **Disconnect Google Account** again later, or remove OpenClaw at [Google Account Connections](https://myaccount.google.com/connections) and select **Sign out on this device**.
+    Select **Disconnect Google Account** again later, or remove NightClaw at [Google Account Connections](https://myaccount.google.com/connections) and select **Sign out on this device**.
   </Accordion>
 
   <Accordion title="Image, video, or music generation is missing on the plan">
-    With only a plan sign-in, OpenClaw does not offer Google for `image_generate`, `video_generate`, or `music_generate`. Add a Gemini API key.
+    With only a plan sign-in, NightClaw does not offer Google for `image_generate`, `video_generate`, or `music_generate`. Add a Gemini API key.
   </Accordion>
 </AccordionGroup>
 

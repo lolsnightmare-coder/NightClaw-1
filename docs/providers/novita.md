@@ -1,7 +1,7 @@
 ---
-summary: "Use NovitaAI's OpenAI-compatible API with OpenClaw"
+summary: "Use NovitaAI's OpenAI-compatible API with NightClaw"
 read_when:
-  - You want to run OpenClaw with NovitaAI models
+  - You want to run NightClaw with NovitaAI models
   - You need the Novita provider id, key, or endpoint
 title: "NovitaAI"
 ---

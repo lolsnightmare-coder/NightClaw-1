@@ -1,16 +1,16 @@
 ---
 summary: "ClickClack bot-token channel setup and target syntax"
 read_when:
-  - Connecting OpenClaw to a ClickClack workspace
+  - Connecting NightClaw to a ClickClack workspace
   - Testing ClickClack bot identities
 title: "ClickClack"
 ---
 
-ClickClack connects OpenClaw to a self-hosted ClickClack workspace through ClickClack bot tokens, so an OpenClaw agent appears as a ClickClack bot user. ClickClack supports independent service bots and user-owned bots; user-owned bots keep an `owner_user_id` and receive only the token scopes you grant.
+ClickClack connects NightClaw to a self-hosted ClickClack workspace through ClickClack bot tokens, so an NightClaw agent appears as a ClickClack bot user. ClickClack supports independent service bots and user-owned bots; user-owned bots keep an `owner_user_id` and receive only the token scopes you grant.
 
 ## Quick setup
 
-In ClickClack, open **Workspace settings → Integrations → OpenClaw**, create a
+In ClickClack, open **Workspace settings → Integrations → NightClaw**, create a
 bot using **Setup code (recommended)**, and run the generated command:
 
 ```bash
@@ -30,7 +30,7 @@ Or pass the code and server URL separately:
 openclaw channels add clickclack --code XXXX-XXXX-XXXX --base-url https://clickclack.example.com
 ```
 
-The setup code is single-use and expires after 10 minutes. OpenClaw claims it,
+The setup code is single-use and expires after 10 minutes. NightClaw claims it,
 saves the returned bot token and workspace settings (including any API path
 prefix), verifies the connection, and reports whether the running gateway picked
 it up. The code itself is not stored. Claims require HTTPS, except plain HTTP on
@@ -45,7 +45,7 @@ the configuration.
 
 ### Alternative: manual token
 
-Choose **Manual token** in ClickClack for a non-OpenClaw client or when you
+Choose **Manual token** in ClickClack for a non-NightClaw client or when you
 manage the token yourself:
 
 ```bash
@@ -118,7 +118,7 @@ are set. `workspace` accepts a workspace id (`wsp_...`), slug, or display name.
 | `mentionPatterns`            | `[]`                | Mention patterns for this account in group channels. See [Group mention gating](#group-mention-gating).               |
 | `groups`                     | `{}`                | Per-channel group policy overrides keyed by ClickClack channel ID. See [Group mention gating](#group-mention-gating). |
 
-If the server stops answering WebSocket pings, OpenClaw reconnects after
+If the server stops answering WebSocket pings, NightClaw reconnects after
 `reconnectMs` and reads missed events from the server backlog. A quiet channel
 never triggers a reconnect.
 
@@ -140,7 +140,7 @@ hostname sits behind an authentication gateway such as Cloudflare Access:
 }
 ```
 
-OpenClaw uses the loopback endpoint for REST, setup verification, and the
+NightClaw uses the loopback endpoint for REST, setup verification, and the
 realtime WebSocket; discussion `embedUrl` and `openUrl` links keep using the
 public `baseUrl`.
 
@@ -183,7 +183,7 @@ Each account uses its own bot token and realtime connection.
 
 ## Session discussions
 
-Discussions give each OpenClaw session a dedicated ClickClack channel. The
+Discussions give each NightClaw session a dedicated ClickClack channel. The
 account token needs `channels:write` (included in `bot:admin`; the normal
 `bot:write` setup token cannot create channels).
 
@@ -216,9 +216,9 @@ account token needs `channels:write` (included in `bot:admin`; the normal
 Behavior:
 
 - Opening a discussion creates a public, externally managed ClickClack channel.
-  OpenClaw keeps its name and section in sync with the session label and
+  NightClaw keeps its name and section in sync with the session label and
   category (clearing the category moves it back to the default section).
-- Archiving, resetting, or deleting an OpenClaw session never archives the
+- Archiving, resetting, or deleting an NightClaw session never archives the
   channel; ClickClack owns archive and restore. A session reset keeps the same
   channel but starts a fresh side transcript.
 - Messages in a discussion channel run in a side session under the same agent.
@@ -238,7 +238,7 @@ Behavior:
 
 The ClickClack server must support the managed-channel fields
 `external_managed`, `external_ref`, `external_url`, and `sidebar_section` on
-channel create and update. OpenClaw checks this before saving a binding.
+channel create and update. NightClaw checks this before saving a binding.
 
 ## Reply modes
 
@@ -276,7 +276,7 @@ from a `msg_<ulid>` message id; model calls appear in diagnostics as
 
 ## Command menu
 
-At gateway startup, each account publishes OpenClaw's native commands to
+At gateway startup, each account publishes NightClaw's native commands to
 ClickClack composer autocomplete, replacing the previous set. Set
 `commandMenu: false` on an account to opt out.
 
@@ -301,7 +301,7 @@ server that supports:
   `X-ClickClack-Message-Nonce: supported` on found and missing results.
 - Retry-safe message creation and attachment association for the same nonce.
 
-On an older server, OpenClaw leaves the delivery unresolved rather than risk a
+On an older server, NightClaw leaves the delivery unresolved rather than risk a
 duplicate. Update ClickClack before enabling media-producing agent replies.
 
 ## Native progress and agent activity rows
@@ -353,7 +353,7 @@ Multiple accounts evaluate the same message independently.
 
 Set `requireMentionInBotThreads: false` (account level or in a `groups` entry)
 to let people reply without a mention in threads this account's bot started,
-while keeping `requireMention: true` elsewhere. It applies only when OpenClaw
+while keeping `requireMention: true` elsewhere. It applies only when NightClaw
 verifies the thread root was authored by this bot in the same channel;
 participating in a thread does not count. `true` requires a mention in those
 threads even when `requireMention` is `false`. `allowBots: "mentions"` still

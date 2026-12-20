@@ -1,13 +1,13 @@
 ---
 summary: "Use oMLX for local chat and memory embeddings on Apple Silicon"
 read_when:
-  - You want to use oMLX with OpenClaw
+  - You want to use oMLX with NightClaw
   - You want local memory embeddings on an Apple Silicon Mac
 title: "oMLX"
 ---
 
 [oMLX](https://github.com/jundot/omlx) serves MLX models on Apple Silicon.
-OpenClaw's bundled oMLX provider supports chat and memory embeddings through
+NightClaw's bundled oMLX provider supports chat and memory embeddings through
 its OpenAI-compatible API at `http://127.0.0.1:8000/v1`.
 
 ## Quick start
@@ -36,7 +36,7 @@ curl http://127.0.0.1:8000/v1/models
 Use the exact `id` values returned by this endpoint. A model alias configured
 in oMLX is also an API-visible ID; it may differ from the download directory.
 
-### Connect OpenClaw
+### Connect NightClaw
 
 ```bash
 openclaw models auth login --provider omlx
@@ -116,7 +116,7 @@ openclaw memory status --deep
 openclaw memory search "a fact from your notes"
 ```
 
-oMLX owns model loading. OpenClaw sends embedding requests to `/v1/embeddings`
+oMLX owns model loading. NightClaw sends embedding requests to `/v1/embeddings`
 and does not install models or call oMLX management endpoints.
 
 ## Server URL and authentication
@@ -172,7 +172,7 @@ images to it. Use `--custom-text-input` instead to explicitly mark that model
 text-only; do not pass both flags.
 
 oMLX's `model_type: "vlm"` can also identify text-only models that use its
-mlx-vlm engine, so OpenClaw does not infer image support from that value or the
+mlx-vlm engine, so NightClaw does not infer image support from that value or the
 model name. Choose image input only when the served model actually supports it.
 
 The flags change only the selected model's input capabilities. Existing model

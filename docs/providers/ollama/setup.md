@@ -1,7 +1,7 @@
 ---
-summary: "Connect OpenClaw to Ollama: auth rules, onboarding, and cloud models through a local host"
+summary: "Connect NightClaw to Ollama: auth rules, onboarding, and cloud models through a local host"
 read_when:
-  - You are connecting OpenClaw to Ollama for the first time
+  - You are connecting NightClaw to Ollama for the first time
   - You need the auth rules for local, LAN, remote, or cloud hosts
   - You want cloud and local models served through one Ollama host
 title: "Ollama setup"
@@ -12,7 +12,7 @@ sidebarTitle: "Setup"
 
 <AccordionGroup>
   <Accordion title="Local and LAN hosts">
-    Loopback, private-network, `.local`, and bare-hostname Ollama URLs do not need a real bearer token. OpenClaw uses the `ollama-local` marker for these.
+    Loopback, private-network, `.local`, and bare-hostname Ollama URLs do not need a real bearer token. NightClaw uses the `ollama-local` marker for these.
   </Accordion>
   <Accordion title="Remote and Ollama Cloud hosts">
     Public remote hosts and `https://ollama.com` require a real credential: `OLLAMA_API_KEY`, an auth profile, or the provider's `apiKey`. For direct hosted use, prefer the `ollama-cloud` provider.
@@ -45,12 +45,12 @@ sidebarTitle: "Setup"
 
         Select **Ollama**, then pick a mode: **Cloud + Local** or **Local only**. For hosted models without a local Ollama host, choose **Ollama Cloud** instead.
 
-        On a fresh guided setup, OpenClaw first checks the default or configured
+        On a fresh guided setup, NightClaw first checks the default or configured
         Ollama host. Automatic discovery considers only models already loaded in
         memory, as reported by `/api/ps`, with tool support and at least 16K of
         context confirmed by `/api/show`. An eligible model installed on disk but
         not loaded is not an automatic candidate. The selected route still needs
-        a real completion before OpenClaw saves it; discovery never pulls or
+        a real completion before NightClaw saves it; discovery never pulls or
         loads an idle model.
 
         To use an installed but idle model in desktop Models, choose
@@ -99,7 +99,7 @@ sidebarTitle: "Setup"
     the requested Cloud model or choosing a substitute. Run `ollama signin` on the
     configured host and retry. Otherwise, setup asks the daemon for the selected
     model's capabilities without pulling it. If the daemon doesn't report capabilities,
-    OpenClaw uses its bundled Cloud catalog for image support. Unrecognized tags
+    NightClaw uses its bundled Cloud catalog for image support. Unrecognized tags
     then default to text only. An installed alias pointing to a self-hosted Ollama
     server does not require an Ollama Cloud sign-in.
 
@@ -171,7 +171,7 @@ sidebarTitle: "Setup"
 Ollama host — this is Ollama's hybrid flow and the mode to pick during setup
 when you want both.
 
-OpenClaw prompts for the base URL, discovers local models, and checks
+NightClaw prompts for the base URL, discovers local models, and checks
 `ollama signin` status. When signed in, it suggests hosted defaults
 (`minimax-m3:cloud`, `kimi-k3:cloud`, `glm-5.2:cloud`).
 If the host is signed out, setup skips cloud models even if `ollama list`
@@ -189,4 +189,4 @@ openclaw models set ollama-cloud/minimax-m3
 
 The Ollama Cloud model list comes from live `https://ollama.com/api/tags`
 discovery with your key, so the picker reflects the current hosted catalog.
-Without a usable key, OpenClaw shows its bundled Ollama Cloud catalog.
+Without a usable key, NightClaw shows its bundled Ollama Cloud catalog.

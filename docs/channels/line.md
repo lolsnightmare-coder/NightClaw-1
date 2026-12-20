@@ -1,7 +1,7 @@
 ---
 summary: "LINE Messaging API plugin setup, config, and usage"
 read_when:
-  - You want to connect OpenClaw to LINE
+  - You want to connect NightClaw to LINE
   - You need LINE webhook + credential setup
   - You want LINE-specific message options
 title: LINE
@@ -42,7 +42,7 @@ The Gateway answers LINE's webhook verification request. Events in LINE's `stand
 
 ## Inbound durability
 
-OpenClaw answers `200` only after an event is saved, and processes it afterwards. That `200` carries `x-openclaw-delivery-accepted: durable`; verification pings, standby-only batches, and errors omit it, so a reverse proxy can require it. If saving fails, the webhook returns `500`.
+NightClaw answers `200` only after an event is saved, and processes it afterwards. That `200` carries `x-openclaw-delivery-accepted: durable`; verification pings, standby-only batches, and errors omit it, so a reverse proxy can require it. If saving fails, the webhook returns `500`.
 
 - Events in one chat (`group:<groupId>`, `room:<roomId>`, or `user:<userId>`) run in received order. A retrying event delays later events in that chat, not other chats.
 - Failed deliveries are retried with exponential backoff, including after a Gateway restart. After 8 failed attempts the event is dead-lettered as `retry-limit-exceeded`.
@@ -200,7 +200,7 @@ A reply is sent unquoted when:
 - It answers one of the bot's own messages, a skipped group-history message, or a button tap.
 - The quoted message is older than the last Gateway restart or the 500 most recent per account, or the send comes from a separate process such as `openclaw message send`.
 
-If LINE rejects a quote with HTTP 400, OpenClaw resends without it. See [LINE quote messages](https://developers.line.biz/en/docs/messaging-api/sending-messages/#send-quote-messages).
+If LINE rejects a quote with HTTP 400, NightClaw resends without it. See [LINE quote messages](https://developers.line.biz/en/docs/messaging-api/sending-messages/#send-quote-messages).
 
 ## Block streaming
 
@@ -328,7 +328,7 @@ To send local files, set `gateway.publicOrigin` to the Gateway's public HTTPS or
 
 - **Webhook verification fails:** check that the webhook URL is HTTPS and the
   `channelSecret` matches the LINE console.
-- **No inbound events:** run `openclaw channels status --probe` (without `--probe` the webhook state is not checked). It reports whether the webhook URL is registered and **Use webhook** is on in the LINE Developers Console; OpenClaw does not set either. If both are on, confirm the path matches `channels.line.webhookPath` and LINE can reach the Gateway.
+- **No inbound events:** run `openclaw channels status --probe` (without `--probe` the webhook state is not checked). It reports whether the webhook URL is registered and **Use webhook** is on in the LINE Developers Console; NightClaw does not set either. If both are on, confirm the path matches `channels.line.webhookPath` and LINE can reach the Gateway.
 - **Media download errors:** raise `channels.line.mediaMaxMb` if media exceeds the
   default limit.
 - **Pushes refused with HTTP 429:** run `openclaw channels status --channel line --probe --json`. The account's `quota` shows `used` and `limit`; missing quota means unknown, not unlimited. Check the plan in LINE Official Account Manager. 429 can also mean rate limits. Replies do not use the monthly push allowance. See [LINE message pricing](https://developers.line.biz/en/docs/messaging-api/pricing/).

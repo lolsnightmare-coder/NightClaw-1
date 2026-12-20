@@ -5,7 +5,7 @@ read_when:
 title: "Telegram"
 ---
 
-This page connects a Telegram bot to OpenClaw and sets who is allowed to message it.
+This page connects a Telegram bot to NightClaw and sets who is allowed to message it.
 
 Telegram is production-ready for bot DMs and groups via grammY. Long polling is the default transport. Webhook mode is optional.
 
@@ -25,7 +25,7 @@ Telegram is production-ready for bot DMs and groups via grammY. Long polling is 
 
 - [Telegram setup](/channels/telegram/setup) — install the bot, set the token, approve the first DM, and add the bot to a group.
 - [Telegram access control](/channels/telegram/access-control) — DM policy, group allowlists, mention gating, and per-chat tool policy.
-- [Telegram message behavior](/channels/telegram/messaging) — runtime model, stream previews, commands, reply tags, send limits, forum topics and per-topic agents, reactions, config writes, error replies, and OpenClaw notifications.
+- [Telegram message behavior](/channels/telegram/messaging) — runtime model, stream previews, commands, reply tags, send limits, forum topics and per-topic agents, reactions, config writes, error replies, and NightClaw notifications.
 - [Telegram rich messages and media](/channels/telegram/rich-messages-and-media) — rich messages, inline buttons, message actions, polls, exec approvals, widgets, media, and stickers.
 - [Telegram transports](/channels/telegram/transports) — long polling and webhook mode compared.
 - [Telegram Control UI Mini App](/channels/telegram/mini-app) — open the Control UI inside Telegram with `/controlui`.
@@ -110,12 +110,12 @@ Primary reference: [Configuration reference - Telegram](/gateway/config-channels
 
 </Accordion>
 
-`mediaMaxMb` accepts fractional limits. For downloads, OpenClaw checks the account setting, the
+`mediaMaxMb` accepts fractional limits. For downloads, NightClaw checks the account setting, the
 channel setting, then `agents.defaults.mediaMaxMb`, and a change applies to the next download.
 The cloud Bot API downloads up to its [20 MB `getFile` limit](https://core.telegram.org/bots/api#getfile);
 a larger setting does not raise it.
 The [local Bot API server](https://core.telegram.org/bots/api#using-a-local-bot-api-server) has no
-download limit; with a custom `apiRoot`, OpenClaw keeps its 100 MB default. Outbound media
+download limit; with a custom `apiRoot`, NightClaw keeps its 100 MB default. Outbound media
 uses `mediaMaxMb` (default 100). Oversize warnings report the effective limit using binary units,
 so `mediaMaxMb: 0.5` appears as `512KB`.
 

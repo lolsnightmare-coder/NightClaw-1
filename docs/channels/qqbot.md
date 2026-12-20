@@ -1,13 +1,13 @@
 ---
 summary: "QQ Bot setup, config, and usage"
 read_when:
-  - You want to connect OpenClaw to QQ
+  - You want to connect NightClaw to QQ
   - You need QQ Bot credential setup
   - You want QQ Bot group or private chat support
 title: QQ bot
 ---
 
-QQ Bot connects to OpenClaw via the official QQ Bot API (WebSocket gateway).
+QQ Bot connects to NightClaw via the official QQ Bot API (WebSocket gateway).
 C2C private chat and group `@`-mentions are the primary chat types, with rich
 media (images, voice, video, files). Guild channel messages are supported for
 text and remote-URL images only; voice, video, file uploads, and local/Base64
@@ -48,9 +48,9 @@ openclaw channels add --channel qqbot --token "AppID:AppSecret"
 
 ## Inbound durability
 
-For QQ gateway turn events, OpenClaw persists the raw event before advancing the saved gateway resume sequence. Pending or retryable turns survive a Gateway restart, remain serialized per conversation, and use the provider event ID to suppress duplicate queue entries while the active or retained completion record exists.
+For QQ gateway turn events, NightClaw persists the raw event before advancing the saved gateway resume sequence. Pending or retryable turns survive a Gateway restart, remain serialized per conversation, and use the provider event ID to suppress duplicate queue entries while the active or retained completion record exists.
 
-If durable admission fails, OpenClaw terminates the current gateway socket without advancing the sequence. The reconnect/resume path can then request the uncommitted event again. Delivery is still at least once across the queue-to-agent boundary, so a crash during handoff can replay a turn.
+If durable admission fails, NightClaw terminates the current gateway socket without advancing the sequence. The reconnect/resume path can then request the uncommitted event again. Delivery is still at least once across the queue-to-agent boundary, so a crash during handoff can replay a turn.
 
 Interactive setup:
 
@@ -60,7 +60,7 @@ openclaw channels add
 
 The wizard also offers QR-code binding as an alternative to typing AppID/AppSecret
 manually: scan the code with the phone app tied to the target QQ Bot to complete
-binding. OpenClaw persists the returned credentials under the account's config
+binding. NightClaw persists the returned credentials under the account's config
 scope.
 
 ## Configure
@@ -142,7 +142,7 @@ Notes:
   only; `appId` must already be set in config or `QQBOT_APP_ID`. Run
   `openclaw doctor --fix` afterward to migrate the legacy file setting.
 - `clientSecret` accepts plaintext or an environment-, file-, exec-, or
-  store-backed SecretRef. OpenClaw resolves the reference before handing the
+  store-backed SecretRef. NightClaw resolves the reference before handing the
   credential to the QQ Bot plugin.
 - `clientSecretFile` is a migration-only legacy setting. `openclaw doctor --fix`
   replaces it with a file-backed `clientSecret` SecretRef. New configurations
@@ -191,7 +191,7 @@ Notes:
 
 ### Multi-account setup
 
-Run multiple QQ bots under a single OpenClaw instance:
+Run multiple QQ bots under a single NightClaw instance:
 
 ```json5
 {
@@ -374,7 +374,7 @@ Built-in commands intercepted before the AI queue:
 | `/bot-ping`          | —         | any          | Latency test                                                                   |
 | `/bot-help`          | —         | any          | List all commands                                                              |
 | `/bot-me`            | —         | private only | Show the sender's QQ user ID (openid) for `allowFrom` / `groupAllowFrom` setup |
-| `/bot-version`       | —         | private only | Show the OpenClaw framework version and plugin version                         |
+| `/bot-version`       | —         | private only | Show the NightClaw framework version and plugin version                         |
 | `/bot-upgrade`       | —         | private only | Show the QQBot upgrade guide link                                              |
 | `/bot-approve`       | allowlist | private only | Manage command-execution approval config (on / off / always / reset / status)  |
 | `/bot-logs`          | allowlist | private only | Export recent gateway logs as a file                                           |

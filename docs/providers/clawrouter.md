@@ -3,25 +3,25 @@ summary: "Route credential-scoped models through ClawRouter and show managed quo
 title: "ClawRouter"
 read_when:
   - You want one managed key for multiple model providers
-  - You need ClawRouter model discovery or quota reporting in OpenClaw
+  - You need ClawRouter model discovery or quota reporting in NightClaw
 ---
 
-ClawRouter gives OpenClaw one policy-scoped key for multiple upstream model
+ClawRouter gives NightClaw one policy-scoped key for multiple upstream model
 providers. The bundled `clawrouter` plugin (`enabledByDefault: true`) discovers
 only the models your key allows, routes each through its declared protocol, and
 reports the key's budget and usage. Upstream credentials stay in ClawRouter, so
-you do not install or authenticate upstream provider plugins on the OpenClaw host.
+you do not install or authenticate upstream provider plugins on the NightClaw host.
 
 | Property      | Value                                    |
 | ------------- | ---------------------------------------- |
 | Provider      | `clawrouter`                             |
-| Plugin        | bundled (included in OpenClaw)           |
+| Plugin        | bundled (included in NightClaw)           |
 | Auth          | `CLAWROUTER_API_KEY`                     |
 | Default URL   | `https://clawrouter.openclaw.ai`         |
 | Model catalog | Credential-scoped via `/v1/catalog`      |
 | Quotas        | Monthly budget and usage via `/v1/usage` |
 
-The ClawRouter key is the only credential OpenClaw sends. A missing, rejected,
+The ClawRouter key is the only credential NightClaw sends. A missing, rejected,
 or ungranted key never falls back to upstream provider keys (OpenAI, Anthropic,
 AWS, Google, MiniMax, Gradium, OpenCode, Vercel) or to another auth profile.
 
@@ -32,7 +32,7 @@ AWS, Google, MiniMax, Gradium, OpenCode, Vercel) or to another auth profile.
     Ask your ClawRouter administrator for a key whose policy includes the
     providers, models, and monthly budget you need. Keys are revealed once when issued.
   </Step>
-  <Step title="Configure OpenClaw">
+  <Step title="Configure NightClaw">
     ```bash
     export CLAWROUTER_API_KEY="..."
     openclaw onboard --auth-choice clawrouter-api-key
@@ -74,7 +74,7 @@ advertises `llm.responses`, `llm.chat`, `llm.messages`, or `llm.stream` (with a
 matching streaming route), and the provider exposes a route for one of these
 transports:
 
-| Catalog capability / route                               | OpenClaw transport     |
+| Catalog capability / route                               | NightClaw transport     |
 | -------------------------------------------------------- | ---------------------- |
 | `llm.responses` (OpenAI-compatible provider)             | `openai-responses`     |
 | `llm.chat` (OpenAI-compatible provider)                  | `openai-completions`   |
@@ -97,20 +97,20 @@ Model metadata:
 - Audio input is reported only when the Responses endpoint lists `"audio"` in
   `nativeCapabilities.endpoints.responses.input`
   (`clawrouter.native-capabilities.v1`). It does not enable chat audio attachments.
-- `displayName` is the picker label. Without it, OpenClaw shows the provider
+- `displayName` is the picker label. Without it, NightClaw shows the provider
   name and catalog `id`, for example `Anthropic · claude-sonnet-4-6`.
   Responses and Chat Completions send the catalog `id`; native Anthropic and
   Gemini routes send `upstream`.
 
-New models on a supported provider need no OpenClaw release. Catalog responses
+New models on a supported provider need no NightClaw release. Catalog responses
 are cached for one hour per endpoint and credential; select **Refresh** in Models
 to bypass the cache. ClawRouter checks current grants and budgets on every request.
 
 ## Chat speed
 
-On OpenAI Responses routes, OpenClaw uses the fastest speed your key allows up
+On OpenAI Responses routes, NightClaw uses the fastest speed your key allows up
 to your selection: Ultrafast, Fast, then Standard. If ClawRouter rejects the
-tier, OpenClaw retries at a lower speed with the same model and key, stopping at
+tier, NightClaw retries at a lower speed with the same model and key, stopping at
 Standard. Your saved speed does not change.
 
 ## Utility model
@@ -167,7 +167,7 @@ See [Decision models](/concepts/decision-models).
 
 ## Text embeddings for memory
 
-ClawRouter embeddings use OpenClaw's OpenAI-compatible embedding bridge. Your
+ClawRouter embeddings use NightClaw's OpenAI-compatible embedding bridge. Your
 key must grant the embedding model and the deployment must serve
 `POST /v1/embeddings`. `models list` is not an embedding inventory.
 
@@ -238,7 +238,7 @@ configuration is unaffected.
 
 ### OpenCode session identity
 
-OpenClaw sends conversation identity in `x-clawrouter-session-id`. An explicit
+NightClaw sends conversation identity in `x-clawrouter-session-id`. An explicit
 `x-opencode-session` header overrides it. Explicit identities must be 1–256
 characters from `A-Z`, `a-z`, digits, `. _ ~ : / + @ = -`; conflicting session
 values fail before dispatch. The header is attribution, not authorization.
@@ -256,7 +256,7 @@ Google/Gemini and WebSocket OpenCode session transports are not supported.
 
 ## Hosted web search
 
-OpenClaw uses OpenAI's hosted `web_search` on a ClawRouter Responses route only
+NightClaw uses OpenAI's hosted `web_search` on a ClawRouter Responses route only
 when the catalog advertises both:
 
 - `nativeCapabilities.version` `clawrouter.native-capabilities.v1` with
@@ -268,7 +268,7 @@ when the catalog advertises both:
 Otherwise managed search stays in use. Disabling web search, denying
 `web_search` in tool policy, or selecting another search provider also keeps
 managed search. Citations appear as clickable source links. If a route rejects
-hosted search, OpenClaw surfaces the error.
+hosted search, NightClaw surfaces the error.
 
 ## Image generation
 
@@ -332,11 +332,11 @@ streaming are not supported.
 A completed native Google stream with a `CONTINUATION` finish can return an
 opaque `providerReplay` receipt. Typed transport callers can pass it as
 `GoogleContinuationOptions.googleContinuation` on a separate call with the same
-input and settings. OpenClaw never continues automatically.
+input and settings. NightClaw never continues automatically.
 
 ## Quotas and usage
 
-`/v1/usage` feeds OpenClaw's usage surfaces: request, token, and spend totals,
+`/v1/usage` feeds NightClaw's usage surfaces: request, token, and spend totals,
 plus a monthly budget window when the key has a limit (unmetered keys show totals
 without a percentage). A failed quota lookup does not block model calls. The budget is policy-wide, so other clients on the same
 policy change the remaining percentage.
@@ -423,7 +423,7 @@ ClawRouter; see
 # ClawRouter process health only.
 curl -fsS https://clawrouter.internal.example/v1/health
 
-# OpenClaw gateway readiness only; no model call.
+# NightClaw gateway readiness only; no model call.
 curl -fsS http://127.0.0.1:18789/readyz
 
 # Credential-scoped catalog discovery.
@@ -453,13 +453,13 @@ Diagnostics never log credentials, prompts, or completions.
 The plugin sends `X-ClawRouter-Client`, `X-ClawRouter-Agent-Id`, and
 `X-ClawRouter-Session-Id` (up to 256 characters) when available, and maps each
 model call's `callId` (`<run-id>:model:<n>`) to `X-Request-ID` (up to 128
-characters; longer values are hashed) so you can join OpenClaw events to
+characters; longer values are hashed) so you can join NightClaw events to
 ClawRouter's audit trail. Headers you configure, including `X-Request-ID`, win.
 
 ## Troubleshooting
 
 An upstream Anthropic `400` with `credit balance is too low` is an upstream
-account problem, not a rejected key. OpenClaw tries the next configured fallback
+account problem, not a rejected key. NightClaw tries the next configured fallback
 model; ask the ClawRouter operator to repair the account. An explicit chat model
 pin still prevents model switching.
 
@@ -475,7 +475,7 @@ credential-redacted `providerError` in the HTTP `400` `[model-fetch]` log.
 | No ClawRouter models                     | Confirm the plugin is enabled and allowed by `plugins.allow`, then check that the ClawRouter key is active and grants at least one ready provider. |
 | A configured ClawRouter model is missing | Inspect its `/v1/catalog` capability and route support. Unsupported transport contracts are intentionally filtered.                                |
 | Model override rejected by policy        | Add the exact catalog ref or `clawrouter/*` to `agents.defaults.modelPolicy.allow`.                                                                |
-| `401` or `403` from catalog or usage     | Reissue or re-scope the ClawRouter key; OpenClaw does not fall back to upstream provider keys.                                                     |
+| `401` or `403` from catalog or usage     | Reissue or re-scope the ClawRouter key; NightClaw does not fall back to upstream provider keys.                                                     |
 | Model call fails after discovery         | Check the provider connection and upstream health in ClawRouter, then retry after its readiness state recovers.                                    |
 | Usage has totals but no percentage       | The policy is unmetered; add a monthly budget in ClawRouter to expose a percentage window.                                                         |
 | Pool page reports no pool status         | The deployment does not serve `/v1/pool`, or pool status is disabled for the policy.                                                               |
@@ -487,6 +487,6 @@ credential-redacted `providerError` in the HTTP `400` `[model-fetch]` log.
     Provider configuration and model selection.
   </Card>
   <Card title="Usage tracking" href="/concepts/usage-tracking" icon="chart-line">
-    OpenClaw usage and status surfaces.
+    NightClaw usage and status surfaces.
   </Card>
 </CardGroup>

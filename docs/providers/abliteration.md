@@ -2,7 +2,7 @@
 summary: "Abliteration setup, model selection, reasoning, and prompt caching"
 title: "Abliteration"
 read_when:
-  - You want to use Abliteration with OpenClaw
+  - You want to use Abliteration with NightClaw
   - You need Abliteration model capabilities or thinking-level mappings
 ---
 
@@ -47,9 +47,9 @@ cache-write premium.
 
 ## Thinking levels
 
-OpenClaw sends the native mode in the Chat Completions `reasoning_effort` field:
+NightClaw sends the native mode in the Chat Completions `reasoning_effort` field:
 
-| Model                   | OpenClaw level → native effort                                                                                               |
+| Model                   | NightClaw level → native effort                                                                                               |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Abliterated Large Flash | `off` → `none`, `low` → `low`, `high` → `high`, `max` → `max`                                                                |
 | Abliterated Large v2    | `off` → `low`, `low` → `low`, `high` → `high`, `max` → `max`                                                                 |
@@ -65,7 +65,7 @@ raise the output budget or pick a lower level. See
 
 ## Caching, images, and tools
 
-- Prompt caching is automatic and best-effort. OpenClaw sends
+- Prompt caching is automatic and best-effort. NightClaw sends
   `prompt_cache_key` as a routing hint; a hit is not guaranteed.
   `prompt_cache_retention` is not supported. Requests are stateless (no
   `store`). Streaming usage includes cached input and reasoning tokens when

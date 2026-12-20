@@ -2,7 +2,7 @@
 summary: "LongCat API setup for LongCat-2.0"
 title: "LongCat"
 read_when:
-  - You want to use LongCat-2.0 with OpenClaw
+  - You want to use LongCat-2.0 with NightClaw
   - You need the LongCat API key or model limits
 ---
 
@@ -33,9 +33,9 @@ primary model is already configured.
 
 LongCat has binary thinking control. Enabled thinking levels map to
 `thinking: { type: "enabled" }` and `/think off` maps to
-`thinking: { type: "disabled" }`. OpenClaw removes `reasoning_effort` from
+`thinking: { type: "disabled" }`. NightClaw removes `reasoning_effort` from
 LongCat requests. LongCat returns reasoning in `reasoning_content`, and
-OpenClaw preserves that field when replaying assistant tool-call turns.
+NightClaw preserves that field when replaying assistant tool-call turns.
 
 ## Pricing
 

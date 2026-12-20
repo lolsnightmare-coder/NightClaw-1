@@ -1,7 +1,7 @@
 ---
 summary: "X / Twitter mentions, allowlisted public replies, thread context, and event modes"
 read_when:
-  - Connecting an X bot account to an OpenClaw agent
+  - Connecting an X bot account to an NightClaw agent
   - Managing who can trigger public replies on X
   - Troubleshooting X activity streaming or mention polling
 title: "X / Twitter"
@@ -19,7 +19,7 @@ original posts, likes, and follows are not supported.
 
 ## Setup
 
-From the root of an OpenClaw checkout that includes `extensions/x`, install the bundled X plugin by ID:
+From the root of an NightClaw checkout that includes `extensions/x`, install the bundled X plugin by ID:
 
 ```bash
 pnpm openclaw plugins install x
@@ -141,7 +141,7 @@ a tag.
 
 Without a failure route, withheld replies are logged as
 `reply withheld post=<id> reason=<failure|error|unclassified> route=none`. With
-`failureRoute`, OpenClaw sends a text-only notice to another channel with the
+`failureRoute`, NightClaw sends a text-only notice to another channel with the
 post URL, the author's handle, and a redacted summary of at most 500
 characters. A failed notice is logged and never falls back to X.
 
@@ -529,7 +529,7 @@ limit if needed. Changing limits does not erase recorded spend.
 granted OAuth2 scopes. Status reports refresh state without exposing secrets.
 
 **Reply rejected:** confirm the source author mentioned or quoted the app
-account and the app has `tweet.write`. OpenClaw does not resend a reply whose
+account and the app has `tweet.write`. NightClaw does not resend a reply whose
 outcome is uncertain; check X before retrying an uncertain or partially sent
 reply chain.
 

@@ -1,7 +1,7 @@
 ---
-summary: "Use Venice AI privacy-focused models in OpenClaw"
+summary: "Use Venice AI privacy-focused models in NightClaw"
 read_when:
-  - You want privacy-focused inference in OpenClaw
+  - You want privacy-focused inference in NightClaw
   - You want Venice AI setup guidance
 title: "Venice AI"
 ---
@@ -81,11 +81,11 @@ Deprecated rows stay selectable but are hidden from pickers:
 `zai-org-glm-4.6` (use `zai-org-glm-4.7`), `google-gemma-3-27b-it` (use
 `google-gemma-4-31b-it`), and `kimi-k2-5` (use `kimi-k2-6`).
 
-The tables above are the seed catalog. At runtime OpenClaw refreshes it from
+The tables above are the seed catalog. At runtime NightClaw refreshes it from
 the Venice `/models` API and falls back to the seed catalog if the API is
 unreachable. Listing models needs no auth; inference requires a valid API key.
 Venice may keep accepting retired model IDs as provider-owned aliases, but the
-OpenClaw catalog advertises only IDs returned by `/models`. Run
+NightClaw catalog advertises only IDs returned by `/models`. Run
 `openclaw models list --all --provider venice` to see current models.
 
 ## Capabilities
@@ -100,12 +100,12 @@ OpenClaw catalog advertises only IDs returned by `/models`. Run
 - Grok-backed Venice models (`grok-4-5` and similar) get the same tool-schema
   compat patch as the native xAI provider.
 - For DeepSeek V4 models such as `deepseek-v4-pro` or `deepseek-v4-flash`,
-  OpenClaw fills the required `reasoning_content` replay field on assistant
+  NightClaw fills the required `reasoning_content` replay field on assistant
   messages when Venice omits it, and strips `thinking`/`reasoning`/
   `reasoning_effort` from the request (Venice rejects DeepSeek's native
   `thinking` control on these models).
 - **Prompt caching:** for the native `https://api.venice.ai/api/v1` endpoint,
-  OpenClaw sends a stable `prompt_cache_key` for related requests. An explicit
+  NightClaw sends a stable `prompt_cache_key` for related requests. An explicit
   request cache key takes precedence over the session ID. `cacheRetention: "none"`
   suppresses this routing hint; it does not disable Venice's automatic cache.
   Custom endpoints keep their configured behavior. Venice manages
@@ -117,7 +117,7 @@ OpenClaw catalog advertises only IDs returned by `/models`. Run
 Venice uses a credit-based system; anonymized models cost roughly the direct API
 price plus a small Venice fee. See [venice.ai/pricing](https://venice.ai/pricing).
 
-OpenClaw reads live prices from Venice's public
+NightClaw reads live prices from Venice's public
 [`GET /api/v1/models`](https://docs.venice.ai/api-reference/endpoint/models/list)
 response during model discovery, in USD per million tokens. Seed catalog prices
 are the offline fallback:

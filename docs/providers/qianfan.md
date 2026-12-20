@@ -1,5 +1,5 @@
 ---
-summary: "Use Qianfan's unified API to access many models in OpenClaw"
+summary: "Use Qianfan's unified API to access many models in NightClaw"
 read_when:
   - You want a single API key for many LLMs
   - You need Baidu Qianfan setup guidance

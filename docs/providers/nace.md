@@ -9,7 +9,7 @@ read_when:
 # Nace
 
 Drex Max v1.1 answers typed questions with probabilities instead of
-generating chat text. OpenClaw uses its native OpenAI Decisions-compatible endpoint:
+generating chat text. NightClaw uses its native OpenAI Decisions-compatible endpoint:
 
 ```text
 POST https://console.nace.ai/v1/decisions
@@ -57,7 +57,7 @@ JSON is serialized as text in the API's `input` field.
 - Score questions return the native fractional, probability-weighted level and
   its distribution, not a rounded winning level.
 
-OpenClaw preserves reported confidence and token usage. It does not normalize
+NightClaw preserves reported confidence and token usage. It does not normalize
 probabilities, recompute scores, or estimate a bill. Confidence is provider-specific;
 it is not necessarily the selected option's probability. Missing actual cost stays
 missing.
@@ -74,7 +74,7 @@ Decisions transport's conservative limit of 400. Choice and Score questions
 accept 2–255 options or levels. Its 262,144-token limit covers the **whole packed
 request**: state, all questions, formatting, and decision markers. It is not a
 per-question budget. The upstream serialized-body limit is 4 MiB. The provider
-rejects oversized requests; OpenClaw does not truncate or split the evidence.
+rejects oversized requests; NightClaw does not truncate or split the evidence.
 
 The selected model is pinned to `drex-max-v1.1`; this adapter does not substitute
 `drex-latest` or retired aliases. Nace documents that model availability can vary

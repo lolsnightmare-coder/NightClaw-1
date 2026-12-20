@@ -1,5 +1,5 @@
 ---
-summary: "Fixes for common Ollama failures in OpenClaw"
+summary: "Fixes for common Ollama failures in NightClaw"
 read_when:
   - Ollama is not detected, or no models are available
   - You hit connection refused, garbled output, or timeouts
@@ -23,7 +23,7 @@ sidebarTitle: "Troubleshooting"
     `ollama.service` right after WSL2 startup, and SIGTERM from systemd rather
     than the Linux OOM killer.
 
-    OpenClaw logs a startup warning when it detects WSL2, `ollama.service`
+    NightClaw logs a startup warning when it detects WSL2, `ollama.service`
     enabled with `Restart=always`, and visible CUDA markers.
 
     Mitigation:
@@ -89,7 +89,7 @@ sidebarTitle: "Troubleshooting"
 
   </Accordion>
 
-  <Accordion title="Remote host works with curl but not OpenClaw">
+  <Accordion title="Remote host works with curl but not NightClaw">
     Verify from the same machine and runtime that runs the Gateway:
 
     ```bash
@@ -127,7 +127,7 @@ sidebarTitle: "Troubleshooting"
     `compat.supportsTools: false` on that model entry and retest.
 
     On embedded runs, supported standalone text can call an available tool with
-    the usual permissions and approvals. If a tool request did not run, OpenClaw
+    the usual permissions and approvals. If a tool request did not run, NightClaw
     can ask once for a native call when replay is safe. “No tool ran for that
     call” refers only to that attempt. Examples in ordinary answers remain text.
     The original reply and corrective continuation remain in session history.
@@ -144,7 +144,7 @@ sidebarTitle: "Troubleshooting"
     keep their configured behavior. Direct exposure does not enable a denied
     tool, enable memory, or configure a web-search provider.
 
-    When the model repeats the same tool call with the same arguments, OpenClaw
+    When the model repeats the same tool call with the same arguments, NightClaw
     adds a redirect note to the third result and ends the turn at the twentieth
     call (`tool_repeat_limit`). Results do not matter: repeated failures and
     repeated successes count the same way. Calls to an unavailable tool count by
@@ -173,11 +173,11 @@ sidebarTitle: "Troubleshooting"
   </Accordion>
 
   <Accordion title="Repetitive output stopped">
-    OpenClaw stopped a long repetition-dominated response. It replaced the affected
+    NightClaw stopped a long repetition-dominated response. It replaced the affected
     unfinished block in session history with `[Repetitive output stopped]`. Earlier blocks
     and completed tool work remain; side effects are not retried automatically.
 
-    OpenClaw's built-in agent loop checks long text and reasoning blocks it
+    NightClaw's built-in agent loop checks long text and reasoning blocks it
     receives for repetition. A larger model may repeat less, but the check
     applies regardless of model size. You can also request less output or split
     the task into smaller turns.
@@ -244,7 +244,7 @@ sidebarTitle: "Troubleshooting"
   <Accordion title="Large-context model is too slow or runs out of memory">
     Many models advertise contexts larger than your hardware can run
     comfortably. Native requests forward the effective `contextTokens` unless
-    `params.num_ctx` overrides it. Cap both OpenClaw's budget and Ollama's request
+    `params.num_ctx` overrides it. Cap both NightClaw's budget and Ollama's request
     context for predictable first-token latency:
 
     ```json5
@@ -267,7 +267,7 @@ sidebarTitle: "Troubleshooting"
     }
     ```
 
-    Lower the model entry's `contextTokens` if OpenClaw sends too much prompt. Lower
+    Lower the model entry's `contextTokens` if NightClaw sends too much prompt. Lower
     `params.num_ctx` if Ollama's runtime context is too large for the machine.
     Lower `maxTokens` if generation runs too long.
 

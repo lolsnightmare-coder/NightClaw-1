@@ -8,7 +8,7 @@ title: "Telegram rich messages and media"
 sidebarTitle: "Rich messages and media"
 ---
 
-How OpenClaw formats rich Telegram messages and sends buttons, polls, approvals, widgets, and media. For message flow, previews, commands, topics, and reactions, see [Telegram message behavior](/channels/telegram/messaging).
+How NightClaw formats rich Telegram messages and sends buttons, polls, approvals, widgets, and media. For message flow, previews, commands, topics, and reactions, see [Telegram message behavior](/channels/telegram/messaging).
 
 ## Rich messages and approvals
 
@@ -121,9 +121,9 @@ How OpenClaw formats rich Telegram messages and sends buttons, polls, approvals,
 
     Buttons with `disabled: true` never send a callback to the agent. With `richMessages` on, they render as Telegram disabled buttons. With `richMessages` off, the label moves to the message text instead, because older clients show a whole message containing a disabled button as unsupported.
 
-    Callback values from `message` actions (send, edit, and replies) that no plugin interactive handler claims reach the agent as text: `callback_data: <value>`, including after a Gateway restart. A value that starts with `/` stays data and does not run as a command; use `action: { type: "command" }` for a command button. A callback value can be at most 62 UTF-8 bytes (Telegram's 64-byte `callback_data` limit minus 2 bytes OpenClaw uses). Other typed callback controls belong to the plugin that sent them; when no handler claims a tap, Telegram removes the controls and replies "This action is no longer available."
+    Callback values from `message` actions (send, edit, and replies) that no plugin interactive handler claims reach the agent as text: `callback_data: <value>`, including after a Gateway restart. A value that starts with `/` stays data and does not run as a command; use `action: { type: "command" }` for a command button. A callback value can be at most 62 UTF-8 bytes (Telegram's 64-byte `callback_data` limit minus 2 bytes NightClaw uses). Other typed callback controls belong to the plugin that sent them; when no handler claims a tap, Telegram removes the controls and replies "This action is no longer available."
 
-    Agent messages created from button clicks use the time OpenClaw received the click, not the original card's send time.
+    Agent messages created from button clicks use the time NightClaw received the click, not the original card's send time.
 
   </Accordion>
 
@@ -196,7 +196,7 @@ openclaw message poll --channel telegram --target -1001234567890:topic:42 \
 
     Channel delivery shows the command text in the chat; only enable `channel` or `both` in trusted groups/topics. In a forum topic, the approval prompt and follow-up stay in that topic. Exec approvals expire after 30 minutes by default.
 
-    Delegated OpenClaw change approvals return their final result to the requesting chat or topic, even when the approval card was sent to an approver DM.
+    Delegated NightClaw change approvals return their final result to the requesting chat or topic, even when the approval card was sent to an approver DM.
 
     Inline approval buttons also require `channels.telegram.capabilities.inlineButtons` to allow the target surface (`dm`, `group`, or `all`). Approval IDs prefixed with `plugin:` resolve through plugin approvals; others resolve through exec approvals first.
 
@@ -221,7 +221,7 @@ openclaw message poll --channel telegram --target -1001234567890:topic:42 \
 
     - **No network.** Widgets run in Telegram's sandbox without CDNs, libraries, or remote images. The agent draws charts with inline SVG or canvas and inlines images as `data:` URLs.
     - **Limits.** 32 KB of HTML and 4 KB after compression. There are no text inputs; widgets use buttons.
-    - **Trial run.** Before sending, OpenClaw runs the widget once in a sandbox and taps every enabled button. Script errors, endless loops, removed elements, unsupported CSS (`vh`, `sticky`, scrolling, `color-mix()`), network use, element and CSS-rule limits, and `request()` outside a tap go back to the agent to fix before the widget is sent. Approximate findings (more than 16 translucent or shadowed elements, `undefined`/`NaN` on screen) are passed to the agent as notes while the widget is still sent. Widgets that use web APIs the trial run does not model, such as `URL`, are sent unchecked.
+    - **Trial run.** Before sending, NightClaw runs the widget once in a sandbox and taps every enabled button. Script errors, endless loops, removed elements, unsupported CSS (`vh`, `sticky`, scrolling, `color-mix()`), network use, element and CSS-rule limits, and `request()` outside a tap go back to the agent to fix before the widget is sent. Approximate findings (more than 16 translucent or shadowed elements, `undefined`/`NaN` on screen) are passed to the agent as notes while the widget is still sent. Widgets that use web APIs the trial run does not model, such as `URL`, are sent unchecked.
     - **Taps.** A widget that calls `TelegramWidget.request(data)` reaches the agent as `widget_request: <data>`. The agent answers by calling `show_widget` with only the new `state` (at most 1,024 bytes), which updates the tapped widget in place. New widget code always sends a new message, and a typed message always starts a new one.
     - **Refused delivery.** The production Bot API can refuse widgets for ordinary bots, even in private chats, with `INPUT_MEDIA_WIDGET_NOT_ALLOWED`. The agent then gets the Telegram error and answers in plain text. The `widgets` setting stays as you set it.
     - **Rate limits.** Widget code cannot send `/` or `!` commands. Each widget gets at most 10 requests per minute, and the same request text reaches the agent once per minute.
@@ -235,7 +235,7 @@ openclaw message poll --channel telegram --target -1001234567890:topic:42 \
   <Accordion title="Photo albums, audio, video, and stickers">
     ### Photo albums
 
-    Send multiple image attachments in one `message` tool call. OpenClaw groups consecutive photos into Telegram albums of up to 10 images, in their original order. Automatic replies with multiple photos use the same grouping. A single photo, including a final remainder of one, is sent separately.
+    Send multiple image attachments in one `message` tool call. NightClaw groups consecutive photos into Telegram albums of up to 10 images, in their original order. Automatic replies with multiple photos use the same grouping. A single photo, including a final remainder of one, is sent separately.
 
 ```json5
 {
@@ -258,7 +258,7 @@ openclaw message poll --channel telegram --target -1001234567890:topic:42 \
 
     Telegram distinguishes voice notes from audio files. Default: audio-file behavior; tag `[[audio_as_voice]]` in the agent reply to force a voice-note send. Inbound voice-note transcripts reach the agent quoted under a machine-transcription label, with the same sender and authority as a typed message; mention detection uses the raw transcript so mention-gated voice messages keep working.
 
-    When `ffprobe` is installed, OpenClaw includes the duration for OGG/Opus, MP3, and M4A uploads so Telegram can display it. If duration probing fails, the upload proceeds without duration metadata.
+    When `ffprobe` is installed, NightClaw includes the duration for OGG/Opus, MP3, and M4A uploads so Telegram can display it. If duration probing fails, the upload proceeds without duration metadata.
 
 ```json5
 {
@@ -305,7 +305,7 @@ openclaw message poll --channel telegram --target -1001234567890:topic:42 \
 
     ### Stickers
 
-    Inbound: static WEBP is downloaded and processed (placeholder `<media:sticker>`). When sticker media is unavailable, including animated TGS and video WEBM, OpenClaw uses the sticker's emoji as the message text, or `<media:sticker>` if there is no emoji. Cached descriptions take precedence over this fallback.
+    Inbound: static WEBP is downloaded and processed (placeholder `<media:sticker>`). When sticker media is unavailable, including animated TGS and video WEBM, NightClaw uses the sticker's emoji as the message text, or `<media:sticker>` if there is no emoji. Cached descriptions take precedence over this fallback.
 
     Sticker context fields: `Sticker.emoji`, `Sticker.setName`, `Sticker.fileId`, `Sticker.fileUniqueId`, `Sticker.cachedDescription`. Descriptions are cached to reduce repeated vision calls.
 
@@ -352,4 +352,4 @@ openclaw message poll --channel telegram --target -1001234567890:topic:42 \
 
 ### Inbound attachments that fail to download
 
-A message's attachments (all photos of an album, all items of a forwarded burst) share two minutes for Telegram's `getFile` lookups and downloads, and replied-to media gets two more. If an attachment fails or runs out of time, OpenClaw still delivers the message: the agent sees the text with `[media unavailable: download failed]`, and the chat gets "⚠️ Failed to download media. Please try again." Later messages in the same chat or topic are not held behind the failed attachment, and the other photos of an album still arrive. A message interrupted by a Gateway shutdown is replayed after restart.
+A message's attachments (all photos of an album, all items of a forwarded burst) share two minutes for Telegram's `getFile` lookups and downloads, and replied-to media gets two more. If an attachment fails or runs out of time, NightClaw still delivers the message: the agent sees the text with `[media unavailable: download failed]`, and the chat gets "⚠️ Failed to download media. Please try again." Later messages in the same chat or topic are not held behind the failed attachment, and the other photos of an album still arrive. A message interrupted by a Gateway shutdown is replayed after restart.

@@ -1,7 +1,7 @@
 ---
-summary: "Use Mistral models and Voxtral transcription with OpenClaw"
+summary: "Use Mistral models and Voxtral transcription with NightClaw"
 read_when:
-  - You want to use Mistral models in OpenClaw
+  - You want to use Mistral models in NightClaw
   - You want Voxtral realtime transcription for Voice Call
   - You need Mistral API key onboarding and model refs
 title: "Mistral"
@@ -35,7 +35,7 @@ endpoint you need.
 ## Built-in LLM catalog
 
 These tables show the models the plugin ships metadata for, not every model you can use.
-After you sign in, OpenClaw asks Mistral which models your API key can access.
+After you sign in, NightClaw asks Mistral which models your API key can access.
 Your picker can include additional models or omit models that your key cannot access.
 Use the `mistral/` prefix for models served by Mistral, even if another company built them.
 
@@ -45,7 +45,7 @@ Refresh and list your account's models:
 openclaw models list --refresh --provider mistral
 ```
 
-| Model ref                      | Input       | Context   | OpenClaw output cap | Notes                                 |
+| Model ref                      | Input       | Context   | NightClaw output cap | Notes                                 |
 | ------------------------------ | ----------- | --------- | ------------------- | ------------------------------------- |
 | `mistral/mistral-5-flash`      | text, image | 1,048,576 | 16,384              | Also `mistral-5-0-flash`              |
 | `mistral/mistral-5-nano`       | text, image | 1,048,576 | 16,384              | Also `mistral-5-0-nano`               |
@@ -66,7 +66,7 @@ openclaw models list --refresh --provider mistral
 Mistral also hosts these third-party models. Use your Mistral API key and
 [Mistral's prices](https://docs.mistral.ai/inference/pricing) for these routes.
 
-| Model ref                          | Input       | Context   | OpenClaw output cap | Notes                                    |
+| Model ref                          | Input       | Context   | NightClaw output cap | Notes                                    |
 | ---------------------------------- | ----------- | --------- | ------------------- | ---------------------------------------- |
 | `mistral/zai-glm-5-4`              | text, image | 1,048,576 | 16,384              | Z.ai GLM 5.4                             |
 | `mistral/zai-glm-5-3`              | text        | 1,048,576 | 16,384              | Z.ai GLM 5.3                             |
@@ -165,7 +165,7 @@ environment keys.
 ```
 
 <Note>
-OpenClaw defaults Mistral realtime STT to `pcm_mulaw` at 8 kHz so Voice Call can forward Twilio media frames directly. Use `encoding: "pcm_s16le"` and a matching `sampleRate` only if your upstream stream is already raw PCM.
+NightClaw defaults Mistral realtime STT to `pcm_mulaw` at 8 kHz so Voice Call can forward Twilio media frames directly. Use `encoding: "pcm_s16le"` and a matching `sampleRate` only if your upstream stream is already raw PCM.
 </Note>
 
 ## Advanced configuration
@@ -173,25 +173,25 @@ OpenClaw defaults Mistral realtime STT to `pcm_mulaw` at 8 kHz so Voice Call can
 <AccordionGroup>
   <Accordion title="Adjustable reasoning">
     Mistral 5 Flash and Nano always reason. Choose **low**, **high** (default), or
-    **max**. OpenClaw omits `temperature` because Mistral controls it through
+    **max**. NightClaw omits `temperature` because Mistral controls it through
     `reasoning_effort`, including for automatic session titles.
 
     [Mistral Large 4](https://docs.mistral.ai/inference/conversations/reasoning#mistral-large-4-reasoning-effort)
-    always reasons. Choose **low**, **medium**, or **high** (default). OpenClaw sends
+    always reasons. Choose **low**, **medium**, or **high** (default). NightClaw sends
     the selected value as `reasoning_effort`. Use **low** to minimize reasoning;
     Large 4 does not accept `none`.
 
     For [GLM 5.3, GLM 5.3 Flash, and GLM 5.4](https://docs.mistral.ai/inference/conversations/reasoning),
-    choose **low**, **high** (OpenClaw default), or **max**. These models do not accept `none`.
+    choose **low**, **high** (NightClaw default), or **max**. These models do not accept `none`.
 
-    For DeepSeek V4.1 Flash 1017, choose **off**, **low**, **high** (OpenClaw default),
-    **xhigh**, or **max**. OpenClaw sends `none` for **off**.
+    For DeepSeek V4.1 Flash 1017, choose **off**, **low**, **high** (NightClaw default),
+    **xhigh**, or **max**. NightClaw sends `none` for **off**.
 
-    Mistral Small 4 and Medium 3.5 default to **off**. For these models, OpenClaw
+    Mistral Small 4 and Medium 3.5 default to **off**. For these models, NightClaw
     sends `none` for **off** or **minimal** and `high` for all other thinking levels.
 
     <Warning>
-    Avoid combining Medium 3.5 reasoning mode with `temperature: 0`. The Mistral HTTP API has been reported to reject `reasoning_effort="high"` plus `temperature: 0` with a 400 response. Leave temperature unset, or turn thinking off/minimal so OpenClaw sends `reasoning_effort: "none"` before you set a low temperature.
+    Avoid combining Medium 3.5 reasoning mode with `temperature: 0`. The Mistral HTTP API has been reported to reject `reasoning_effort="high"` plus `temperature: 0` with a 400 response. Leave temperature unset, or turn thinking off/minimal so NightClaw sends `reasoning_effort: "none"` before you set a low temperature.
     </Warning>
 
     To use medium effort on Large 4:
@@ -228,7 +228,7 @@ OpenClaw defaults Mistral realtime STT to `pcm_mulaw` at 8 kHz so Voice Call can
 
     If you also list `compat.supportedReasoningEfforts`, the transport uses that list to clamp unmapped levels. Otherwise, on unbundled models, a level the map leaves out uses the effort of the next
     level up that the map lists (for **xhigh** and **max**, the next level down first). If the
-    map lists no level above **off** and there is no accepted effort list, OpenClaw runs that model with thinking off. Set `compat.supportsReasoningEffort: false` to send no effort parameter
+    map lists no level above **off** and there is no accepted effort list, NightClaw runs that model with thinking off. Set `compat.supportsReasoningEffort: false` to send no effort parameter
     for that model at all.
 
   </Accordion>

@@ -710,7 +710,7 @@ export async function executeJobCore(
     typeof job.agentId === "string" && job.agentId.trim()
       ? job.agentId.trim()
       : state.deps.resolveDefaultAgentId?.() ?? state.deps.defaultAgentId;
-  const config = getRuntimeConfigSnapshot() ?? undefined;
+  const config = getRuntimeConfigSnapshot();
   // Resolve the goal and session-idle context for the full gate. When the agent
   // is busy, skip goal resolution so the idleOnly path in executeJobCoreImpl
   // can return its richer "deferred while busy" result instead of disabling.
@@ -733,9 +733,14 @@ export async function executeJobCore(
       // Leave sessionResolved false so we fall back to neutral defaults.
     }
   }
-  // Resolve grant validity: bot-owned goals require the autonomy permission.
+  // Resolve grant validity: only explicitly owner-owned goals bypass the
+  // autonomy permission check; bot-owned and unresolved goals must prove
+  // access is still granted so revoked access is detected instead of being
+  // treated as always valid.
   const grantValid =
-    goal?.origin === "bot" ? resolveGoalAutonomyPermission(config, agentId) : true;
+    goal?.origin === "owner"
+      ? true
+      : resolveGoalAutonomyPermission(config, agentId);
   const grantReason = grantValid ? undefined : "bot goal autonomy disabled";
   // Resolve bot daily limits for bot-owned goals.
   const limits =

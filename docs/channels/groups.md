@@ -7,13 +7,13 @@ title: "Groups"
 sidebarTitle: "Groups"
 ---
 
-OpenClaw applies the same group rules across group-capable channels, including Discord, iMessage, Matrix, Microsoft Teams, QQBot, Signal, Slack, Telegram, WhatsApp, and Zalo. This page owns group access and mention rules; channel pages document only their ID formats, config paths, and exceptions. DM access rules live in [DM policies](/channels/pairing#dm-policies).
+NightClaw applies the same group rules across group-capable channels, including Discord, iMessage, Matrix, Microsoft Teams, QQBot, Signal, Slack, Telegram, WhatsApp, and Zalo. This page owns group access and mention rules; channel pages document only their ID formats, config paths, and exceptions. DM access rules live in [DM policies](/channels/pairing#dm-policies).
 
 For always-on rooms that should provide quiet context unless the agent explicitly sends a visible message, see [Ambient room events](/channels/ambient-room-events).
 
 ## Beginner intro (2 minutes)
 
-OpenClaw "lives" on your own messaging accounts. There is no separate WhatsApp bot user: if **you** are in a group, OpenClaw can see that group and respond there.
+NightClaw "lives" on your own messaging accounts. There is no separate WhatsApp bot user: if **you** are in a group, NightClaw can see that group and respond there.
 
 Default behavior:
 
@@ -21,7 +21,7 @@ Default behavior:
 - Replies require a mention unless you disable mention gating for a group.
 - Final reply text posts to the room automatically (`visibleReplies: "automatic"`).
 
-Translation: allowlisted senders can trigger OpenClaw by mentioning it.
+Translation: allowlisted senders can trigger NightClaw by mentioning it.
 
 <Note>
 **TL;DR**
@@ -110,11 +110,11 @@ its reply.
 If a queued request is refused because the requester no longer has channel access,
 the refusal is silent on the channel but recorded in the session for the owner.
 
-The transport must deliver unmentioned messages before OpenClaw can apply the
+The transport must deliver unmentioned messages before NightClaw can apply the
 policy:
 
 - Discord needs [Message Content Intent](/channels/discord/setup#quick-setup)
-  enabled in both the Developer Portal and the OpenClaw account configuration.
+  enabled in both the Developer Portal and the NightClaw account configuration.
 - Microsoft Teams needs the [`ChannelMessage.Read.Group` RSC permission](/channels/msteams/access-control#mentions-in-bot-created-threads).
 - Slack needs channel membership and the matching [`message.channels` or `message.groups` event subscription](/channels/slack/manifest-and-scopes#manifest-and-scope-checklist).
 - Telegram needs [privacy mode disabled or group-admin status](/channels/telegram/setup#privacy-mode-and-group-visibility).
@@ -127,15 +127,15 @@ the shared [thread mention policy](/plugins/sdk-channel-plugins/mention-policy).
 
 ## Visible replies
 
-For normal group/channel requests, OpenClaw defaults to `messages.groupChat.visibleReplies: "automatic"`: the final assistant text posts to the room as the visible reply.
+For normal group/channel requests, NightClaw defaults to `messages.groupChat.visibleReplies: "automatic"`: the final assistant text posts to the room as the visible reply.
 
 Failed replies in groups use generic failure copy. Set `messages.providerErrorDetails.group: true` to also post a short, redacted `Error details:` line with the provider's own error message. The older `messages.groupChat.providerErrorDetails` key remains an alias; the new key takes precedence.
 
-Use `messages.groupChat.visibleReplies: "message_tool"` when visible answers must go through `message(action=send)`. This selects the delivery method, not whether a reply is required. It works best with models that reliably follow tool-only delivery. If the model misses the tool and returns substantive final text, OpenClaw keeps that text private and attempts a bounded delivery recovery rather than posting it directly. Claude CLI runs call the registered tool as `mcp__openclaw__message`; the backend explains this mapping and how to discover deferred tools in the system prompt.
+Use `messages.groupChat.visibleReplies: "message_tool"` when visible answers must go through `message(action=send)`. This selects the delivery method, not whether a reply is required. It works best with models that reliably follow tool-only delivery. If the model misses the tool and returns substantive final text, NightClaw keeps that text private and attempts a bounded delivery recovery rather than posting it directly. Claude CLI runs call the registered tool as `mcp__openclaw__message`; the backend explains this mapping and how to discover deferred tools in the system prompt.
 
 Use `"automatic"` for models or runtimes that do not reliably follow tool-only delivery: normal text finals post directly to the room, and the agent may still call `message(action=send)` for files, images, or other attachments that cannot ride along with the final text.
 
-If the message tool is unavailable under the active tool policy, OpenClaw falls back to automatic visible replies instead of silently suppressing the response. `openclaw doctor` warns about this mismatch.
+If the message tool is unavailable under the active tool policy, NightClaw falls back to automatic visible replies instead of silently suppressing the response. `openclaw doctor` warns about this mismatch.
 
 For direct chats and any other source event, `messages.visibleReplies: "message_tool"` applies the same tool-only behavior globally; `messages.groupChat.visibleReplies` remains the more specific override for group/channel rooms. Internal WebChat direct turns default to automatic final-reply delivery so Pi and Codex receive the same visible-reply contract.
 
@@ -201,7 +201,7 @@ Two different controls are involved in group safety:
 - **Trigger authorization**: who can trigger the agent (`groupPolicy`, `groups`, `groupAllowFrom`, channel-specific allowlists).
 - **Context visibility**: what supplemental context is injected into the model (reply/quote text, thread history, forwarded metadata).
 
-By default OpenClaw keeps context as received: allowlists decide who can trigger actions, not what quoted or historical snippets the model sees. To also filter supplemental context, set `contextVisibility`:
+By default NightClaw keeps context as received: allowlists decide who can trigger actions, not what quoted or historical snippets the model sees. To also filter supplemental context, set `contextVisibility`:
 
 | Mode                | Behavior                                                                         |
 | ------------------- | -------------------------------------------------------------------------------- |
@@ -566,7 +566,7 @@ Account-level channel configs can set the same policy under `channels.<channel>.
 Some channel configs support restricting which tools are available **inside a specific group/room/channel**.
 
 - `tools`: allow/deny tools for the whole group (`allow`, `alsoAllow`, `deny`; deny wins).
-- `toolsBySender`: per-sender overrides within the group. Use explicit key prefixes: `channel:<channelId>:<senderId>`, `id:<senderId>`, `e164:<phone>`, `username:<handle>`, `name:<displayName>`, and `"*"` wildcard. Use the primary OpenClaw channel ids; aliases such as `teams` normalize to `msteams`. Run `openclaw doctor --fix` to migrate retired unprefixed keys to `id:` entries before starting the Gateway. Because `username:` and `name:` match mutable sender attributes (handles and display names that members can change), prefer `id:` keys for entries that grant extra tools or override group `deny` rules.
+- `toolsBySender`: per-sender overrides within the group. Use explicit key prefixes: `channel:<channelId>:<senderId>`, `id:<senderId>`, `e164:<phone>`, `username:<handle>`, `name:<displayName>`, and `"*"` wildcard. Use the primary NightClaw channel ids; aliases such as `teams` normalize to `msteams`. Run `openclaw doctor --fix` to migrate retired unprefixed keys to `id:` entries before starting the Gateway. Because `username:` and `name:` match mutable sender attributes (handles and display names that members can change), prefer `id:` keys for entries that grant extra tools or override group `deny` rules.
 
 Some channels know more than one id for a sender, and `channel:` and `id:` keys match any of them. For example, a Signal sender keyed as `id:uuid:<uuid>` still matches after signal-cli also reports the sender's phone number, and a WhatsApp `id:<lid>@lid` key still matches after the number behind the LID is known. Only one entry applies per sender, and the matcher picks it in this order: `channel:` keys, then `id:`, `e164:`, `username:`, `name:`, and `"*"` last. Within one key type, the sender's main id (the id shown in logs and pairing) wins over its other ids. Entries are never merged.
 

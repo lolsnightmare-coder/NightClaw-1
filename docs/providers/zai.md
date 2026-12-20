@@ -1,7 +1,7 @@
 ---
-summary: "Use Z.AI (GLM models) with OpenClaw"
+summary: "Use Z.AI (GLM models) with NightClaw"
 read_when:
-  - You want Z.AI / GLM models in OpenClaw
+  - You want Z.AI / GLM models in NightClaw
   - You need a simple ZAI_API_KEY setup
 title: "Z.AI"
 ---
@@ -9,7 +9,7 @@ title: "Z.AI"
 Z.AI is the API platform for **GLM** models. It provides REST APIs for GLM and
 uses API keys for authentication. Create your API key in the
 [Z.AI console](https://z.ai/manage-apikey/apikey-list).
-OpenClaw uses the `zai` provider with a Z.AI API key.
+NightClaw uses the `zai` provider with a Z.AI API key.
 
 | Property | Value                                        |
 | -------- | -------------------------------------------- |
@@ -20,7 +20,7 @@ OpenClaw uses the `zai` provider with a Z.AI API key.
 
 ## GLM models
 
-GLM is a model family, not a separate provider. In OpenClaw, GLM models use
+GLM is a model family, not a separate provider. In NightClaw, GLM models use
 refs such as `zai/glm-5.4`: provider `zai`, model id `glm-5.4`.
 
 ## Getting started
@@ -33,7 +33,7 @@ openclaw plugins install @openclaw/zai-provider
 
 <Tabs>
   <Tab title="Auto-detect endpoint">
-    **Best for:** most users. OpenClaw checks supported Z.AI endpoints with your API key and applies the correct base URL automatically.
+    **Best for:** most users. NightClaw checks supported Z.AI endpoints with your API key and applies the correct base URL automatically.
 
     <Steps>
       <Step title="Run onboarding">
@@ -89,7 +89,7 @@ openclaw plugins install @openclaw/zai-provider
 | `zai-coding-cn`     | `https://open.bigmodel.cn/api/coding/paas/v4` | `glm-5.4`     |
 
 Z.AI also publishes the Anthropic-compatible Coding Plan base URL
-`https://api.z.ai/api/anthropic`. OpenClaw's Z.AI choices use the documented
+`https://api.z.ai/api/anthropic`. NightClaw's Z.AI choices use the documented
 OpenAI Chat Completions endpoints above; the Anthropic URL is for clients that
 speak Anthropic Messages directly.
 
@@ -108,7 +108,7 @@ Z.AI documents the Coding Plan and general-purpose agent tools as capacity
 managed services. In Z.AI's own docs:
 
 - [General-purpose agent tools](https://docs.z.ai/devpack/tool/others),
-  including OpenClaw, are served on a best-effort basis. During high inference
+  including NightClaw, are served on a best-effort basis. During high inference
   load, typically around 2-6 PM Singapore time, some requests may face temporary
   rate limits.
 - [Coding Plan rate and concurrency limits](https://docs.z.ai/devpack/usage-policy)
@@ -137,7 +137,7 @@ not ordinary peak-load throttling.
 ## Config example
 
 <Tip>
-`zai-api-key` lets OpenClaw detect the matching Z.AI endpoint from the key and
+`zai-api-key` lets NightClaw detect the matching Z.AI endpoint from the key and
 apply the correct base URL automatically. Use the explicit regional choices when
 you want to force a specific Coding Plan or general API surface.
 </Tip>
@@ -176,11 +176,11 @@ The manifest-backed catalog includes:
 | `zai/glm-5.3-flashx`       | Fast multimodal model (200 tok/s, Standard API); 1,048,576 context |
 | `zai/glm-5.3-flashx-legal` | Legal-workflow multimodal model (Standard API); 1,048,576 context  |
 | `zai/glm-5.2`              | General API default; 1M context                                    |
-| `zai/glm-5-turbo`          | OpenClaw-optimized text model; 200K context                        |
+| `zai/glm-5-turbo`          | NightClaw-optimized text model; 200K context                        |
 | `zai/glm-5v-turbo`         | Multimodal coding model; 200K context                              |
 | `zai/glm-5.1`              | Deprecated; hidden unless configured; use GLM-5.2                  |
 
-Z.AI also accepts video and file input for GLM-5.4. OpenClaw sends text and
+Z.AI also accepts video and file input for GLM-5.4. NightClaw sends text and
 images to this model.
 
 Pay-as-you-go catalog rows follow Z.AI's current
@@ -240,19 +240,19 @@ the same region; video requires API access and billing for that endpoint.
 <Tabs>
   <Tab title="GLM-5.4">
     GLM-5.4 offers `off`, `low`, `high`, and `max` (default `max`). For `off`,
-    OpenClaw sends `thinking: { type: "disabled" }`, which GLM-5.4 accepts.
+    NightClaw sends `thinking: { type: "disabled" }`, which GLM-5.4 accepts.
     `low` sends Z.AI's `reasoning_effort: "medium"`: in live probes GLM-5.4's
     own `low` effort behaved like thinking off, while `medium` still reasons
     briefly. `high` and `max` send `"high"` and `"max"`.
   </Tab>
   <Tab title="GLM-5.3 and Flash">
-    Levels: `low`, `high`, and `max` (default `max`). OpenClaw maps these to
+    Levels: `low`, `high`, and `max` (default `max`). NightClaw maps these to
     Z.AI's `reasoning_effort` request field. An explicit `off` setting maps to
     `reasoning_effort: "low"` because GLM-5.3 models do not support disabling
     reasoning entirely.
   </Tab>
   <Tab title="GLM-5.2">
-    Full range: `off`, `low`, `high`, `max` (default `off`). OpenClaw maps
+    Full range: `off`, `low`, `high`, `max` (default `off`). NightClaw maps
     `low` and `high` to Z.AI's `high` reasoning effort, and `max` to Z.AI's
     `max` effort, via `reasoning_effort` on the request payload.
   </Tab>
@@ -317,7 +317,7 @@ Setting thinking to `off` avoids responses that spend the output budget on
     }
     ```
 
-    When enabled and thinking is on, OpenClaw sends
+    When enabled and thinking is on, NightClaw sends
     `thinking: { type: "enabled", clear_thinking: false }` and replays prior
     `reasoning_content` for the same OpenAI-compatible transcript. The snake_case
     `preserve_thinking` param key works as an alias.
@@ -343,7 +343,7 @@ Setting thinking to `off` avoids responses that spend the output budget on
     - Z.AI uses Bearer auth with your API key.
     - The `zai-api-key` onboarding choice auto-detects the matching Z.AI endpoint by checking supported endpoints with your key.
     - Use the explicit regional choices (`zai-coding-global`, `zai-coding-cn`, `zai-global`, `zai-cn`) when you want to force a specific API surface.
-    - The legacy env var `Z_AI_API_KEY` is still accepted; OpenClaw copies it to `ZAI_API_KEY` at startup if `ZAI_API_KEY` is unset.
+    - The legacy env var `Z_AI_API_KEY` is still accepted; NightClaw copies it to `ZAI_API_KEY` at startup if `ZAI_API_KEY` is unset.
 
   </Accordion>
 </AccordionGroup>
@@ -355,6 +355,6 @@ Setting thinking to `off` avoids responses that spend the output budget on
     Choosing providers, model refs, and failover behavior.
   </Card>
   <Card title="Configuration reference" href="/gateway/configuration-reference" icon="gear">
-    Full OpenClaw config schema, including provider and model settings.
+    Full NightClaw config schema, including provider and model settings.
   </Card>
 </CardGroup>

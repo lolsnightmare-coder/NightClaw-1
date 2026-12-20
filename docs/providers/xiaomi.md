@@ -1,7 +1,7 @@
 ---
-summary: "Use Xiaomi MiMo pay-as-you-go and Token Plan models with OpenClaw"
+summary: "Use Xiaomi MiMo pay-as-you-go and Token Plan models with NightClaw"
 read_when:
-  - You want Xiaomi MiMo models in OpenClaw
+  - You want Xiaomi MiMo models in NightClaw
   - You need Xiaomi MiMo auth or Token Plan setup
 title: "Xiaomi MiMo"
 ---
@@ -134,11 +134,11 @@ message and optional style guidance as a `user` message.
 
 Built-in voices: `mimo_default`, `default_zh`, `default_en`, `Mia`, `Chloe`,
 `Milo`, `Dean`. The preset-voice model `mimo-v2.5-tts` uses `audio.voice`, so
-OpenClaw sends `speakerVoice` for that model.
+NightClaw sends `speakerVoice` for that model.
 
 The voicedesign model `mimo-v2.5-tts-voicedesign` generates the voice from a
 natural-language style prompt instead of a preset voice id. Set `style` to the
-voice description; OpenClaw sends it as the `user` message, sends the spoken
+voice description; NightClaw sends it as the `user` message, sends the spoken
 text as the `assistant` message, and omits `audio.voice` for this model.
 
 ```json5
@@ -157,5 +157,5 @@ text as the `assistant` message, and omits `audio.voice` for this model.
 ```
 
 For channels that request a voice-note synthesis target (Discord, Feishu,
-Matrix, Telegram, and WhatsApp), OpenClaw transcodes Xiaomi output to 48kHz
+Matrix, Telegram, and WhatsApp), NightClaw transcodes Xiaomi output to 48kHz
 mono Opus with `ffmpeg` before delivery.

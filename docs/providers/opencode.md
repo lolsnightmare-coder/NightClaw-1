@@ -1,12 +1,12 @@
 ---
-summary: "Use OpenCode Zen and Go catalogs with OpenClaw"
+summary: "Use OpenCode Zen and Go catalogs with NightClaw"
 read_when:
   - You want OpenCode-hosted model access
   - You want to pick between the Zen and Go catalogs
 title: "OpenCode"
 ---
 
-OpenCode exposes two hosted catalogs in OpenClaw:
+OpenCode exposes two hosted catalogs in NightClaw:
 
 | Catalog | Prefix            | Runtime provider |
 | ------- | ----------------- | ---------------- |
@@ -15,10 +15,10 @@ OpenCode exposes two hosted catalogs in OpenClaw:
 
 Both catalogs use the same OpenCode API key infrastructure (`OPENCODE_API_KEY`,
 alias `OPENCODE_ZEN_API_KEY`). Go still requires its own paid subscription;
-having a Zen key does not by itself grant Go access. OpenClaw keeps the runtime
+having a Zen key does not by itself grant Go access. NightClaw keeps the runtime
 provider ids split so upstream per-model routing stays correct.
 
-OpenClaw sends a stable `x-opencode-session` conversation header on requests to
+NightClaw sends a stable `x-opencode-session` conversation header on requests to
 `https://opencode.ai` across the Anthropic, Gemini, OpenAI Chat Completions, and
 OpenAI Responses transports. This header remains enabled when prompt caching is
 disabled. Low-level SDK stream callers should supply `sessionId` in their stream
@@ -28,7 +28,7 @@ Zen and Go discovery requests and model requests on the OpenAI-compatible,
 Anthropic, and Gemini transports identify the client as `openclaw/<version>` on
 their native endpoints, including the current `/inference/...` routes returned
 by upstream discovery and the retained `/zen/...` aliases. Custom proxy URLs do
-not inherit this attribution. OpenClaw does not impersonate the OpenCode client.
+not inherit this attribution. NightClaw does not impersonate the OpenCode client.
 
 Standalone `openclaw infer model run --local` calls and the
 [prepared completion helper](/plugins/sdk-runtime/models#prepared-completion-sdk-compatibility)
@@ -76,7 +76,7 @@ or caller routing headers are preserved regardless of header name casing.
 
     <Steps>
       <Step title="Use the bundled Go catalog">
-        OpenCode Go is included with OpenClaw, so no separate
+        OpenCode Go is included with NightClaw, so no separate
         plugin installation or Gateway restart is required.
       </Step>
       <Step title="Run onboarding">
@@ -107,8 +107,8 @@ or caller routing headers are preserved regardless of header name casing.
 
 ## Browser sign-in
 
-Instead of an API key, OpenClaw can sign in to an OpenCode Console workspace in
-your browser. OpenClaw signs in as its own Console client, so this sign-in is
+Instead of an API key, NightClaw can sign in to an OpenCode Console workspace in
+your browser. NightClaw signs in as its own Console client, so this sign-in is
 separate from the OpenCode Console CLI's.
 
 ```bash
@@ -116,7 +116,7 @@ openclaw models auth login --provider opencode --method oauth
 openclaw models auth login --provider opencode-go --method oauth
 ```
 
-Open the link OpenClaw prints, confirm the code, and pick a workspace. The Zen
+Open the link NightClaw prints, confirm the code, and pick a workspace. The Zen
 and Go catalogs sign in separately: Console refresh tokens are single-use, so
 each provider keeps its own sign-in. Sign in to Go only when the workspace has a
 Go subscription.
@@ -144,14 +144,14 @@ sign-in)** or **OpenCode Go (browser sign-in)** during `openclaw onboard`, with
 | Example models   | `opencode/gpt-5.6-sol`, `opencode/kimi-k3`, `opencode/deepseek-v4-flash` |
 
 Run `openclaw models list --provider opencode` for the current active list.
-Model availability and promotional routes can change independently of OpenClaw.
+Model availability and promotional routes can change independently of NightClaw.
 
 Live discovery combines the models available to your OpenCode account with
 authoritative model metadata from `https://models.opencode.ai/api.json`.
-OpenClaw fetches and caches that catalog only when OpenCode Zen or Go is
+NightClaw fetches and caches that catalog only when OpenCode Zen or Go is
 configured or explicitly selected with OpenCode credentials; startup and
 unrelated providers never download it. New listed chat models become available
-without an OpenClaw update. Models with trusted metadata keep their upstream
+without an NightClaw update. Models with trusted metadata keep their upstream
 transport and capabilities; listed IDs without metadata use Zen's native
 OpenAI-compatible route with default limits. A key-scoped response can omit
 models unavailable to that workspace. Metadata and lifecycle status refresh together;
@@ -170,8 +170,8 @@ your saved key has expired. Choose another model or use a paid plan that allows
 API access. Signing in again or changing the User-Agent does not grant access.
 This refusal marks only the selected model unavailable; it does not put the
 credential into cooldown for other models.
-An ID in the account listing alone does not prove that it can run in OpenClaw.
-The listing has no free-tier flag, so OpenClaw does not guess access from model
+An ID in the account listing alone does not prove that it can run in NightClaw.
+The listing has no free-tier flag, so NightClaw does not guess access from model
 names. A `402` insufficient-funds response means that the account needs more
 credit, not that the model ID is unknown.
 
@@ -220,7 +220,7 @@ a model does not prove your account can run it.
   </Accordion>
 
   <Accordion title="Gemini replay behavior">
-    Gemini-backed OpenCode refs stay on the proxy-Gemini path, so OpenClaw keeps
+    Gemini-backed OpenCode refs stay on the proxy-Gemini path, so NightClaw keeps
     Gemini thought-signature sanitation there without enabling native Gemini
     replay validation or bootstrap rewrites.
   </Accordion>

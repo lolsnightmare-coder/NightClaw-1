@@ -26,7 +26,7 @@ openclaw pairing approve feishu <CODE>
 ### Owner requests after a restart
 
 A Feishu sender whose Open ID is listed in `commands.ownerAllowFrom` can resume interrupted work
-after a Gateway restart without linking a personal profile. OpenClaw saves the
+after a Gateway restart without linking a personal profile. NightClaw saves the
 original sender and checks that the same account is still configured as an owner
 before continuing. Missing requester information still requires a new message.
 See [Restart recovery](/gateway/restart-recovery).
@@ -46,14 +46,14 @@ including when consecutive messages are combined.
 The receiving bot's own mention is kept as well. Command matching ignores addressing
 without removing it from the agent's context.
 
-If a card action cannot resolve whether its chat is a DM or a group, OpenClaw sends
+If a card action cannot resolve whether its chat is a DM or a group, NightClaw sends
 a refusal to the same chat. Click again later.
 
 ### Group history context
 
 `channels.feishu.historyLimit` bounds the automatic group-history context included
 with a reply. Set `channels.feishu.accounts.<accountId>.historyLimit` to override
-it for one account. If neither is set, OpenClaw uses
+it for one account. If neither is set, NightClaw uses
 `messages.groupChat.historyLimit`, then a default of 50 messages.
 
 The automatic window is capped at 200 messages. Set `0` to disable this extra
@@ -184,7 +184,7 @@ Feishu ignores messages authored by other bots by default. To allow bot-to-bot g
 }
 ```
 
-Feishu only delivers bot-authored group events when another bot mentions this bot. Existing group policy, sender allowlists, and mention requirements still apply. OpenClaw drops self-authored messages, mentions the peer bot on every text or card reply, and applies the shared [`channels.defaults.botLoopProtection`](/channels/bot-loop-protection) guard.
+Feishu only delivers bot-authored group events when another bot mentions this bot. Existing group policy, sender allowlists, and mention requirements still apply. NightClaw drops self-authored messages, mentions the peer bot on every text or card reply, and applies the shared [`channels.defaults.botLoopProtection`](/channels/bot-loop-protection) guard.
 
 <a id="get-groupuser-ids"></a>
 

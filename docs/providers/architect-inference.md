@@ -2,7 +2,7 @@
 summary: "Connect Architect Inference as a custom OpenAI-compatible provider"
 title: "Architect Inference"
 read_when:
-  - You want to use Architect Inference with OpenClaw
+  - You want to use Architect Inference with NightClaw
   - You want to configure a per-request price cap
 ---
 
@@ -38,7 +38,7 @@ with an OpenAI-compatible endpoint. It has no plugin: configure it as a
            baseUrl: "https://router.inference.ai.exchange/v1",
            api: "openai-completions",
            headers: {
-             "X-Title": "OpenClaw",
+             "X-Title": "NightClaw",
              "x-liquid-cap-usd": "1.00",
            },
            models: [
@@ -78,13 +78,13 @@ The model `id` is sent unchanged; `liquid.auto` lets the exchange pick a model
 per request. List current names with
 `curl https://router.inference.ai.exchange/v1/models` and add a `models` entry
 for each one you want. Set `contextWindow` and `maxTokens` to that model's
-limits; OpenClaw uses the context window to decide when to compact.
+limits; NightClaw uses the context window to decide when to compact.
 
 ## Headers and spending
 
 | Header             | Purpose                                              |
 | ------------------ | ---------------------------------------------------- |
-| `X-Title`          | Identifies OpenClaw on Architect Inference receipts. |
+| `X-Title`          | Identifies NightClaw on Architect Inference receipts. |
 | `x-liquid-cap-usd` | Maximum charge for one request, in USD.              |
 
 Headers go with every request to this provider, including compaction. A turn

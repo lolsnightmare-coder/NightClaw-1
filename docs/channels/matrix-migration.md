@@ -1,5 +1,5 @@
 ---
-summary: "How OpenClaw upgrades the previous Matrix plugin in place, including encrypted-state recovery limits and manual recovery steps."
+summary: "How NightClaw upgrades the previous Matrix plugin in place, including encrypted-state recovery limits and manual recovery steps."
 read_when:
   - Upgrading an existing Matrix installation
   - Migrating encrypted Matrix history and device state
@@ -21,7 +21,7 @@ The root `openclaw` package does not bundle Matrix runtime code or Matrix SDK
 dependencies. If `openclaw channels status` shows Matrix is configured but the
 plugin is not installed, run `openclaw doctor --fix` or
 `openclaw plugins install @openclaw/matrix`; do not install Matrix SDK packages
-into the root OpenClaw package.
+into the root NightClaw package.
 
 ## What the migration does automatically
 
@@ -53,7 +53,7 @@ The previous public Matrix plugin did **not** automatically create Matrix room-k
 
 ## Recommended upgrade flow
 
-1. Use the normal [`openclaw update` flow](/install/updating). It updates the official npm Matrix plugin with OpenClaw and restarts the managed Gateway. For independent installations sharing encrypted account state, follow the [crypto-store upgrade precautions](/channels/matrix/encryption#encryption-and-verification), including the older version's final-save limitation.
+1. Use the normal [`openclaw update` flow](/install/updating). It updates the official npm Matrix plugin with NightClaw and restarts the managed Gateway. For independent installations sharing encrypted account state, follow the [crypto-store upgrade precautions](/channels/matrix/encryption#encryption-and-verification), including the older version's final-save limitation.
 2. Run:
 
    ```bash
@@ -70,7 +70,7 @@ The previous public Matrix plugin did **not** automatically create Matrix room-k
 
 5. Put the recovery key for the Matrix account you are repairing in an account-specific environment variable. For a single default account, `MATRIX_RECOVERY_KEY` is fine. For multiple accounts, use one variable per account, for example `MATRIX_RECOVERY_KEY_ASSISTANT`, and add `--account assistant` to the command.
 
-6. If OpenClaw tells you a recovery key is needed, run the command for the matching account:
+6. If NightClaw tells you a recovery key is needed, run the command for the matching account:
 
    ```bash
    printf '%s\n' "$MATRIX_RECOVERY_KEY" | openclaw matrix verify backup restore --recovery-key-stdin

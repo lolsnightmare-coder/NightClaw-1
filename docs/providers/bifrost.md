@@ -1,8 +1,8 @@
 ---
-summary: "Connect OpenClaw to a Bifrost OpenAI-compatible model gateway"
+summary: "Connect NightClaw to a Bifrost OpenAI-compatible model gateway"
 title: "Bifrost"
 read_when:
-  - You want to route OpenClaw through a Bifrost gateway
+  - You want to route NightClaw through a Bifrost gateway
 ---
 
 [Bifrost](https://getbifrost.ai) routes requests to upstream models through an

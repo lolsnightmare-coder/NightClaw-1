@@ -3,11 +3,11 @@ summary: "Pairing overview: approve who can DM you + which nodes can join"
 read_when:
   - Setting up DM access control
   - Pairing a new iOS/Android node
-  - Reviewing OpenClaw security posture
+  - Reviewing NightClaw security posture
 title: "Pairing"
 ---
 
-"Pairing" is OpenClaw's explicit access approval step.
+"Pairing" is NightClaw's explicit access approval step.
 It is used in two places:
 
 1. **DM pairing** (who is allowed to talk to the bot)
@@ -17,7 +17,7 @@ Security context: [Security](/gateway/security)
 
 ## 1) DM pairing (inbound chat access)
 
-DM pairing applies to channels that implement OpenClaw's pairing API. With DM
+DM pairing applies to channels that implement NightClaw's pairing API. With DM
 policy `pairing`, unknown senders get a short code and their message is **not
 processed** until you approve.
 
@@ -56,7 +56,7 @@ Pairing codes:
 
 - 8 characters, uppercase, no ambiguous chars (`0O1I`).
 - **Expire after 1 hour**. The bot sends a pairing code only when it creates a new request. Repeat DMs from a sender with a pending request get no reply.
-- Pending DM pairing requests are capped at **3 per channel account**. When the queue is full, the standard pairing reply asks new senders to try again later, without a code. OpenClaw logs a warning with the `queue-full` reason. Requests can resume after one expires, is approved, or is dismissed.
+- Pending DM pairing requests are capped at **3 per channel account**. When the queue is full, the standard pairing reply asks new senders to try again later, without a code. NightClaw logs a warning with the `queue-full` reason. Requests can resume after one expires, is approved, or is dismissed.
 
 ### Approve from the Control UI
 
@@ -135,14 +135,14 @@ rules still apply. The wizard never promotes chat allowlists automatically or
 replaces an existing owner.
 
 <Note>
-WhatsApp's login QR links a WhatsApp account to OpenClaw. DM access requests
+WhatsApp's login QR links a WhatsApp account to NightClaw. DM access requests
 approve people who message that account. These are separate flows.
 </Note>
 
 Supported channels include: `discord`, `feishu`, `googlechat`, `imessage`, `irc`, `line`, `matrix`, `mattermost`, `msteams`, `nextcloud-talk`, `nostr`, `signal`, `slack`, `sms`, `telegram`, `twitch`, `whatsapp`, `zalo`, `zalouser`.
 
 Installed external plugins can also support DM pairing if they implement
-OpenClaw's pairing API. Check the plugin's documentation for version-specific
+NightClaw's pairing API. Check the plugin's documentation for version-specific
 limitations.
 
 ### Reusable sender groups
@@ -176,7 +176,7 @@ Access groups are documented in detail here: [Access groups](/channels/access-gr
 
 ### Where the state lives
 
-For channels that use OpenClaw's pairing API, state is stored in the shared SQLite
+For channels that use NightClaw's pairing API, state is stored in the shared SQLite
 database at
 `~/.openclaw/state/openclaw.sqlite`:
 
@@ -218,10 +218,10 @@ Use an already connected Control UI session with `operator.admin` access:
 3. Keep **Full access (recommended)**, or select **Limited access** to omit
    administrative Gateway controls.
 4. Click **Create setup code**.
-5. On your phone, open the OpenClaw app → **Settings** → **Gateway**.
+5. On your phone, open the NightClaw app → **Settings** → **Gateway**.
 6. Scan the QR code or paste the setup code, then connect.
 
-Official OpenClaw iOS and Android apps are approved automatically when their
+Official NightClaw iOS and Android apps are approved automatically when their
 setup-code metadata matches. If **Pending approval** shows a request (for
 example, for a non-official client or mismatched metadata), review its role and
 scopes before approving it.
@@ -238,7 +238,7 @@ If you use the `device-pair` plugin, you can do first-time device pairing entire
 
 1. In Telegram, message your bot: `/pair`
 2. The bot replies with two messages: an instruction message and a separate **setup code** message (easy to copy/paste in Telegram).
-3. On your phone, open the OpenClaw iOS app → Settings → Gateway.
+3. On your phone, open the NightClaw iOS app → Settings → Gateway.
 4. Scan the QR code (`/pair qr`) or paste the setup code and connect.
 5. The official mobile app connects automatically. If `/pair pending` shows a
    request, review its role and scopes before approving it.
@@ -285,12 +285,12 @@ emulator host. Non-loopback plaintext routes receive limited access. Tailnet
 CGNAT addresses, `.ts.net` names, and public hosts are still rejected before
 QR/setup-code issuance.
 
-OpenClaw advertises Tailscale setup URLs only when it owns the route through
+NightClaw advertises Tailscale setup URLs only when it owns the route through
 `gateway.tailscale.mode=serve|funnel`. Legacy external Serve routes that proxy a
 `gateway.bind=lan` listener are not advertised because the ordinary listener
 rejects Tailscale-shaped proxy ingress. Run `openclaw doctor` to inspect the
 route; Doctor leaves the configuration unchanged because it cannot prove route
-ownership. If you confirm it is a stale route from an older OpenClaw release,
+ownership. If you confirm it is a stale route from an older NightClaw release,
 remove only its root handler with `tailscale serve --yes --https=443
 --set-path=/ off` or `tailscale funnel --yes --https=443 --set-path=/ off`, then
 configure `gateway.bind=loopback` and `gateway.tailscale.mode=serve` manually and
@@ -320,7 +320,7 @@ role/scopes/public key), the previous pending request is superseded and a new
 `requestId` is created.
 
 <Note>
-An already paired device does not get broader access silently. If it reconnects asking for more scopes or a broader role, OpenClaw keeps the existing approval as-is and creates a fresh pending upgrade request. Use `openclaw devices list` to compare the currently approved access with the newly requested access before you approve.
+An already paired device does not get broader access silently. If it reconnects asking for more scopes or a broader role, NightClaw keeps the existing approval as-is and creates a fresh pending upgrade request. Use `openclaw devices list` to compare the currently approved access with the newly requested access before you approve.
 </Note>
 
 ### Optional trusted-CIDR node auto-approve

@@ -34,7 +34,7 @@ export function resolveBotGoalLimits(overrides: Partial<BotGoalLimits> = {}): Bo
 export type GoalAutonomyLimitsConfig = Partial<BotGoalLimits>;
 
 export function resolveGoalAutonomyGoalLimits(
-  config: OpenClawConfig | undefined,
+  config: OpenClawConfig | null | undefined,
   agentId: string | undefined,
 ): BotGoalLimits {
   const agentLimits = agentId ? config?.agents?.entries?.[agentId]?.tools?.goalLimits : undefined;
@@ -43,7 +43,7 @@ export function resolveGoalAutonomyGoalLimits(
 }
 
 export function resolveGoalAutonomyPermission(
-  config: OpenClawConfig | undefined,
+  config: OpenClawConfig | null | undefined,
   agentId: string | undefined,
 ): boolean {
   if (config?.tools?.goalAutonomy !== undefined) {

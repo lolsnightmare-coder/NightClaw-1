@@ -1,7 +1,7 @@
 ---
-summary: "Use GMI Cloud's OpenAI-compatible API with OpenClaw"
+summary: "Use GMI Cloud's OpenAI-compatible API with NightClaw"
 read_when:
-  - You want to run OpenClaw with GMI Cloud models
+  - You want to run NightClaw with GMI Cloud models
   - You need the GMI provider id, key, or endpoint
 title: "GMI Cloud"
 ---

@@ -11,7 +11,7 @@ Status: production-ready via WhatsApp Web (Baileys). The gateway owns the linked
 
 ### Install
 
-`openclaw onboard`, `openclaw channels add --channel whatsapp`, and `openclaw channels login --channel whatsapp` offer to install the plugin when it is missing. The WhatsApp plugin ships outside the core OpenClaw package. Manual install:
+`openclaw onboard`, `openclaw channels add --channel whatsapp`, and `openclaw channels login --channel whatsapp` offer to install the plugin when it is missing. The WhatsApp plugin ships outside the core NightClaw package. Manual install:
 
 ```bash
 openclaw plugins install @openclaw/whatsapp
@@ -106,7 +106,7 @@ A separate WhatsApp number is recommended, but personal-number/self-chat setups 
 
 <AccordionGroup>
   <Accordion title="Dedicated number (recommended)">
-    - separate WhatsApp identity for OpenClaw
+    - separate WhatsApp identity for NightClaw
     - clearer DM allowlists and routing boundaries
     - lower chance of self-chat confusion
 
@@ -141,10 +141,10 @@ A separate WhatsApp number is recommended, but personal-number/self-chat setups 
 
 ## Call the current requester with MeowCaller (experimental)
 
-The `whatsapp_call` tool uses [MeowCaller](https://github.com/purpshell/meowcaller) to call the current verified WhatsApp requester and play an OpenClaw TTS message after they answer. It has no destination-number parameter and refuses in turns without a verified requester, such as background completions. Disabled by default.
+The `whatsapp_call` tool uses [MeowCaller](https://github.com/purpshell/meowcaller) to call the current verified WhatsApp requester and play an NightClaw TTS message after they answer. It has no destination-number parameter and refuses in turns without a verified requester, such as background completions. Disabled by default.
 
 <Warning>
-MeowCaller is experimental, has no tagged release, and uses a separately paired whatsmeow linked-device session — it cannot reuse the plugin's Baileys credentials. Pairing adds another linked device to the same WhatsApp account; scan with the identity used by OpenClaw. Personal-number/self-chat mode cannot call itself; use a dedicated OpenClaw number to call your personal number.
+MeowCaller is experimental, has no tagged release, and uses a separately paired whatsmeow linked-device session — it cannot reuse the plugin's Baileys credentials. Pairing adds another linked device to the same WhatsApp account; scan with the identity used by NightClaw. Personal-number/self-chat mode cannot call itself; use a dedicated NightClaw number to call your personal number.
 </Warning>
 
 <Steps>
@@ -164,7 +164,7 @@ MeowCaller is experimental, has no tagged release, and uses a separately paired 
 }
 ```
 
-    When absent or `false`, OpenClaw does not expose the `whatsapp_call` tool.
+    When absent or `false`, NightClaw does not expose the `whatsapp_call` tool.
 
   </Step>
 
@@ -522,7 +522,7 @@ WhatsApp sends a `composing` presence update while an automatic turn runs, unles
     - auth path: `~/.openclaw/credentials/whatsapp/<accountId>/creds.json` (backup: `creds.json.bak`)
     - `openclaw doctor --fix` moves legacy default auth from `~/.openclaw/credentials/` into the account directory, keeping `.migrated` backups. If current and legacy credentials differ, Doctor warns and changes neither.
     - explicit `authDir` settings are left in place
-    - if Doctor asks you to upgrade the host, update OpenClaw core before retrying
+    - if Doctor asks you to upgrade the host, update NightClaw core before retrying
 
   </Accordion>
 

@@ -2,7 +2,7 @@
 summary: "Tencent Cloud TokenHub and TokenPlan setup for hy4-preview"
 title: "Tencent Cloud (TokenHub / TokenPlan)"
 read_when:
-  - You want to use Tencent hy4-preview with OpenClaw
+  - You want to use Tencent hy4-preview with NightClaw
   - You need the TokenHub or TokenPlan API key setup
 ---
 
@@ -60,12 +60,12 @@ openclaw config set models.providers.tencent-tokenhub.baseUrl "https://your-endp
 - `hy4-flash` is the speed- and cost-optimized tier for high-throughput agent
   and tool-use loops. It takes the same image formats as `hy4`, with a
   983,040-token input ceiling.
-- For `hy4-preview`, `hy4`, and `hy4-flash`, OpenClaw sends `reasoning_effort`
+- For `hy4-preview`, `hy4`, and `hy4-flash`, NightClaw sends `reasoning_effort`
   as `none` or `high`; other thinking levels map to `high`. `high` is also the
   default thinking level for `hy4` and `hy4-flash`.
 
 Tencent's model list includes speech models and does not mark which models
-chat. A listed model that OpenClaw's catalog does not describe yet stays out of
+chat. A listed model that NightClaw's catalog does not describe yet stays out of
 the default model picker; `openclaw models list --provider <id>` and
 `openclaw models list --all` list it, and a typed or configured reference to it
 still runs.

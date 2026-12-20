@@ -166,7 +166,7 @@ export async function createOpenClawToolsWithPreparation(
 
 type LegacyToolArgs = [ToolFactoryOptions?] | [ListedFactoryOptions, "prepared"];
 
-/** @deprecated Use createOpenClawToolsAsync for runtime construction. */
+/** @deprecated Use createNightClawToolsAsync for runtime construction. */
 export function createOpenClawTools(...[options = {}, source]: LegacyToolArgs): AnyAgentTool[] {
   const listingClientCaps =
     source === "prepared" || options.listingClientCaps

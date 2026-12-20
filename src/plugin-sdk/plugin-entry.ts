@@ -247,7 +247,7 @@ type DefinedPluginEntry = Omit<DefinePluginEntryOptions, "configSchema"> & {
  * plugins. Channel plugins should use `defineChannelPluginEntry(...)` from
  * `openclaw/plugin-sdk/core` so they inherit the channel capability wiring.
  *
- * @experimental Pin and test OpenClaw host versions; existing compatibility windows still apply.
+ * @experimental Pin and test NightClaw host versions; existing compatibility windows still apply.
  */
 export function definePluginEntry({
   id,

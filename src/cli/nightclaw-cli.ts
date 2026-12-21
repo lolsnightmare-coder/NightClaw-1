@@ -7,6 +7,7 @@ import { readNightclawCheckpoint } from "../infra/nightclaw-checkpoint.js";
 import { runDreamingPass, type DreamingFact, type DreamingCard } from "../infra/nightclaw-dreaming.js";
 import { runNightclawExperiment } from "../infra/nightclaw-experiment.js";
 import { NightclawCopywritingWorkspace } from "../infra/nightclaw-copywriting.js";
+import { copyTextBetweenWindows } from "../infra/nightclaw-window-copy.js";
 import {
   compareHumanQaReports,
   formatHumanQaResult,
@@ -424,6 +425,64 @@ export function registerNightclawCli(program: Command): void {
       await store.save();
       console.log(options.json === true ? JSON.stringify(profile) : JSON.stringify(profile, null, 2));
       store.close();
+    });
+
+  copywriting
+    .command("learn-style")
+    .description("Learn a typing style profile from a text sample")
+    .requiredOption("--name <name>", "Typing style name")
+    .requiredOption("--sample <file>", "Text sample file")
+    .option("--file <file>", "Copywriting SQLite store path")
+    .option("--id <id>", "Typing style id")
+    .option("--json", "Print JSON")
+    .action(async (options: { name: string; sample: string; file?: string; id?: string; json?: boolean }) => {
+      const store = await NightclawCopywritingWorkspace.open(
+        options.file ? { filePath: path.resolve(options.file) } : {},
+      );
+      const sample = await fs.readFile(path.resolve(options.sample), "utf8");
+      const profile = store.learnTypingStyle({
+        ...(options.id ? { id: options.id } : {}),
+        name: options.name,
+        text: sample,
+      });
+      await store.save();
+      console.log(options.json === true ? JSON.stringify(profile) : JSON.stringify(profile, null, 2));
+      store.close();
+    });
+
+  nightclaw
+    .command("window-copy")
+    .description("Read text from one window and type it slowly into another window")
+    .requiredOption("--from <id>", "Source window id")
+    .requiredOption("--to <id>", "Target window id")
+    .option("--wpm <number>", "Typing speed in words per minute", "40")
+    .option("--json", "Print JSON")
+    .action(async (options: { from: string; to: string; wpm: string; json?: boolean }) => {
+      const driver = {
+        readText: async (windowId: string) => {
+          const { stdout } = await runExec("cua-driver", ["call", "get_window_state", JSON.stringify({ window_id: windowId })], {
+            timeoutMs: 60_000,
+          });
+          return stdout;
+        },
+        typeText: async (windowId: string, text: string) => {
+          await runExec(
+            "cua-driver",
+            ["call", "type_text", JSON.stringify({ text, window_id: windowId })],
+            { timeoutMs: 60_000 },
+          );
+        },
+        sleep: async (milliseconds: number) => {
+          await new Promise((resolve) => setTimeout(resolve, milliseconds));
+        },
+      };
+      const result = await copyTextBetweenWindows({
+        from: options.from,
+        to: options.to,
+        wordsPerMinute: Number(options.wpm),
+        driver,
+      });
+      console.log(options.json === true ? JSON.stringify(result) : JSON.stringify(result, null, 2));
     });
 
   const checkpoint = nightclaw

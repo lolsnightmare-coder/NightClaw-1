@@ -86,12 +86,25 @@ export type CopyProject = {
   updatedAt: number;
 };
 
+export type TypingStyleProfile = {
+  id: string;
+  name: string;
+  sampleLength: number;
+  punctuation: Record<string, number>;
+  topWords: string[];
+  averageSentenceLength: number;
+  averageWordLength: number;
+  capitalizationRate: number;
+  updatedAt: number;
+};
+
 export type CopywritingWorkspaceState = {
   version: 1;
   brandVoices: BrandVoiceProfile[];
   audiences: AudienceProfile[];
   sources: ResearchSource[];
   projects: CopyProject[];
+  typingStyles: TypingStyleProfile[];
 };
 
 const PLATFORM_LIMITS: Record<string, number | undefined> = {
@@ -134,7 +147,7 @@ export function resolveCopywritingWorkspacePath(env: NodeJS.ProcessEnv = process
 }
 
 function emptyState(): CopywritingWorkspaceState {
-  return { version: 1, brandVoices: [], audiences: [], sources: [], projects: [] };
+  return { version: 1, brandVoices: [], audiences: [], sources: [], projects: [], typingStyles: [] };
 }
 
 function validateState(value: unknown): CopywritingWorkspaceState {
@@ -152,6 +165,9 @@ function validateState(value: unknown): CopywritingWorkspaceState {
     !Array.isArray(state.projects)
   ) {
     throw new Error("nightclaw copywriting: invalid workspace file");
+  }
+  if (!Array.isArray(state.typingStyles)) {
+    state.typingStyles = [];
   }
   return state as CopywritingWorkspaceState;
 }
@@ -227,6 +243,83 @@ export class NightclawCopywritingWorkspace {
 
   listProjects(): readonly CopyProject[] {
     return this.state.projects;
+  }
+
+  listTypingStyles(): readonly TypingStyleProfile[] {
+    return this.state.typingStyles;
+  }
+
+  getTypingStyle(id: string): TypingStyleProfile {
+    const style = this.state.typingStyles.find((entry) => entry.id === id);
+    if (!style) {
+      throw new Error(`nightclaw copywriting: unknown typing style ${id}`);
+    }
+    return style;
+  }
+
+  learnTypingStyle(input: { id?: string; name: string; text: string }): TypingStyleProfile {
+    const name = clean(input.name, "typing style name");
+    const text = clean(input.text, "typing style sample");
+    const punctuationChars = [".", ",", "!", "?", ";", ":", "-", "(", ")", "'", '"', "…"];
+    const punctuation: Record<string, number> = {};
+    for (const char of punctuationChars) {
+      punctuation[char] = 0;
+    }
+    for (const char of text) {
+      if (Object.prototype.hasOwnProperty.call(punctuation, char)) {
+        punctuation[char] = (punctuation[char] ?? 0) + 1;
+      }
+    }
+    const words = text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s'-]/gu, " ")
+      .split(/\s+/u)
+      .filter(Boolean);
+    const counts = new Map<string, number>();
+    for (const word of words) {
+      counts.set(word, (counts.get(word) ?? 0) + 1);
+    }
+    const topWords = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 10)
+      .map(([word]) => word);
+    const sentences = text
+      .split(/[.!?]+/u)
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const averageSentenceLength =
+      sentences.length === 0
+        ? 0
+        : Math.round((words.length / sentences.length) * 10) / 10;
+    const averageWordLength =
+      words.length === 0
+        ? 0
+        : Math.round((words.reduce((sum, word) => sum + word.length, 0) / words.length) * 10) / 10;
+    const capitalLetters = [...text].filter((char) => char >= "A" && char <= "Z").length;
+    const letters = [...text].filter((char) => /[A-Za-z]/u.test(char)).length;
+    const capitalizationRate = letters === 0 ? 0 : Math.round((capitalLetters / letters) * 1000) / 1000;
+    const id = optionalClean(input.id) ?? `style-${crypto.randomBytes(4).toString("hex")}`;
+    const existing = this.state.typingStyles.find((entry) => entry.id === id);
+    const profile: TypingStyleProfile = {
+      id,
+      name,
+      sampleLength: text.length,
+      punctuation,
+      topWords,
+      averageSentenceLength,
+      averageWordLength,
+      capitalizationRate,
+      updatedAt: this.now(),
+    };
+    if (existing) {
+      const index = this.state.typingStyles.findIndex((entry) => entry.id === id);
+      if (index >= 0) {
+        this.state.typingStyles[index] = profile;
+      }
+    } else {
+      this.state.typingStyles.push(profile);
+    }
+    return profile;
   }
 
   upsertBrandVoice(input: {

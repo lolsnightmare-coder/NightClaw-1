@@ -124,3 +124,24 @@ describe("NightClaw copywriting workspace", () => {
     expect(store.getProject(project.id).outputs).toHaveLength(3);
   });
 });
+
+describe("typing style copying", () => {
+  it("learns punctuation, words, and sentence statistics from a sample", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "nightclaw-style-"));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
+    const store = await NightclawCopywritingWorkspace.open({
+      filePath: path.join(dir, "style.sqlite"),
+      now: () => 100,
+    });
+    const profile = store.learnTypingStyle({
+      name: "Buffy style",
+      text: "Hello, world! This is a test. Hello again.",
+    });
+    expect(profile.punctuation[","]).toBe(1);
+    expect(profile.punctuation["!"]).toBe(1);
+    expect(profile.topWords).toContain("hello");
+    expect(profile.averageSentenceLength).toBeGreaterThan(0);
+    expect(store.listTypingStyles()).toHaveLength(1);
+    store.close();
+  });
+});

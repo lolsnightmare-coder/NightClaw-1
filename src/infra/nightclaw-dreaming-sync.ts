@@ -63,30 +63,63 @@ export function createNightclawDreamingSyncProviders(workspaceDir: string): Drea
   return {
     readFacts: () => {
       const facts: DreamingFact[] = [];
-      const memoryPath = path.join(workspaceDir, "MEMORY.md");
-      if (existsSync(memoryPath)) {
-        const lines = readFileSync(memoryPath, "utf8").split(/\r?\n/u);
-        for (const line of lines) {
-          const text = line.trim();
-          if (text) {
-            facts.push({ id: `memory:${facts.length}`, text, updatedAt: Date.now() });
+      const MAX_FACTS_PER_FILE = 50;
+      const parseFile = (filePath: string, prefix: string) => {
+        if (!existsSync(filePath)) return;
+        const raw = readFileSync(filePath, "utf8");
+        const lines = raw.split(/\r?\n/u);
+        let inCode = false;
+        let inFrontMatter = false;
+        let frontMatterCount = 0;
+        let paragraph: string[] = [];
+        const flushParagraph = () => {
+          const text = paragraph.join(" ").trim();
+          if (text && facts.length < MAX_FACTS_PER_FILE * 10) {
+            facts.push({ id: `${prefix}:${facts.length}`, text, updatedAt: Date.now() });
           }
+          paragraph = [];
+        };
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (frontMatterCount < 2 && line === "---") {
+            inFrontMatter = !inFrontMatter;
+            if (!inFrontMatter) frontMatterCount++;
+            continue;
+          }
+          if (inFrontMatter) continue;
+          if (line.startsWith("```")) {
+            inCode = !inCode;
+            flushParagraph();
+            continue;
+          }
+          if (inCode) continue;
+          if (!line) {
+            flushParagraph();
+            continue;
+          }
+          if (line.startsWith("#")) continue;
+          if (line.startsWith("|")) continue;
+          if (/^[-*+]\s/.test(line)) {
+            flushParagraph();
+            const text = line.replace(/^[-*+]\s+/, "").trim();
+            if (text) facts.push({ id: `${prefix}:${facts.length}`, text, updatedAt: Date.now() });
+            continue;
+          }
+          paragraph.push(line);
         }
-      }
+        flushParagraph();
+      };
+      const memoryPath = path.join(workspaceDir, "MEMORY.md");
+      parseFile(memoryPath, "memory:MEMORY.md");
       const memoryDir = path.join(workspaceDir, "memory");
       if (existsSync(memoryDir)) {
         for (const file of readdirSync(memoryDir)) {
           if (!file.endsWith(".md")) continue;
-          const lines = readFileSync(path.join(memoryDir, file), "utf8").split(/\r?\n/u);
-          for (const line of lines) {
-            const text = line.trim();
-            if (text) {
-              facts.push({ id: `memory:${file}:${facts.length}`, text, updatedAt: Date.now() });
-            }
-          }
+          if (facts.length >= MAX_FACTS_PER_FILE * 10) break;
+          parseFile(path.join(memoryDir, file), `memory:${file}`);
         }
       }
-      return facts;
+      return facts.slice(0, MAX_FACTS_PER_FILE * 10);
     },
     readCompletedCards: () => {
       const cardsPath = path.join(workspaceDir, "workboard-cards.json");

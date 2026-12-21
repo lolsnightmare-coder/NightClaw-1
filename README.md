@@ -120,61 +120,58 @@ The assistant can run goals on a schedule. It can pause when you are busy and re
 ### Features
 
 #### Copywriting workspace
-- Stores copywriting projects, drafts, variants and run history in SQLite.
-- Commands: `nightclaw copywriting create`, `list`, `show`, `draft`, `variant`, `run`, `export`.
-- Data lives in the NightClaw state directory.
+- Stores copywriting projects, drafts, brand voices, audiences, sources, and typing styles in SQLite.
+- Commands: `nightclaw copywriting summary`, `add-voice`, `learn-style`, `brief`, `draft`, `fact-check`, `render`.
+- `brief` uses `--title`, `--goal`, `--platform`, and optional `--voice-id`, `--audience-id`, `--typing-style-id`.
+- Data lives in the copywriting SQLite store.
 
 #### Typing styles
-- Copywriting supports multiple typing styles per draft.
-- Command: `nightclaw copywriting draft --style <name>`.
-- Data lives in the copywriting SQLite tables.
+- Learns a typing style profile from a text sample.
+- Command: `nightclaw copywriting learn-style --name <name> --sample <file>`.
+- Data lives in the copywriting SQLite store.
 
 #### Window copy
 - Copies text from one window to another through the cua-driver.
-- Command: `nightclaw window-copy --from <id> --to <id> --wpm <n>`.
+- Command: `nightclaw window-copy --from <id> --to <id> --wpm <n> [--json]`.
 - Uses the real driver when available and falls back otherwise.
 
 #### Idle dreaming
-- Runs during quiet hours (default 01:00-05:00).
-- Deduplicates facts, summarizes completed cards, archives old cards, and records quirks.
-- Reads owner activity and urgent goals.
-- Secrets are not stored in dreaming files.
+- Runs one dreaming pass from JSON fact and card files.
+- Command: `nightclaw dream [--facts <file>] [--cards <file>] [--quiet-start <hour>]`.
+- Imports JSON exports: `nightclaw dream-import --facts <file> --cards <file> --goals <file>`.
+- Deduplicates facts, summarizes completed cards, and archives old cards.
+- Does not record quirks (not implemented).
 - Data lives in `nightclaw-dreaming-*.json`.
 
 #### Checkpoints
-- Saves and restores work state.
-- Command: `nightclaw checkpoint create|restore|list`.
-- Data lives in the NightClaw state directory.
+- Shows, writes, or resumes a checkpoint file.
+- Commands: `nightclaw checkpoint show --file <file>`, `write --file <file> --objective <text>`, `resume --file <file>`.
+- Data lives in the checkpoint JSON file.
 
 #### QA reports
-- Runs a scenario and writes a JSON report.
-- Command: `nightclaw qa run --scenario <file> --out <dir>`.
+- Runs a scenario and writes `report.json`, compares reports, or prints a saved report.
+- Commands: `nightclaw qa run --scenario <file> --out <dir>`, `qa compare --baseline <file> --current <file>`, `qa show --report <file>`.
 - Data lives in the output directory.
 
 #### Shadow experiments
-- Runs experiments in shadow mode for comparison.
-- Command: `nightclaw shadow run`.
+- Runs an experiment in shadow mode.
+- Command: `nightclaw experiment`.
 - Data lives in the state directory.
 
 #### Remote access
-- Connects to a remote Gateway over SSH or TLS.
-- Command: `nightclaw remote status`.
+- Shows, enables, disables, or rotates remote access.
+- Commands: `nightclaw remote status`, `on`, `off`, `rotate`.
 - Uses configured remote host settings.
 
 #### Release and rollback
-- Builds and publishes releases, with rollback support.
-- Commands: `nightclaw release build`, `nightclaw release rollback`.
+- Shows release status or rolls back.
+- Commands: `nightclaw release status`, `rollback`.
 - Data lives in the release store.
 
-#### Self-hygiene
-- Cleans stale state and temp files.
-- Command: `nightclaw self-hygiene run`.
+#### Budget and hygiene
+- Shows the resource admission policy: `nightclaw budget`.
+- Plans or applies cleanup: `nightclaw hygiene [--apply]`.
 - Data lives in the state directory.
-
-#### Resource guard
-- Watches memory and CPU and pauses heavy work.
-- Runs automatically in the Gateway.
-- Logs to the Gateway log.
 
 #### Desktop control
 - Action Check verifies the display is unlocked before input.

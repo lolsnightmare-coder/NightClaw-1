@@ -660,7 +660,7 @@ export function registerNightclawCli(program: Command): void {
           }
           await runExec(
             "cua-driver",
-            ["call", "type_text", JSON.stringify({ text, pid })],
+            ["call", "type_text", JSON.stringify({ text, pid, delivery_mode: "foreground" })],
             { timeoutMs: 60_000 },
           );
         },

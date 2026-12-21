@@ -34,20 +34,28 @@ export async function execGit(
 export async function runNightclawRuntimeEntry(
   options: NightclawRuntimeEntryOptions = {},
 ): Promise<Awaited<ReturnType<typeof runNightclawExperiment>>> {
+  const applyCommand = options.apply?.trim();
+  const testCommand = options.test?.trim();
+  if (!applyCommand) {
+    throw new Error("nightclaw runtime entry: --apply command is required");
+  }
+  if (!testCommand) {
+    throw new Error("nightclaw runtime entry: --test command is required");
+  }
   return await runNightclawExperiment({
     repoDir: path.resolve(options.repoDir ?? process.cwd()),
     ...(options.baseRef ? { baseRef: options.baseRef } : {}),
     git: execGit,
     apply: async (worktreeDir) => {
-      execSync(options.apply ?? "true", { cwd: worktreeDir, stdio: "inherit" });
+      execSync(applyCommand, { cwd: worktreeDir, stdio: "inherit" });
       return undefined;
     },
     test: async (worktreeDir) => {
       try {
-        execSync(options.test ?? "true", { cwd: worktreeDir, stdio: "pipe" });
-        return [{ name: options.test ?? "true", ok: true }];
+        execSync(testCommand, { cwd: worktreeDir, stdio: "pipe" });
+        return [{ name: testCommand, ok: true }];
       } catch (error) {
-        return [{ name: options.test ?? "true", ok: false, detail: String(error) }];
+        return [{ name: testCommand, ok: false, detail: String(error) }];
       }
     },
     ...(options.experimentId ? { experimentId: options.experimentId } : {}),

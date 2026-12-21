@@ -34,3 +34,17 @@ describe("nightclaw runtime entry", () => {
     expect(result.worktreeRemoved).toBe(true);
   });
 });
+
+describe("nightclaw runtime entry validation", () => {
+  it("requires an apply command", async () => {
+    await expect(runNightclawRuntimeEntry({ test: "true" })).rejects.toThrow(
+      /apply command is required/,
+    );
+  });
+
+  it("requires a test command", async () => {
+    await expect(runNightclawRuntimeEntry({ apply: "true" })).rejects.toThrow(
+      /test command is required/,
+    );
+  });
+});

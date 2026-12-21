@@ -16,6 +16,7 @@
     "coding-agent",
     "computer-human",
     "context-saving",
+    "copywriting",
     "dreaming",
     "github",
     "graphify",
@@ -24,9 +25,11 @@
     "node-connect",
     "node-inspect-debugger",
     "port-code",
+    "qa-report",
     "self-hygiene",
     "skill-creator",
-    "tmux"
+    "tmux",
+    "window-copy"
   ],
   "removePaths": [
     ".agents",

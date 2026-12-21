@@ -103,7 +103,6 @@ The assistant can run goals on a schedule. It can pause when you are busy and re
 - Merges duplicate facts.
 - Drops secrets and tool output.
 - Summarizes and archives completed cards.
-- Writes short quirks for later use.
 
 ### Shadow workspace experiments
 

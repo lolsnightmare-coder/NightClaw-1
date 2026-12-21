@@ -117,7 +117,11 @@ The assistant can run goals on a schedule. It can pause when you are busy and re
 - Password authentication.
 - Browser pairing.
 
-### Security
+### Host validation
+
+Real Xvfb and GPU hardware validation is not possible in a cloud build environment. The code keeps a safe fallback for locked displays on Xvfb, and the cua-computer tests skip host checks when Xvfb is absent. Run the desktop checks on a real host with Xvfb and a cua-driver to confirm typing, drag, and scroll.
+
+## Security
 
 - Treat inbound messages as untrusted input.
 - Owner approval is required for sensitive actions.

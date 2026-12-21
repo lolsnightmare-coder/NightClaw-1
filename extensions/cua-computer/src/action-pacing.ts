@@ -1,16 +1,14 @@
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 
 export type CuaSessionStateLike = {
   desktopUnlocked?: boolean;
   display?: string;
 };
 
-function isVirtualXvfbDisplay(): boolean {
+function hasXvfbProcess(): boolean {
   if (process.env.NIGHTCLAW_ALLOW_LOCKED_DISPLAY === "1") {
     return true;
-  }
-  if (!process.env.DISPLAY) {
-    return false;
   }
   try {
     for (const entry of fs.readdirSync("/proc")) {
@@ -25,9 +23,45 @@ function isVirtualXvfbDisplay(): boolean {
       }
     }
   } catch {
-    // Process inspection is unavailable; keep the normal locked-display behavior.
+    // Process inspection is unavailable.
   }
   return false;
+}
+
+function runLockTool(command: string, args: string[]): string | undefined {
+  try {
+    return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 2_000 });
+  } catch {
+    return undefined;
+  }
+}
+
+function realDisplayLocked(): boolean | undefined {
+  const xset = runLockTool("xset", ["q"]);
+  if (xset !== undefined) {
+    if (/DPMS is (Disabled|Enabled)/iu.test(xset) && /Monitor is Off/iu.test(xset)) {
+      return true;
+    }
+  }
+  const screensaver = runLockTool("xdg-screensaver", ["status"]);
+  if (screensaver !== undefined) {
+    if (/locked/iu.test(screensaver.trim())) {
+      return true;
+    }
+    if (/running|active/iu.test(screensaver.trim())) {
+      return false;
+    }
+  }
+  const sessions = runLockTool("loginctl", ["show-session", "self", "-p", "LockedHint"]);
+  if (sessions !== undefined) {
+    if (/LockedHint=yes/iu.test(sessions)) {
+      return true;
+    }
+    if (/LockedHint=no/iu.test(sessions)) {
+      return false;
+    }
+  }
+  return undefined;
 }
 
 export type ActionPacingOptions = {
@@ -42,7 +76,12 @@ export const VISUAL_CHANGE_DWELL_MS = 250;
 
 export function isDisplayLocked(state: CuaSessionStateLike | undefined): boolean {
   if (state?.desktopUnlocked === false) {
-    if (isVirtualXvfbDisplay()) {
+    const locked = realDisplayLocked();
+    if (locked !== undefined) {
+      return locked;
+    }
+    if (hasXvfbProcess()) {
+      console.warn("action-pacing: no lock tool available; treating virtual Xvfb display as unlocked");
       return false;
     }
     return true;

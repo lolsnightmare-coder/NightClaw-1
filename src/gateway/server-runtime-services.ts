@@ -189,6 +189,32 @@ export function scheduleGatewayPostReadyMaintenance(params: {
       );
     },
   });
+  scheduleGatewayIdleTask({
+    id: "nightclaw:dreaming-sync",
+    scheduler: params.scheduler,
+    delayMs: params.delayMs,
+    retryDelayMs: Math.max(1_000, params.delayMs),
+    isClosing: () => params.signal.aborted || params.isClosing(),
+    isBusy: () => isRecovering() || isMemoryPressureHigh(),
+    log: params.log,
+    errorMessage: "NightClaw dreaming sync failed",
+    run: async () => {
+      const { mkdirSync } = await import("node:fs");
+      const stateDir = resolveNightclawDreamingStateDir();
+      mkdirSync(stateDir, { recursive: true });
+      const pairs = [
+        [process.env.NIGHTCLAW_MEMORY_FACTS_FILE, "nightclaw-dreaming-facts.json"],
+        [process.env.NIGHTCLAW_WORKBOARD_CARDS_FILE, "nightclaw-dreaming-cards.json"],
+        [process.env.NIGHTCLAW_URGENT_GOALS_FILE, "nightclaw-urgent-goals.json"],
+      ] as const;
+      for (const [source, target] of pairs) {
+        if (!source) continue;
+        const fsMod = await import("node:fs/promises");
+        const data = await fsMod.readFile(source, "utf8");
+        await fsMod.writeFile(`${stateDir}/${target}`, data, "utf8");
+      }
+    },
+  });
   startNightclawDreamingIdleTask({
     scheduler: params.scheduler,
     delayMs: params.delayMs,

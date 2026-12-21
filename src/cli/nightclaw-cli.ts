@@ -653,6 +653,11 @@ export function registerNightclawCli(program: Command): void {
           const parsed = JSON.parse(list.stdout) as { windows?: Array<{ pid?: number; window_id?: number }> };
           const match = (parsed.windows ?? []).find((entry) => String(entry.pid) === String(windowId) || String(entry.window_id) === String(windowId));
           const pid = match?.pid ?? Number(windowId);
+          try {
+            await runExec("cua-driver", ["call", "bring_to_front", JSON.stringify({ pid })], { timeoutMs: 60_000 });
+          } catch {
+            // Best effort; type_text may still work.
+          }
           await runExec(
             "cua-driver",
             ["call", "type_text", JSON.stringify({ text, pid })],

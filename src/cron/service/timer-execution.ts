@@ -805,7 +805,24 @@ export async function executeJobCore(
     };
   }
   const startedAt = now;
-  const result = await executeJobCoreImpl(state, job, abortSignal, initialOptions);
+  let result: CronJobExecutionResult;
+  try {
+    const { getNightclawResourceGuard } = await import("../../infra/nightclaw-resource-guard.js");
+    result = await getNightclawResourceGuard().runHeavyJob(
+      { kind: "scheduled-work", priority: "scheduled" },
+      () => executeJobCoreImpl(state, job, abortSignal, initialOptions),
+    );
+  } catch (error) {
+    return {
+      status: "skipped",
+      summary: `Automation deferred by NightClaw resource guard: ${error instanceof Error ? error.message : String(error)}`,
+      admissionDeferred: true,
+      admissionDeferredReason: "busy",
+      executionStarted: false,
+      delivered: false,
+      deliveryAttempted: false,
+    };
+  }
   const next = recordScheduledGoalOutcome({
     state: runState,
     outcome: {

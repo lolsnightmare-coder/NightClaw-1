@@ -1,7 +1,12 @@
+import fs from "node:fs";
+
 export type NightclawHeavyJobKind =
   | "model-download"
   | "model-load"
   | "heretic"
+  | "browser"
+  | "build"
+  | "scheduled-work"
   | "full-build"
   | "cua-heavy";
 
@@ -53,7 +58,36 @@ export function resolveNightclawMemoryBudget(input: {
   };
 }
 
-export type ResourceGuardWaitReason = "guard-busy" | "owner-active";
+export function readHostNightclawMemoryBudget(input: {
+  platform?: NodeJS.Platform;
+  meminfoText?: string;
+  configuredPeakMiB?: number;
+} = {}): NightclawMemoryBudget {
+  const platform = input.platform ?? process.platform;
+  if (platform !== "linux") {
+    return resolveNightclawMemoryBudget({
+      platform,
+      ...(input.configuredPeakMiB !== undefined ? { configuredPeakMiB: input.configuredPeakMiB } : {}),
+    });
+  }
+  let meminfoText = input.meminfoText;
+  if (meminfoText === undefined) {
+    try {
+      meminfoText = fs.readFileSync("/proc/meminfo", "utf8");
+    } catch {
+      meminfoText = "";
+    }
+  }
+  const meminfo = parseLinuxMemInfo(meminfoText);
+  return resolveNightclawMemoryBudget({
+    platform,
+    totalMemMiB: meminfo.totalMemMiB,
+    swapTotalMiB: meminfo.swapTotalMiB,
+    ...(input.configuredPeakMiB !== undefined ? { configuredPeakMiB: input.configuredPeakMiB } : {}),
+  });
+}
+
+export type ResourceGuardWaitReason = "guard-busy" | "owner-active" | "low-memory";
 
 export type ResourceGuardJob = {
   id: string;
@@ -64,6 +98,7 @@ export type ResourceGuardJob = {
 export type NightclawResourceGuardOptions = {
   isOwnerActive?: () => boolean | Promise<boolean>;
   now?: () => number;
+  memoryBudget?: NightclawMemoryBudget;
 };
 
 type Waiter = {
@@ -78,15 +113,33 @@ export class NightclawResourceGuard {
   private readonly queue: Waiter[] = [];
   private readonly isOwnerActive: () => boolean | Promise<boolean>;
   private readonly now: () => number;
+  private readonly memoryBudget: NightclawMemoryBudget;
   private drainScheduled = true;
 
   constructor(options: NightclawResourceGuardOptions = {}) {
     this.isOwnerActive = options.isOwnerActive ?? (() => false);
     this.now = options.now ?? Date.now;
+    this.memoryBudget = options.memoryBudget ?? readHostNightclawMemoryBudget();
   }
 
   current(): ResourceGuardJob | undefined {
     return this.activeJob;
+  }
+
+  budget(): NightclawMemoryBudget {
+    return this.memoryBudget;
+  }
+
+  admissionPolicy(): {
+    maxConcurrentHeavyJobs: number;
+    scheduledHeavyJobsAllowed: boolean;
+    memoryBudget: NightclawMemoryBudget;
+  } {
+    return {
+      maxConcurrentHeavyJobs: 1,
+      scheduledHeavyJobsAllowed: !this.memoryBudget.reduced,
+      memoryBudget: this.memoryBudget,
+    };
   }
 
   pending(): number {
@@ -102,6 +155,12 @@ export class NightclawResourceGuard {
       id: job.id ?? `${job.kind}:${this.now()}`,
     };
     if (fullJob.priority === "scheduled") {
+      if (this.memoryBudget.reduced) {
+        throw new Error(
+          "nightclaw resource guard: low-memory mode defers scheduled heavy work" +
+            (this.memoryBudget.warning ? ` (${this.memoryBudget.warning})` : ""),
+        );
+      }
       let active = false;
       try {
         active = await this.isOwnerActive();
@@ -139,6 +198,11 @@ export class NightclawResourceGuard {
     }
     while (this.queue.length > 0) {
       const next = this.queue[0]!;
+      if (next.job.priority === "scheduled" && this.memoryBudget.reduced) {
+        this.queue.shift();
+        next.reject(new Error("nightclaw resource guard: low-memory mode defers scheduled heavy work"));
+        continue;
+      }
       if (next.job.priority === "scheduled" && !this.drainScheduled) {
         return;
       }

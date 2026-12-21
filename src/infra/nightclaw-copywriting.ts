@@ -1,0 +1,445 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+export type BrandVoiceProfile = {
+  id: string;
+  name: string;
+  voice: string;
+  tone: string;
+  readingLevel?: string;
+  bannedWords: string[];
+  preferredTerms: Record<string, string>;
+  updatedAt: number;
+};
+
+export type AudienceProfile = {
+  id: string;
+  name: string;
+  needs: string[];
+  painPoints: string[];
+  language?: string;
+  updatedAt: number;
+};
+
+export type ResearchSource = {
+  id: string;
+  title: string;
+  url: string;
+  note?: string;
+  addedAt: number;
+};
+
+export type CopyBrief = {
+  id: string;
+  title: string;
+  goal: string;
+  platform: string;
+  voiceId?: string;
+  audienceId?: string;
+  keyMessages: string[];
+  sourceIds: string[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type CopyDraft = {
+  version: number;
+  text: string;
+  notes?: string;
+  createdAt: number;
+};
+
+export type FactCheckClaim = {
+  claim: string;
+  sourceUrl?: string;
+};
+
+export type FactCheckFinding = {
+  claim: string;
+  status: "supported" | "unsupported" | "needs-source";
+  detail: string;
+  sourceUrl?: string;
+};
+
+export type PlatformOutput = {
+  platform: string;
+  version: number;
+  text: string;
+  characterCount: number;
+  limit?: number;
+  withinLimit: boolean;
+  trimmed: boolean;
+  createdAt: number;
+};
+
+export type CopyProject = {
+  id: string;
+  brief: CopyBrief;
+  drafts: CopyDraft[];
+  factChecks: FactCheckFinding[];
+  factCheckedAt?: number;
+  outputs: PlatformOutput[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type CopywritingWorkspaceState = {
+  version: 1;
+  brandVoices: BrandVoiceProfile[];
+  audiences: AudienceProfile[];
+  sources: ResearchSource[];
+  projects: CopyProject[];
+};
+
+const PLATFORM_LIMITS: Record<string, number | undefined> = {
+  x: 280,
+  twitter: 280,
+  instagram: 2_200,
+  linkedin: 3_000,
+  threads: 500,
+  bluesky: 300,
+  facebook: 63_206,
+  email: undefined,
+  blog: undefined,
+  newsletter: undefined,
+};
+
+function clean(value: unknown, label: string): string {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`nightclaw copywriting: ${label} is required`);
+  }
+  return value.trim();
+}
+
+function optionalClean(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function cleanList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? [...new Set(value.filter((entry): entry is string => typeof entry === "string").map((entry) => entry.trim()).filter(Boolean))]
+    : [];
+}
+
+export function resolveCopywritingWorkspacePath(env: NodeJS.ProcessEnv = process.env): string {
+  const explicit = optionalClean(env.NIGHTCLAW_COPYWRITING_FILE);
+  if (explicit) {
+    return path.resolve(explicit);
+  }
+  const stateDir = optionalClean(env.OPENCLAW_STATE_DIR) ?? path.join(os.homedir(), ".openclaw");
+  return path.join(path.resolve(stateDir), "nightclaw-copywriting.json");
+}
+
+function emptyState(): CopywritingWorkspaceState {
+  return { version: 1, brandVoices: [], audiences: [], sources: [], projects: [] };
+}
+
+function validateState(value: unknown): CopywritingWorkspaceState {
+  if (!value || typeof value !== "object") {
+    throw new Error("nightclaw copywriting: invalid workspace file");
+  }
+  const state = value as Partial<CopywritingWorkspaceState>;
+  if (state.version !== 1) {
+    throw new Error("nightclaw copywriting: unsupported workspace version");
+  }
+  if (
+    !Array.isArray(state.brandVoices) ||
+    !Array.isArray(state.audiences) ||
+    !Array.isArray(state.sources) ||
+    !Array.isArray(state.projects)
+  ) {
+    throw new Error("nightclaw copywriting: invalid workspace file");
+  }
+  return state as CopywritingWorkspaceState;
+}
+
+export class NightclawCopywritingWorkspace {
+  private constructor(
+    private readonly filePath: string,
+    private state: CopywritingWorkspaceState,
+    private readonly now: () => number,
+  ) {}
+
+  static async open(options: { filePath?: string; now?: () => number } = {}): Promise<NightclawCopywritingWorkspace> {
+    const filePath = path.resolve(options.filePath ?? resolveCopywritingWorkspacePath());
+    let state = emptyState();
+    try {
+      state = validateState(JSON.parse(await fs.readFile(filePath, "utf8")) as unknown);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw error;
+      }
+    }
+    return new NightclawCopywritingWorkspace(filePath, state, options.now ?? Date.now);
+  }
+
+  async save(): Promise<void> {
+    await fs.mkdir(path.dirname(this.filePath), { recursive: true });
+    await fs.writeFile(this.filePath, `${JSON.stringify(this.state, null, 2)}\n`, { mode: 0o600 });
+  }
+
+  listBrandVoices(): readonly BrandVoiceProfile[] {
+    return this.state.brandVoices;
+  }
+
+  listAudiences(): readonly AudienceProfile[] {
+    return this.state.audiences;
+  }
+
+  listSources(): readonly ResearchSource[] {
+    return this.state.sources;
+  }
+
+  listProjects(): readonly CopyProject[] {
+    return this.state.projects;
+  }
+
+  upsertBrandVoice(input: {
+    id?: string;
+    name: string;
+    voice: string;
+    tone: string;
+    readingLevel?: string;
+    bannedWords?: readonly string[];
+    preferredTerms?: Record<string, string>;
+  }): BrandVoiceProfile {
+    const id = optionalClean(input.id) ?? `voice-${crypto.randomBytes(4).toString("hex")}`;
+    const existing = this.state.brandVoices.find((entry) => entry.id === id);
+    const profile: BrandVoiceProfile = {
+      id,
+      name: clean(input.name, "brand voice name"),
+      voice: clean(input.voice, "brand voice description"),
+      tone: clean(input.tone, "brand voice tone"),
+      ...(optionalClean(input.readingLevel) ? { readingLevel: optionalClean(input.readingLevel) } : {}),
+      bannedWords: cleanList(input.bannedWords),
+      preferredTerms: Object.fromEntries(
+        Object.entries(input.preferredTerms ?? {})
+          .map(([from, to]) => [from.trim(), typeof to === "string" ? to.trim() : ""] as const)
+          .filter(([from, to]) => from && to),
+      ),
+      updatedAt: this.now(),
+    };
+    if (existing) {
+      this.state.brandVoices[this.state.brandVoices.indexOf(existing)] = profile;
+    } else {
+      this.state.brandVoices.push(profile);
+    }
+    return profile;
+  }
+
+  upsertAudience(input: {
+    id?: string;
+    name: string;
+    needs?: readonly string[];
+    painPoints?: readonly string[];
+    language?: string;
+  }): AudienceProfile {
+    const id = optionalClean(input.id) ?? `audience-${crypto.randomBytes(4).toString("hex")}`;
+    const existing = this.state.audiences.find((entry) => entry.id === id);
+    const profile: AudienceProfile = {
+      id,
+      name: clean(input.name, "audience name"),
+      needs: cleanList(input.needs),
+      painPoints: cleanList(input.painPoints),
+      ...(optionalClean(input.language) ? { language: optionalClean(input.language) } : {}),
+      updatedAt: this.now(),
+    };
+    if (existing) {
+      this.state.audiences[this.state.audiences.indexOf(existing)] = profile;
+    } else {
+      this.state.audiences.push(profile);
+    }
+    return profile;
+  }
+
+  addSource(input: { id?: string; title: string; url: string; note?: string }): ResearchSource {
+    const url = clean(input.url, "source url");
+    if (!/^https?:\/\//iu.test(url)) {
+      throw new Error("nightclaw copywriting: source url must use http or https");
+    }
+    const id = optionalClean(input.id) ?? `source-${crypto.randomBytes(4).toString("hex")}`;
+    const existing = this.state.sources.find((entry) => entry.id === id);
+    const source: ResearchSource = {
+      id,
+      title: clean(input.title, "source title"),
+      url,
+      ...(optionalClean(input.note) ? { note: optionalClean(input.note) } : {}),
+      addedAt: existing?.addedAt ?? this.now(),
+    };
+    if (existing) {
+      this.state.sources[this.state.sources.indexOf(existing)] = source;
+    } else {
+      this.state.sources.push(source);
+    }
+    return source;
+  }
+
+  createBrief(input: {
+    id?: string;
+    title: string;
+    goal: string;
+    platform: string;
+    voiceId?: string;
+    audienceId?: string;
+    keyMessages?: readonly string[];
+    sourceIds?: readonly string[];
+  }): CopyProject {
+    const voiceId = optionalClean(input.voiceId);
+    if (voiceId && !this.state.brandVoices.some((entry) => entry.id === voiceId)) {
+      throw new Error(`nightclaw copywriting: unknown brand voice ${voiceId}`);
+    }
+    const audienceId = optionalClean(input.audienceId);
+    if (audienceId && !this.state.audiences.some((entry) => entry.id === audienceId)) {
+      throw new Error(`nightclaw copywriting: unknown audience ${audienceId}`);
+    }
+    const sourceIds = cleanList(input.sourceIds);
+    for (const sourceId of sourceIds) {
+      if (!this.state.sources.some((entry) => entry.id === sourceId)) {
+        throw new Error(`nightclaw copywriting: unknown research source ${sourceId}`);
+      }
+    }
+    const now = this.now();
+    const id = optionalClean(input.id) ?? `copy-${crypto.randomBytes(4).toString("hex")}`;
+    if (this.state.projects.some((entry) => entry.id === id)) {
+      throw new Error(`nightclaw copywriting: project ${id} already exists`);
+    }
+    const brief: CopyBrief = {
+      id,
+      title: clean(input.title, "brief title"),
+      goal: clean(input.goal, "brief goal"),
+      platform: clean(input.platform, "brief platform").toLowerCase(),
+      ...(voiceId ? { voiceId } : {}),
+      ...(audienceId ? { audienceId } : {}),
+      keyMessages: cleanList(input.keyMessages),
+      sourceIds,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const project: CopyProject = {
+      id,
+      brief,
+      drafts: [],
+      factChecks: [],
+      outputs: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.state.projects.push(project);
+    return project;
+  }
+
+  private project(projectId: string): CopyProject {
+    const project = this.state.projects.find((entry) => entry.id === projectId);
+    if (!project) {
+      throw new Error(`nightclaw copywriting: unknown project ${projectId}`);
+    }
+    return project;
+  }
+
+  getProject(projectId: string): CopyProject {
+    return this.project(projectId);
+  }
+
+  addDraft(projectId: string, input: { text: string; notes?: string }): CopyDraft {
+    const project = this.project(projectId);
+    const draft: CopyDraft = {
+      version: project.drafts.length + 1,
+      text: clean(input.text, "draft text"),
+      ...(optionalClean(input.notes) ? { notes: optionalClean(input.notes) } : {}),
+      createdAt: this.now(),
+    };
+    project.drafts.push(draft);
+    project.updatedAt = draft.createdAt;
+    return draft;
+  }
+
+  runFactCheck(projectId: string, claims: readonly FactCheckClaim[]): FactCheckFinding[] {
+    const project = this.project(projectId);
+    if (claims.length === 0) {
+      throw new Error("nightclaw copywriting: fact check needs at least one claim");
+    }
+    const allowedSources = new Set(
+      (project.brief.sourceIds.length > 0
+        ? this.state.sources.filter((source) => project.brief.sourceIds.includes(source.id))
+        : this.state.sources
+      ).map((source) => source.url),
+    );
+    const findings = claims.map((entry): FactCheckFinding => {
+      const claim = clean(entry.claim, "fact check claim");
+      const sourceUrl = optionalClean(entry.sourceUrl);
+      if (!sourceUrl) {
+        return {
+          claim,
+          status: "needs-source",
+          detail: "no research source URL was provided for this claim",
+        };
+      }
+      if (!/^https?:\/\//iu.test(sourceUrl) || !allowedSources.has(sourceUrl)) {
+        return {
+          claim,
+          status: "unsupported",
+          detail: "source URL is not linked in the brief or research workspace",
+          sourceUrl,
+        };
+      }
+      return {
+        claim,
+        status: "supported",
+        detail: "source URL is linked in the brief or research workspace",
+        sourceUrl,
+      };
+    });
+    project.factChecks = findings;
+    project.factCheckedAt = this.now();
+    project.updatedAt = project.factCheckedAt;
+    return findings;
+  }
+
+  renderPlatformOutput(
+    projectId: string,
+    platform: string,
+    options: { limit?: number } = {},
+  ): PlatformOutput {
+    const project = this.project(projectId);
+    const draft = project.drafts.at(-1);
+    if (!draft) {
+      throw new Error(`nightclaw copywriting: project ${projectId} has no draft to render`);
+    }
+    const normalizedPlatform = clean(platform, "platform").toLowerCase();
+    const limit = options.limit ?? PLATFORM_LIMITS[normalizedPlatform];
+    const voiceId = project.brief.voiceId;
+    const voice = voiceId ? this.state.brandVoices.find((entry) => entry.id === voiceId) : undefined;
+    let text = draft.text;
+    if (voice) {
+      for (const word of voice.bannedWords) {
+        const pattern = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}\\b`, "giu");
+        text = text.replace(pattern, "");
+      }
+      for (const [from, to] of Object.entries(voice.preferredTerms)) {
+        const pattern = new RegExp(`\\b${from.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}\\b`, "giu");
+        text = text.replace(pattern, to);
+      }
+      text = text.replace(/[ \t]{2,}/gu, " ").trim();
+    }
+    let trimmed = false;
+    if (typeof limit === "number" && limit > 0 && text.length > limit) {
+      text = `${text.slice(0, Math.max(0, limit - 1)).trimEnd()}…`;
+      trimmed = true;
+    }
+    const output: PlatformOutput = {
+      platform: normalizedPlatform,
+      version: project.outputs.filter((entry) => entry.platform === normalizedPlatform).length + 1,
+      text,
+      characterCount: text.length,
+      ...(typeof limit === "number" ? { limit } : {}),
+      withinLimit: typeof limit === "number" ? text.length <= limit : true,
+      trimmed,
+      createdAt: this.now(),
+    };
+    project.outputs.push(output);
+    project.updatedAt = output.createdAt;
+    return output;
+  }
+}

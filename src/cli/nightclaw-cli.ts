@@ -1,6 +1,20 @@
+import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import type { Command } from "commander";
 import { loadConfig } from "../config/config.js";
+import { readNightclawCheckpoint } from "../infra/nightclaw-checkpoint.js";
+import {
+  compareHumanQaReports,
+  formatHumanQaResult,
+  readHumanQaReport,
+} from "../infra/nightclaw-qa-report.js";
+import { getNightclawResourceGuard } from "../infra/nightclaw-resource-guard.js";
+import {
+  applySelfHygiene,
+  planSelfHygiene,
+  type SelfHygieneInput,
+} from "../infra/nightclaw-self-hygiene.js";
 import {
   disableNightclawRemote,
   enableNightclawRemote,
@@ -15,6 +29,65 @@ import {
   readNightclawCurrentRelease,
   rollbackNightclawRelease,
 } from "../update/nightclaw-release.js";
+
+async function collectHygieneInput(ownerEnabledCleanup: boolean): Promise<SelfHygieneInput> {
+  const now = Date.now();
+  const { stdout } = await runExec("ps", ["-eo", "pid=,ppid=,comm=,args="], { timeoutMs: 5_000 });
+  const processes = stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .flatMap((line) => {
+      const match = /^(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/u.exec(line);
+      if (!match) {
+        return [];
+      }
+      const pid = Number(match[1]);
+      const ppid = Number(match[2]);
+      const name = match[3] ?? "";
+      const commandLine = match[4] ?? "";
+      const ownedByNightclaw = /nightclaw|openclaw/iu.test(`${name} ${commandLine}`);
+      if (pid === process.pid) {
+        return [];
+      }
+      return [
+        {
+          pid,
+          name,
+          commandLine,
+          ownedByNightclaw,
+          orphaned: ownedByNightclaw && ppid === 1,
+        },
+      ];
+    });
+  const tempFiles: SelfHygieneInput["tempFiles"][number][] = [];
+  const logs: SelfHygieneInput["logs"][number][] = [];
+  const tempDir = os.tmpdir();
+  let entries: Array<{ name: string }> = [];
+  try {
+    entries = (await fs.readdir(tempDir, { withFileTypes: true })).slice(0, 500);
+  } catch {
+    entries = [];
+  }
+  for (const entry of entries) {
+    const name = String(entry.name);
+    if (!/^(?:nightclaw|openclaw)[-_]/iu.test(name)) {
+      continue;
+    }
+    const fullPath = path.join(tempDir, name);
+    try {
+      const info = await fs.stat(fullPath);
+      if (/\.log$/iu.test(name)) {
+        logs.push({ path: fullPath, sizeBytes: info.size });
+      } else {
+        tempFiles.push({ path: fullPath, ageMs: now - info.mtimeMs, ownedByNightclaw: true });
+      }
+    } catch {
+      // The entry disappeared while the command was running.
+    }
+  }
+  return { processes, tempFiles, logs, now, ownerEnabledCleanup };
+}
 
 async function printRemoteStatus(json: boolean): Promise<void> {
   const config = await loadConfig();
@@ -144,5 +217,106 @@ export function registerNightclawCli(program: Command): void {
       if (!result.rolledBack) {
         process.exitCode = 1;
       }
+    });
+
+  nightclaw
+    .command("budget")
+    .description("Show the shared NightClaw resource admission policy and memory budget")
+    .option("--json", "Print JSON")
+    .action((options: { json?: boolean }) => {
+      const guard = getNightclawResourceGuard();
+      const payload = {
+        admissionPolicy: guard.admissionPolicy(),
+        currentJob: guard.current() ?? null,
+        pendingJobs: guard.pending(),
+      };
+      console.log(options.json === true ? JSON.stringify(payload) : JSON.stringify(payload, null, 2));
+    });
+
+  nightclaw
+    .command("hygiene")
+    .description("Plan or apply cleanup of stale NightClaw temp files, logs, and orphan processes")
+    .option("--apply", "Apply cleanup for owner-approved NightClaw-owned items")
+    .option("--json", "Print JSON")
+    .action(async (options: { apply?: boolean; json?: boolean }) => {
+      const plan = planSelfHygiene(await collectHygieneInput(options.apply === true));
+      const applied =
+        options.apply === true
+          ? await applySelfHygiene(plan, {
+              stopProcess: async (pid) => {
+                process.kill(pid, "SIGTERM");
+              },
+              removeFile: async (target) => {
+                await fs.rm(target, { recursive: true, force: true });
+              },
+              rotateLog: async (target) => {
+                await fs.rename(target, `${target}.1`);
+              },
+            })
+          : undefined;
+      const payload = { plan, ...(applied ? { applied } : {}) };
+      console.log(options.json === true ? JSON.stringify(payload) : JSON.stringify(payload, null, 2));
+    });
+
+  const qa = nightclaw
+    .command("qa")
+    .description("Compare saved human-style QA reports to detect regressions");
+
+  qa.command("compare")
+    .description("Compare a current QA report with a baseline report")
+    .requiredOption("--baseline <file>", "Baseline report.json")
+    .requiredOption("--current <file>", "Current report.json")
+    .option("--json", "Print JSON")
+    .action(async (options: { baseline: string; current: string; json?: boolean }) => {
+      const [baseline, current] = await Promise.all([
+        readHumanQaReport(path.resolve(options.baseline)),
+        readHumanQaReport(path.resolve(options.current)),
+      ]);
+      const comparison = compareHumanQaReports(baseline, current);
+      if (options.json === true) {
+        console.log(JSON.stringify({ baselineReportId: baseline.id, currentReportId: current.id, comparison }));
+      } else {
+        console.log(
+          [
+            `baseline=${baseline.id} current=${current.id}`,
+            `newFailures=${comparison.newFailures.join(",") || "none"} fixed=${comparison.fixedFailures.join(",") || "none"}`,
+            `changedScreenshots=${comparison.changedScreenshots.join(",") || "none"} regression=${comparison.regression}`,
+          ].join("\n"),
+        );
+      }
+      if (comparison.regression) {
+        process.exitCode = 1;
+      }
+    });
+
+  qa.command("show")
+    .description("Print a saved QA report summary")
+    .requiredOption("--report <file>", "Report report.json")
+    .option("--json", "Print JSON")
+    .action(async (options: { report: string; json?: boolean }) => {
+      const report = await readHumanQaReport(path.resolve(options.report));
+      console.log(options.json === true ? JSON.stringify(report) : formatHumanQaResult(report, path.resolve(options.report)));
+      if (report.status === "failed") {
+        process.exitCode = 1;
+      }
+    });
+
+  const checkpoint = nightclaw
+    .command("checkpoint")
+    .description("Inspect NightClaw structured resume checkpoints");
+
+  checkpoint
+    .command("show")
+    .description("Validate and print a checkpoint file")
+    .requiredOption("--file <file>", "Checkpoint JSON file")
+    .option("--json", "Print JSON")
+    .action(async (options: { file: string; json?: boolean }) => {
+      const loaded = await readNightclawCheckpoint(path.resolve(options.file));
+      if (!loaded) {
+        console.error(`No checkpoint at ${path.resolve(options.file)}`);
+        process.exitCode = 1;
+        return;
+      }
+      console.log(options.json === true ? JSON.stringify(loaded) : JSON.stringify(loaded, null, 2));
     });
 }

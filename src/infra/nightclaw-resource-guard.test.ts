@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   NightclawResourceGuard,
   parseLinuxMemInfo,
+  readHostNightclawMemoryBudget,
   resolveNightclawMemoryBudget,
 } from "./nightclaw-resource-guard.js";
 
@@ -75,6 +76,35 @@ describe("nightclaw resource guard", () => {
     expect(budget.peakMiB).toBe(2400);
     expect(budget.reduced).toBe(true);
     expect(budget.warning).toContain("under 2 GB of swap");
+  });
+
+  it("defers scheduled heavy work in low-memory mode and still admits owner work", async () => {
+    const guard = new NightclawResourceGuard({
+      memoryBudget: { peakMiB: 2400, reduced: true, warning: "low swap" },
+    });
+    expect(guard.admissionPolicy()).toMatchObject({ maxConcurrentHeavyJobs: 1, scheduledHeavyJobsAllowed: false });
+    await expect(
+      guard.runHeavyJob({ kind: "scheduled-work", priority: "scheduled" }, async () => "never"),
+    ).rejects.toThrow(/low-memory mode defers scheduled heavy work/);
+    await expect(
+      guard.runHeavyJob({ kind: "browser", priority: "owner" }, async () => "ok"),
+    ).resolves.toBe("ok");
+    await expect(
+      guard.runHeavyJob({ kind: "build", priority: "owner" }, async () => "built"),
+    ).resolves.toBe("built");
+  });
+
+  it("reads host memory budget from Linux /proc/meminfo data", () => {
+    const meminfo = "MemTotal:        4000000 kB\nSwapTotal:        500000 kB\n";
+    const budget = readHostNightclawMemoryBudget({ platform: "linux", meminfoText: meminfo });
+    expect(budget).toMatchObject({ peakMiB: 2400, reduced: true });
+    expect(budget.warning).toMatch(/4 GB Linux host/);
+    expect(
+      readHostNightclawMemoryBudget({
+        platform: "linux",
+        meminfoText: "MemTotal:        8000000 kB\nSwapTotal:       4000000 kB\n",
+      }),
+    ).toMatchObject({ peakMiB: 3072, reduced: false });
   });
 
   it("keeps the full budget with enough swap, on larger hosts, and on non-Linux", () => {

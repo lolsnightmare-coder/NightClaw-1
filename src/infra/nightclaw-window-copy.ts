@@ -8,6 +8,7 @@ export type WindowCopyResult = {
   text: string;
   words: number;
   typedWords: number;
+  source?: "driver" | "fallback";
 };
 
 export function extractTextFromWindowState(state: unknown): string {
@@ -54,8 +55,19 @@ export async function copyTextBetweenWindows(params: {
   to: string;
   wordsPerMinute?: number;
   driver: WindowCopyDriver;
+  fallback?: WindowCopyDriver;
 }): Promise<WindowCopyResult> {
-  const sourceText = await params.driver.readText(params.from);
+  let sourceText: string;
+  let source: "driver" | "fallback" = "driver";
+  try {
+    sourceText = await params.driver.readText(params.from);
+  } catch (error) {
+    if (!params.fallback) {
+      throw error;
+    }
+    sourceText = await params.fallback.readText(params.from);
+    source = "fallback";
+  }
   let parsed: unknown = sourceText;
   try {
     parsed = JSON.parse(sourceText);
@@ -67,9 +79,17 @@ export async function copyTextBetweenWindows(params: {
   const delay = typingDelayMs(params.wordsPerMinute ?? 40);
   let typedWords = 0;
   for (const word of words) {
-    await params.driver.typeText(params.to, `${word} `);
+    try {
+      await params.driver.typeText(params.to, `${word} `);
+    } catch (error) {
+      if (!params.fallback) {
+        throw error;
+      }
+      await params.fallback.typeText(params.to, `${word} `);
+      source = "fallback";
+    }
     typedWords += 1;
-    await params.driver.sleep(delay);
+    await (source === "fallback" ? (params.fallback?.sleep ?? params.driver.sleep) : params.driver.sleep)(delay);
   }
-  return { text, words: words.length, typedWords };
+  return { text, words: words.length, typedWords, source };
 }

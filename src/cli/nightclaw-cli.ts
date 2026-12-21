@@ -510,6 +510,30 @@ export function registerNightclawCli(program: Command): void {
     .option("--wpm <number>", "Typing speed in words per minute", "40")
     .option("--json", "Print JSON")
     .action(async (options: { from: string; to: string; wpm: string; json?: boolean }) => {
+      const stateDir = resolveNightclawDreamingStateDir();
+      const fallbackDriver = {
+        readText: async (windowId: string) => {
+          const candidates = [
+            path.join(stateDir, `window-${windowId}.json`),
+            path.join(stateDir, `window-${windowId}.txt`),
+          ];
+          for (const candidate of candidates) {
+            try {
+              return await fs.readFile(candidate, "utf8");
+            } catch {
+              // Try the next fallback file.
+            }
+          }
+          throw new Error(`window-copy: no saved state file for ${windowId}`);
+        },
+        typeText: async (windowId: string, text: string) => {
+          await fs.mkdir(stateDir, { recursive: true });
+          await fs.appendFile(path.join(stateDir, `window-${windowId}-typed.txt`), text, "utf8");
+        },
+        sleep: async (milliseconds: number) => {
+          await new Promise((resolve) => setTimeout(resolve, milliseconds));
+        },
+      };
       const driver = {
         readText: async (windowId: string) => {
           const { stdout } = await runExec("cua-driver", ["call", "get_window_state", JSON.stringify({ window_id: windowId })], {
@@ -533,6 +557,7 @@ export function registerNightclawCli(program: Command): void {
         to: options.to,
         wordsPerMinute: Number(options.wpm),
         driver,
+        fallback: fallbackDriver,
       });
       console.log(options.json === true ? JSON.stringify(result) : JSON.stringify(result, null, 2));
     });

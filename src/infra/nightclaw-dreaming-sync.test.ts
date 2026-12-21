@@ -7,8 +7,9 @@ import { createWorkboardSqliteStores } from "../../extensions/workboard/src/test
 import { WorkboardStore } from "../../extensions/workboard/src/store.js";
 import { workboardSqliteBackendEntrypoint } from "../../extensions/workboard/src/sqlite-backend-entrypoint.test-support.js";
 import { syncNightclawDreamingInputs, createNightclawDreamingSyncProviders } from "./nightclaw-dreaming-sync.js";
+import { registerNightclawDreamingProvider, resetNightclawDreamingProviderRegistryForTests } from "./nightclaw-dreaming-provider-registry.js";
 
-const tempDirs = useAutoCleanupTempDirTracker((cleanup) => afterEach(() => cleanup()));
+const tempDirs = useAutoCleanupTempDirTracker((cleanup) => afterEach(() => { resetNightclawDreamingProviderRegistryForTests(); cleanup(); }));
 
 test("sync reads a memory fact, a real Workboard card, and a goal", async () => {
   const root = tempDirs.make("sync-");
@@ -31,14 +32,19 @@ test("sync reads a memory fact, a real Workboard card, and a goal", async () => 
     .map((entry) => ({ id: entry.id, title: entry.title, status: entry.status, updatedAt: entry.updatedAt ?? Date.now(), completedAt: entry.updatedAt ?? Date.now() }));
 
   const stateDir = path.join(root, "state");
+  registerNightclawDreamingProvider({
+    readCompletedCards: () => completedCards,
+    readUrgentGoals: () => [{ id: "goal-1", text: "Ship the release" }],
+  });
+  const { getNightclawDreamingProviders } = await import("./nightclaw-dreaming-provider-registry.js");
+  const registry = getNightclawDreamingProviders();
+  const providers = createNightclawDreamingSyncProviders(workspaceDir);
+  if (registry.readCompletedCards) providers.readCompletedCards = registry.readCompletedCards as any;
+  if (registry.readUrgentGoals) providers.readUrgentGoals = registry.readUrgentGoals as any;
   await syncNightclawDreamingInputs({
     stateDir,
     env: {},
-    providers: {
-      ...createNightclawDreamingSyncProviders(workspaceDir),
-      readCompletedCards: () => completedCards,
-      readUrgentGoals: () => [{ id: "goal-1", text: "Ship the release" }],
-    },
+    providers,
   });
 
   const fsMod = await import("node:fs/promises");

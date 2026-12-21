@@ -199,10 +199,38 @@ export function scheduleGatewayPostReadyMaintenance(params: {
     errorMessage: "NightClaw dreaming sync failed",
     run: async () => {
       const { syncNightclawDreamingInputs, createNightclawDreamingSyncProviders } = await import("../infra/nightclaw-dreaming-sync.js");
+      const { getNightclawDreamingProviders, registerNightclawDreamingProvider } = await import("../infra/nightclaw-dreaming-provider-registry.js");
+      const { resolveSessionStorePathCore } = await import("../config/sessions/paths.js");
+      const { getRuntimeConfig } = await import("../config/config.js");
+      const cfg = getRuntimeConfig();
+      registerNightclawDreamingProvider({
+        readUrgentGoals: async () => {
+          try {
+            const storePath = resolveSessionStorePathCore(cfg.session?.store, { agentId: "main" });
+            const fsMod = await import("node:fs/promises");
+            const raw = JSON.parse(await fsMod.readFile(storePath, "utf8"));
+            const goals: { id: string; text: string }[] = [];
+            for (const entry of Object.values(raw ?? {})) {
+              const goal = (entry as any)?.goal;
+              if (goal && (goal.status === "active" || goal.status === "blocked")) {
+                goals.push({ id: goal.id, text: goal.objective });
+              }
+            }
+            return goals;
+          } catch {
+            return [];
+          }
+        },
+      });
       const workspaceDir = process.env.OPENCLAW_WORKSPACE_DIR ?? process.cwd();
+      const registry = getNightclawDreamingProviders();
+      const providers = createNightclawDreamingSyncProviders(workspaceDir);
+      if (registry.readCompletedCards) providers.readCompletedCards = registry.readCompletedCards as any;
+      if (registry.readUrgentGoals) providers.readUrgentGoals = registry.readUrgentGoals as any;
+      if (registry.readFacts) providers.readFacts = registry.readFacts as any;
       await syncNightclawDreamingInputs({
         stateDir: resolveNightclawDreamingStateDir(),
-        providers: createNightclawDreamingSyncProviders(workspaceDir),
+        providers,
       });
     },
   });

@@ -1450,19 +1450,6 @@
     "./plugin-sdk/realtime-voice-provider": {
       "default": "./dist/plugin-sdk/realtime-voice-provider.js"
     },
-    "./plugin-sdk/meeting-page-script-runtime": {
-      "default": "./dist/plugin-sdk/meeting-page-script-runtime.js"
-    },
-    "./plugin-sdk/meeting-config": {
-      "default": "./dist/plugin-sdk/meeting-config.js"
-    },
-    "./plugin-sdk/meeting-plugin-entry": {
-      "default": "./dist/plugin-sdk/meeting-plugin-entry.js"
-    },
-    "./plugin-sdk/meeting-runtime": {
-      "types": "./dist/plugin-sdk/meeting-runtime.d.ts",
-      "default": "./dist/plugin-sdk/meeting-runtime.js"
-    },
     "./plugin-sdk/transcripts": {
       "default": "./dist/plugin-sdk/transcripts.js"
     },

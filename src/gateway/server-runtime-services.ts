@@ -38,6 +38,7 @@ import {
 import type { GatewayCronState } from "./server-cron-contract.js";
 import type { GatewayCronReconciliation } from "./server-cron-reconciled.js";
 import { scheduleGatewayIdleTask } from "./server-idle-task.js";
+import { startNightclawDreamingIdleTask } from "./server-nightclaw-dreaming.js";
 import {
   clearGatewayMaintenanceHandles,
   type GatewayMaintenanceHandles,
@@ -184,6 +185,13 @@ export function scheduleGatewayPostReadyMaintenance(params: {
         },
       );
     },
+  });
+  startNightclawDreamingIdleTask({
+    scheduler: params.scheduler,
+    delayMs: params.delayMs,
+    isBusy: () => isRecovering() || isMemoryPressureHigh(),
+    isClosing: () => params.signal.aborted || params.isClosing(),
+    log: params.log,
   });
   params.scheduler.schedule({
     id: "startup:maintenance",

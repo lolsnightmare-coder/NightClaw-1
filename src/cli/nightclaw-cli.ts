@@ -5,7 +5,7 @@ import type { Command } from "commander";
 import { loadConfig } from "../config/config.js";
 import { readNightclawCheckpoint } from "../infra/nightclaw-checkpoint.js";
 import { runDreamingPass, type DreamingFact, type DreamingCard } from "../infra/nightclaw-dreaming.js";
-import { runNightclawExperiment } from "../infra/nightclaw-experiment.js";
+import { runNightclawRuntimeEntry } from "../infra/nightclaw-runtime-entry.js";
 import { NightclawCopywritingWorkspace } from "../infra/nightclaw-copywriting.js";
 import { copyTextBetweenWindows } from "../infra/nightclaw-window-copy.js";
 import {
@@ -297,39 +297,11 @@ export function registerNightclawCli(program: Command): void {
     .requiredOption("--test <command>", "Shell command to test in the worktree")
     .option("--json", "Print JSON")
     .action(async (options: { repo: string; base: string; apply: string; test: string; json?: boolean }) => {
-      const { execSync } = await import("node:child_process");
-      const result = await runNightclawExperiment({
-        repoDir: path.resolve(options.repo),
+      const result = await runNightclawRuntimeEntry({
+        repoDir: options.repo,
         baseRef: options.base,
-        git: async (args, { cwd }) => {
-          try {
-            const stdout = execSync(`git ${args.map((arg) => JSON.stringify(arg)).join(" ")}`, {
-              cwd,
-              encoding: "utf8",
-              stdio: ["ignore", "pipe", "pipe"],
-            });
-            return { stdout, exitCode: 0 };
-          } catch (error) {
-            const failure = error as { stdout?: string; stderr?: string; status?: number };
-            return {
-              stdout: failure.stdout ?? "",
-              stderr: failure.stderr ?? String(error),
-              exitCode: failure.status ?? 1,
-            };
-          }
-        },
-        apply: async (worktreeDir) => {
-          execSync(options.apply, { cwd: worktreeDir, stdio: "inherit" });
-          return undefined;
-        },
-        test: async (worktreeDir) => {
-          try {
-            execSync(options.test, { cwd: worktreeDir, stdio: "pipe" });
-            return [{ name: options.test, ok: true }];
-          } catch (error) {
-            return [{ name: options.test, ok: false, detail: String(error) }];
-          }
-        },
+        apply: options.apply,
+        test: options.test,
       });
       console.log(options.json === true ? JSON.stringify(result) : JSON.stringify(result, null, 2));
       if (!result.ok) {

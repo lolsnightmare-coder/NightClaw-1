@@ -193,7 +193,6 @@ export function scheduleGatewayPostReadyMaintenance(params: {
     isBusy: () => isRecovering() || isMemoryPressureHigh(),
     isClosing: () => params.signal.aborted || params.isClosing(),
     log: params.log,
-    ownerActive: () => isRecovering(),
     urgentGoalActive: async () => (await readUrgentGoals(resolveNightclawDreamingStateDir())).length > 0,
   });
   params.scheduler.schedule({

@@ -6,7 +6,7 @@ Keep all reusable inputs and versions in the NightClaw copywriting workspace. Do
 
 ## Workspace data
 
-The workspace file is `OPENCLAW_STATE_DIR/nightclaw-copywriting.json` (or `NIGHTCLAW_COPYWRITING_FILE`). The runtime module is `openclaw/plugin-sdk/nightclaw-runtime` (`NightclawCopywritingWorkspace`).
+The workspace is a SQLite database at `OPENCLAW_STATE_DIR/nightclaw-copywriting.json` (or `NIGHTCLAW_COPYWRITING_FILE`). The runtime module is `openclaw/plugin-sdk/nightclaw-runtime` (`NightclawCopywritingWorkspace`).
 
 Store these parts:
 

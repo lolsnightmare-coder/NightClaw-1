@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -5,6 +6,14 @@ import type { Command } from "commander";
 import { loadConfig } from "../config/config.js";
 import { readNightclawCheckpoint } from "../infra/nightclaw-checkpoint.js";
 import { runDreamingPass, type DreamingFact, type DreamingCard } from "../infra/nightclaw-dreaming.js";
+import {
+  appendDreamingQuirk,
+  readDreamingCards,
+  readDreamingFacts,
+  resolveNightclawDreamingStateDir,
+  writeDreamingCards,
+  writeDreamingFacts,
+} from "../infra/nightclaw-dreaming-state.js";
 import { runNightclawRuntimeEntry } from "../infra/nightclaw-runtime-entry.js";
 import { NightclawCopywritingWorkspace } from "../infra/nightclaw-copywriting.js";
 import { copyTextBetweenWindows } from "../infra/nightclaw-window-copy.js";
@@ -271,19 +280,56 @@ export function registerNightclawCli(program: Command): void {
     .option("--quiet-end <hour>", "Quiet-hours end hour", "5")
     .option("--json", "Print JSON")
     .action(async (options: { facts?: string; cards?: string; quietStart: string; quietEnd: string; json?: boolean }) => {
+      const stateDir = resolveNightclawDreamingStateDir();
       const facts: DreamingFact[] = options.facts
         ? (JSON.parse(await fs.readFile(path.resolve(options.facts), "utf8")) as DreamingFact[])
-        : [];
+        : await readDreamingFacts(stateDir);
       const cards: DreamingCard[] = options.cards
         ? (JSON.parse(await fs.readFile(path.resolve(options.cards), "utf8")) as DreamingCard[])
-        : [];
+        : await readDreamingCards(stateDir);
       const result = await runDreamingPass({
         now: Date.now(),
         quietHours: { startHour: Number(options.quietStart), endHour: Number(options.quietEnd) },
         ownerActive: () => false,
-        urgentGoalActive: () => false,
+        urgentGoalActive: async () => false,
         facts,
         completedCards: cards,
+        writeFact: async (entry) => {
+          const current = await readDreamingFacts(stateDir);
+          const merged = new Set(entry.mergedFrom);
+          const next = current.filter((fact) => !merged.has(fact.id) || fact.text === entry.text);
+          next.push({ id: crypto.randomUUID(), text: entry.text, updatedAt: entry.updatedAt });
+          await writeDreamingFacts(stateDir, next);
+        },
+        deleteFact: async (id) => {
+          const current = await readDreamingFacts(stateDir);
+          await writeDreamingFacts(stateDir, current.filter((fact) => fact.id !== id));
+        },
+        summarizeCard: async (card, summary) => {
+          const current = await readDreamingCards(stateDir);
+          const index = current.findIndex((entry) => entry.id === card.id);
+          if (index >= 0) {
+            const existing = current[index];
+            if (existing) {
+              current[index] = { ...existing, notes: summary };
+              await writeDreamingCards(stateDir, current);
+            }
+          }
+        },
+        archiveCard: async (id, reason) => {
+          const current = await readDreamingCards(stateDir);
+          const index = current.findIndex((entry) => entry.id === id);
+          if (index >= 0) {
+            const existing = current[index];
+            if (existing) {
+              current[index] = { ...existing, archivedAt: Date.now(), notes: [existing.notes, reason].filter(Boolean).join(" ") };
+              await writeDreamingCards(stateDir, current);
+            }
+          }
+        },
+        writeQuirk: async (line) => {
+          await appendDreamingQuirk(stateDir, line);
+        },
       });
       console.log(options.json === true ? JSON.stringify(result) : JSON.stringify(result, null, 2));
     });

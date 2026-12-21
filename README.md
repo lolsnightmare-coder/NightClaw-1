@@ -53,7 +53,7 @@ The assistant can run goals on a schedule. It can pause when you are busy and re
 ### Memory and state
 
 - Stores facts, sessions, and checkpoints on disk.
-- Uses SQLite, not JSON sidecar files.
+- Uses SQLite for core state; dreaming state and copywriting use JSON and SQLite files.
 - Survives restarts and context compaction.
 
 ### Goals and scheduling
@@ -119,7 +119,16 @@ The assistant can run goals on a schedule. It can pause when you are busy and re
 
 ### Host validation
 
-Real Xvfb and GPU hardware validation is not possible in a cloud build environment. The code keeps a safe fallback for locked displays on Xvfb, and the cua-computer tests skip host checks when Xvfb is absent. Run the desktop checks on a real host with Xvfb and a cua-driver to confirm typing, drag, and scroll.
+Run the desktop checks on an Instabox cloud VM:
+
+1. `npx instabox@latest create --template agent-browser --name nightclaw-cua`
+2. `npx instabox@latest push nightclaw-cua /workspace/chats/<chat-id> /data/workspace --all`
+3. `npx instabox@latest exec nightclaw-cua -- bash -lc 'Xvfb :1 -screen 0 1024x768x24 &; DISPLAY=:1 cua-driver serve &'`
+4. `npx instabox@latest exec nightclaw-cua -- bash -lc 'DISPLAY=:1 cua-driver call start_session "{\"session_label\":\"test\"}"'`
+5. Run the cua-computer and window-copy tests with `DISPLAY=:1`.
+6. `npx instabox@latest rm nightclaw-cua --yes`
+
+The code keeps a safe fallback for locked displays on Xvfb. When no lock tool is available, it treats the virtual display as unlocked and logs a warning.
 
 ## Security
 

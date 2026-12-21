@@ -502,6 +502,82 @@ export function registerNightclawCli(program: Command): void {
       store.close();
     });
 
+  copywriting
+    .command("brief")
+    .description("Create a copywriting brief (project)")
+    .requiredOption("--title <title>", "Brief title")
+    .requiredOption("--goal <goal>", "Brief goal")
+    .requiredOption("--platform <platform>", "Target platform")
+    .option("--file <file>", "Copywriting SQLite store path")
+    .option("--id <id>", "Project id")
+    .option("--voice-id <id>", "Brand voice id")
+    .option("--audience-id <id>", "Audience id")
+    .option("--typing-style-id <id>", "Typing style id")
+    .option("--json", "Print JSON")
+    .action(async (options: { title: string; goal: string; platform: string; file?: string; id?: string; voiceId?: string; audienceId?: string; typingStyleId?: string; json?: boolean }) => {
+      const store = await NightclawCopywritingWorkspace.open(options.file ? { filePath: path.resolve(options.file) } : {});
+      const project = store.createBrief({
+        ...(options.id ? { id: options.id } : {}),
+        title: options.title,
+        goal: options.goal,
+        platform: options.platform,
+        ...(options.voiceId ? { voiceId: options.voiceId } : {}),
+        ...(options.audienceId ? { audienceId: options.audienceId } : {}),
+        ...(options.typingStyleId ? { typingStyleId: options.typingStyleId } : {}),
+      });
+      await store.save();
+      console.log(options.json === true ? JSON.stringify(project) : JSON.stringify(project, null, 2));
+      store.close();
+    });
+
+  copywriting
+    .command("draft")
+    .description("Append a draft version to a project")
+    .requiredOption("--project <id>", "Project id")
+    .requiredOption("--text <text>", "Draft text")
+    .option("--file <file>", "Copywriting SQLite store path")
+    .option("--notes <notes>", "Draft notes")
+    .option("--json", "Print JSON")
+    .action(async (options: { project: string; text: string; file?: string; notes?: string; json?: boolean }) => {
+      const store = await NightclawCopywritingWorkspace.open(options.file ? { filePath: path.resolve(options.file) } : {});
+      const draft = store.addDraft(options.project, { text: options.text, ...(options.notes ? { notes: options.notes } : {}) });
+      await store.save();
+      console.log(options.json === true ? JSON.stringify(draft) : JSON.stringify(draft, null, 2));
+      store.close();
+    });
+
+  copywriting
+    .command("fact-check")
+    .description("Run fact checks on a project")
+    .requiredOption("--project <id>", "Project id")
+    .requiredOption("--claims <file>", "JSON file with claims array")
+    .option("--file <file>", "Copywriting SQLite store path")
+    .option("--json", "Print JSON")
+    .action(async (options: { project: string; claims: string; file?: string; json?: boolean }) => {
+      const store = await NightclawCopywritingWorkspace.open(options.file ? { filePath: path.resolve(options.file) } : {});
+      const claims = JSON.parse(await fs.readFile(path.resolve(options.claims), "utf8"));
+      const findings = store.runFactCheck(options.project, claims);
+      await store.save();
+      console.log(options.json === true ? JSON.stringify(findings) : JSON.stringify(findings, null, 2));
+      store.close();
+    });
+
+  copywriting
+    .command("render")
+    .description("Render a platform output from the latest draft")
+    .requiredOption("--project <id>", "Project id")
+    .requiredOption("--platform <platform>", "Target platform")
+    .option("--file <file>", "Copywriting SQLite store path")
+    .option("--limit <number>", "Character limit")
+    .option("--json", "Print JSON")
+    .action(async (options: { project: string; platform: string; file?: string; limit?: string; json?: boolean }) => {
+      const store = await NightclawCopywritingWorkspace.open(options.file ? { filePath: path.resolve(options.file) } : {});
+      const output = store.renderPlatformOutput(options.project, options.platform, options.limit ? { limit: Number(options.limit) } : {});
+      await store.save();
+      console.log(options.json === true ? JSON.stringify(output) : JSON.stringify(output, null, 2));
+      store.close();
+    });
+
   nightclaw
     .command("window-copy")
     .description("Read text from one window and type it slowly into another window")

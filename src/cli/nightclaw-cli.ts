@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Command } from "commander";
 import { loadConfig } from "../config/config.js";
-import { readNightclawCheckpoint } from "../infra/nightclaw-checkpoint.js";
+import { createNightclawCheckpoint, readNightclawCheckpoint, resolveNightclawResume, writeNightclawCheckpoint } from "../infra/nightclaw-checkpoint.js";
 import { runDreamingPass, type DreamingFact, type DreamingCard } from "../infra/nightclaw-dreaming.js";
 import {
   appendDreamingQuirk,
@@ -579,5 +579,40 @@ export function registerNightclawCli(program: Command): void {
         return;
       }
       console.log(options.json === true ? JSON.stringify(loaded) : JSON.stringify(loaded, null, 2));
+    });
+
+  checkpoint
+    .command("write")
+    .description("Write a NightClaw checkpoint")
+    .requiredOption("--file <file>", "Checkpoint JSON file")
+    .requiredOption("--objective <text>", "Checkpoint objective")
+    .option("--status <status>", "active|paused|blocked|done", "active")
+    .option("--json", "Print JSON")
+    .action(async (options: { file: string; objective: string; status?: string; json?: boolean }) => {
+      const cp = createNightclawCheckpoint({
+        objective: options.objective,
+        status: (options.status as "active" | "paused" | "blocked" | "done") ?? "active",
+      });
+      await writeNightclawCheckpoint(path.resolve(options.file), cp);
+      console.log(options.json === true ? JSON.stringify(cp) : `checkpoint=${cp.checkpointId} status=${cp.status}`);
+    });
+
+  checkpoint
+    .command("resume")
+    .description("Resolve a NightClaw checkpoint for resume")
+    .requiredOption("--file <file>", "Checkpoint JSON file")
+    .option("--json", "Print JSON")
+    .action(async (options: { file: string; json?: boolean }) => {
+      const loaded = await readNightclawCheckpoint(path.resolve(options.file));
+      if (!loaded) {
+        console.error(`No checkpoint at ${path.resolve(options.file)}`);
+        process.exitCode = 1;
+        return;
+      }
+      const result = await resolveNightclawResume({
+        checkpoint: loaded,
+        verify: async () => ({ stateOk: true }),
+      });
+      console.log(options.json === true ? JSON.stringify(result) : `canResume=${result.canResume} status=${result.checkpoint.status}`);
     });
 }

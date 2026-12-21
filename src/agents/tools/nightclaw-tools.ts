@@ -204,3 +204,47 @@ export function createNightclawReleaseTool(): AnyAgentTool {
     },
   };
 }
+
+const NightclawSchema = Type.Object({
+  action: Type.Optional(Type.String({ description: "NightClaw subcommand, for example copywriting, dream, qa, or window-copy" })),
+  command: Type.Optional(Type.String({ description: "Alias for action" })),
+  feature: Type.Optional(Type.String({ description: "Alias for action" })),
+  operation: Type.Optional(Type.String({ description: "Alias for action" })),
+  args: Type.Optional(Type.Array(Type.String(), { description: "Arguments passed to the nightclaw CLI" })),
+  argv: Type.Optional(Type.Array(Type.String(), { description: "Alias for args" })),
+  arguments: Type.Optional(Type.Array(Type.String(), { description: "Alias for args" })),
+});
+
+export function createNightclawTool(): AnyAgentTool {
+  return {
+    label: "NightClaw",
+    name: "nightclaw",
+    displaySummary: "Run NightClaw CLI features such as copywriting, dreaming, QA reports, and window copy",
+    description:
+      "Run a NightClaw CLI feature. Pass action plus args, for example action=copywriting args=[\"summary\"].",
+    parameters: NightclawSchema,
+    execute: async (_toolCallId, args) => {
+      const params = (args ?? {}) as Record<string, unknown>;
+      const action =
+        readToolStringParam(params, "action") ??
+        readToolStringParam(params, "command") ??
+        readToolStringParam(params, "feature") ??
+        readToolStringParam(params, "operation");
+      const argv =
+        readStringArrayParam(params, "args", { allowEmpty: true }) ??
+        readStringArrayParam(params, "argv", { allowEmpty: true }) ??
+        readStringArrayParam(params, "arguments", { allowEmpty: true }) ??
+        [];
+      const fullArgs = [...(action ? [action] : []), ...argv];
+      if (fullArgs.length === 0) {
+        throw new Error("nightclaw: action or args are required");
+      }
+      const result = await runExec("nightclaw", fullArgs, { timeoutMs: 120_000 });
+      return jsonResult({
+        args: fullArgs,
+        stdout: result.stdout,
+        stderr: result.stderr,
+      });
+    },
+  };
+}

@@ -86,6 +86,7 @@ import { createImageGenerateTool } from "./tools/image-generate-tool.js";
 import {
   createNightclawRemoteTool,
   createNightclawReleaseTool,
+  createNightclawTool,
 } from "./tools/nightclaw-tools.js";
 import { createImageTool } from "./tools/image-tool.js";
 import { callAgentToolGatewayRequest } from "./tools/in-process-gateway.js";
@@ -639,6 +640,7 @@ function* createOpenClawToolsSteps(
     ),
     createNightclawRemoteTool(),
     createNightclawReleaseTool(),
+    createNightclawTool(),
     options?.skillLibraryAuthoring
       ? createSkillLibraryTool(options.skillLibraryAuthoring)
       : listsFixedToolSet(sessionKey)

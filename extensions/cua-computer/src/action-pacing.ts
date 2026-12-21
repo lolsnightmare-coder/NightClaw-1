@@ -74,13 +74,23 @@ export const DEFAULT_READING_WPM = 250;
 export const MAX_READING_DWELL_MS = 4_000;
 export const VISUAL_CHANGE_DWELL_MS = 250;
 
-export function isDisplayLocked(state: CuaSessionStateLike | undefined): boolean {
+export type DisplayLockProbe = {
+  lockProbe?: () => boolean | undefined;
+  hasXvfb?: () => boolean;
+};
+
+export function isDisplayLocked(
+  state: CuaSessionStateLike | undefined,
+  probe: DisplayLockProbe = {},
+): boolean {
   if (state?.desktopUnlocked === false) {
-    const locked = realDisplayLocked();
+    const lockProbe = probe.lockProbe ?? realDisplayLocked;
+    const hasXvfb = probe.hasXvfb ?? hasXvfbProcess;
+    const locked = lockProbe();
     if (locked !== undefined) {
       return locked;
     }
-    if (hasXvfbProcess()) {
+    if (hasXvfb()) {
       console.warn("action-pacing: no lock tool available; treating virtual Xvfb display as unlocked");
       return false;
     }
@@ -89,8 +99,11 @@ export function isDisplayLocked(state: CuaSessionStateLike | undefined): boolean
   return /lock|sleep|off/i.test(state?.display ?? "");
 }
 
-export function assertDisplayUnlocked(state: CuaSessionStateLike | undefined): void {
-  if (isDisplayLocked(state)) {
+export function assertDisplayUnlocked(
+  state: CuaSessionStateLike | undefined,
+  probe: DisplayLockProbe = {},
+): void {
+  if (isDisplayLocked(state, probe)) {
     throw new Error("COMPUTER_BLOCKED: blocked: display locked");
   }
 }

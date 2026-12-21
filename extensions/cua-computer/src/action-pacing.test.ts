@@ -62,13 +62,16 @@ describe("reading dwell and display lock", () => {
   });
 
   it("blocks locked, sleeping, or off displays and allows unlocked ones", () => {
-    expect(isDisplayLocked({ desktopUnlocked: false })).toBe(true);
+    expect(isDisplayLocked({ desktopUnlocked: false }, { lockProbe: () => true, hasXvfb: () => false })).toBe(true);
+    expect(isDisplayLocked({ desktopUnlocked: false }, { lockProbe: () => false, hasXvfb: () => false })).toBe(false);
+    expect(isDisplayLocked({ desktopUnlocked: false }, { lockProbe: () => undefined, hasXvfb: () => false })).toBe(true);
+    expect(isDisplayLocked({ desktopUnlocked: false }, { lockProbe: () => undefined, hasXvfb: () => true })).toBe(false);
     expect(isDisplayLocked({ display: "locked" })).toBe(true);
     expect(isDisplayLocked({ display: "asleep" })).toBe(true);
     expect(isDisplayLocked({ display: "off" })).toBe(true);
     expect(isDisplayLocked({ desktopUnlocked: true, display: "primary" })).toBe(false);
     expect(() => assertDisplayUnlocked({ desktopUnlocked: true })).not.toThrow();
-    expect(() => assertDisplayUnlocked({ desktopUnlocked: false })).toThrow(
+    expect(() => assertDisplayUnlocked({ desktopUnlocked: false }, { lockProbe: () => true, hasXvfb: () => false })).toThrow(
       "COMPUTER_BLOCKED: blocked: display locked",
     );
   });

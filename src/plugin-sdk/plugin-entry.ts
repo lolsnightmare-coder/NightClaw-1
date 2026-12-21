@@ -154,7 +154,6 @@ export type {
   ProviderValidateReplayTurnsContext,
   ProviderWebSocketSessionPolicy,
   ProviderWrapStreamFnContext,
-  RealtimeTranscriptionProviderPlugin,
   SpeechProviderPlugin,
   TranscriptSourceProvider,
   UnifiedModelCatalogProviderContext,

@@ -1,7 +1,34 @@
+import fs from "node:fs";
+
 export type CuaSessionStateLike = {
   desktopUnlocked?: boolean;
   display?: string;
 };
+
+function isVirtualXvfbDisplay(): boolean {
+  if (process.env.NIGHTCLAW_ALLOW_LOCKED_DISPLAY === "1") {
+    return true;
+  }
+  if (!process.env.DISPLAY) {
+    return false;
+  }
+  try {
+    for (const entry of fs.readdirSync("/proc")) {
+      if (!/^\d+$/u.test(entry)) {
+        continue;
+      }
+      const commandLine = fs
+        .readFileSync(`/proc/${entry}/cmdline`, "utf8")
+        .replace(/\u0000/gu, " ");
+      if (/\bXvfb\b/u.test(commandLine)) {
+        return true;
+      }
+    }
+  } catch {
+    // Process inspection is unavailable; keep the normal locked-display behavior.
+  }
+  return false;
+}
 
 export type ActionPacingOptions = {
   enabled?: boolean;
@@ -15,6 +42,9 @@ export const VISUAL_CHANGE_DWELL_MS = 250;
 
 export function isDisplayLocked(state: CuaSessionStateLike | undefined): boolean {
   if (state?.desktopUnlocked === false) {
+    if (isVirtualXvfbDisplay()) {
+      return false;
+    }
     return true;
   }
   return /lock|sleep|off/i.test(state?.display ?? "");

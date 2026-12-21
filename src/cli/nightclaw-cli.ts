@@ -4,6 +4,9 @@ import path from "node:path";
 import type { Command } from "commander";
 import { loadConfig } from "../config/config.js";
 import { readNightclawCheckpoint } from "../infra/nightclaw-checkpoint.js";
+import { runDreamingPass, type DreamingFact, type DreamingCard } from "../infra/nightclaw-dreaming.js";
+import { runNightclawExperiment } from "../infra/nightclaw-experiment.js";
+import { NightclawCopywritingWorkspace } from "../infra/nightclaw-copywriting.js";
 import {
   compareHumanQaReports,
   formatHumanQaResult,
@@ -258,6 +261,81 @@ export function registerNightclawCli(program: Command): void {
       console.log(options.json === true ? JSON.stringify(payload) : JSON.stringify(payload, null, 2));
     });
 
+  nightclaw
+    .command("dream")
+    .description("Run one NightClaw idle dreaming pass from JSON fact and card files")
+    .option("--facts <file>", "JSON array of dreaming facts")
+    .option("--cards <file>", "JSON array of completed dreaming cards")
+    .option("--quiet-start <hour>", "Quiet-hours start hour", "1")
+    .option("--quiet-end <hour>", "Quiet-hours end hour", "5")
+    .option("--json", "Print JSON")
+    .action(async (options: { facts?: string; cards?: string; quietStart: string; quietEnd: string; json?: boolean }) => {
+      const facts: DreamingFact[] = options.facts
+        ? (JSON.parse(await fs.readFile(path.resolve(options.facts), "utf8")) as DreamingFact[])
+        : [];
+      const cards: DreamingCard[] = options.cards
+        ? (JSON.parse(await fs.readFile(path.resolve(options.cards), "utf8")) as DreamingCard[])
+        : [];
+      const result = await runDreamingPass({
+        now: Date.now(),
+        quietHours: { startHour: Number(options.quietStart), endHour: Number(options.quietEnd) },
+        ownerActive: () => false,
+        urgentGoalActive: () => false,
+        facts,
+        completedCards: cards,
+      });
+      console.log(options.json === true ? JSON.stringify(result) : JSON.stringify(result, null, 2));
+    });
+
+  nightclaw
+    .command("experiment")
+    .description("Run a NightClaw shadow-workspace experiment using shell apply and test commands")
+    .requiredOption("--repo <dir>", "Repository directory")
+    .option("--base <ref>", "Base ref", "HEAD")
+    .requiredOption("--apply <command>", "Shell command to apply in the worktree")
+    .requiredOption("--test <command>", "Shell command to test in the worktree")
+    .option("--json", "Print JSON")
+    .action(async (options: { repo: string; base: string; apply: string; test: string; json?: boolean }) => {
+      const { execSync } = await import("node:child_process");
+      const result = await runNightclawExperiment({
+        repoDir: path.resolve(options.repo),
+        baseRef: options.base,
+        git: async (args, { cwd }) => {
+          try {
+            const stdout = execSync(`git ${args.map((arg) => JSON.stringify(arg)).join(" ")}`, {
+              cwd,
+              encoding: "utf8",
+              stdio: ["ignore", "pipe", "pipe"],
+            });
+            return { stdout, exitCode: 0 };
+          } catch (error) {
+            const failure = error as { stdout?: string; stderr?: string; status?: number };
+            return {
+              stdout: failure.stdout ?? "",
+              stderr: failure.stderr ?? String(error),
+              exitCode: failure.status ?? 1,
+            };
+          }
+        },
+        apply: async (worktreeDir) => {
+          execSync(options.apply, { cwd: worktreeDir, stdio: "inherit" });
+          return undefined;
+        },
+        test: async (worktreeDir) => {
+          try {
+            execSync(options.test, { cwd: worktreeDir, stdio: "pipe" });
+            return [{ name: options.test, ok: true }];
+          } catch (error) {
+            return [{ name: options.test, ok: false, detail: String(error) }];
+          }
+        },
+      });
+      console.log(options.json === true ? JSON.stringify(result) : JSON.stringify(result, null, 2));
+      if (!result.ok) {
+        process.exitCode = 1;
+      }
+    });
+
   const qa = nightclaw
     .command("qa")
     .description("Compare saved human-style QA reports to detect regressions");
@@ -299,6 +377,53 @@ export function registerNightclawCli(program: Command): void {
       if (report.status === "failed") {
         process.exitCode = 1;
       }
+    });
+
+  const copywriting = nightclaw
+    .command("copywriting")
+    .description("Inspect or edit the NightClaw copywriting workspace");
+
+  copywriting
+    .command("summary")
+    .description("Print counts and project ids from the copywriting workspace")
+    .option("--file <file>", "Copywriting SQLite store path")
+    .option("--json", "Print JSON")
+    .action(async (options: { file?: string; json?: boolean }) => {
+      const store = await NightclawCopywritingWorkspace.open(
+        options.file ? { filePath: path.resolve(options.file) } : {},
+      );
+      const payload = {
+        brandVoices: store.listBrandVoices().length,
+        audiences: store.listAudiences().length,
+        sources: store.listSources().length,
+        projects: store.listProjects().map((project) => project.id),
+      };
+      console.log(options.json === true ? JSON.stringify(payload) : JSON.stringify(payload, null, 2));
+      store.close();
+    });
+
+  copywriting
+    .command("add-voice")
+    .description("Create or update a brand voice profile")
+    .requiredOption("--name <name>", "Brand voice name")
+    .requiredOption("--voice <voice>", "Brand voice description")
+    .requiredOption("--tone <tone>", "Brand voice tone")
+    .option("--file <file>", "Copywriting SQLite store path")
+    .option("--id <id>", "Brand voice id")
+    .option("--json", "Print JSON")
+    .action(async (options: { name: string; voice: string; tone: string; file?: string; id?: string; json?: boolean }) => {
+      const store = await NightclawCopywritingWorkspace.open(
+        options.file ? { filePath: path.resolve(options.file) } : {},
+      );
+      const profile = store.upsertBrandVoice({
+        ...(options.id ? { id: options.id } : {}),
+        name: options.name,
+        voice: options.voice,
+        tone: options.tone,
+      });
+      await store.save();
+      console.log(options.json === true ? JSON.stringify(profile) : JSON.stringify(profile, null, 2));
+      store.close();
     });
 
   const checkpoint = nightclaw

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import fs from "node:fs/promises";
+import fsSync from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import os from "node:os";
 import path from "node:path";
 
@@ -157,27 +158,59 @@ function validateState(value: unknown): CopywritingWorkspaceState {
 
 export class NightclawCopywritingWorkspace {
   private constructor(
-    private readonly filePath: string,
+    private readonly db: DatabaseSync,
     private state: CopywritingWorkspaceState,
     private readonly now: () => number,
   ) {}
 
   static async open(options: { filePath?: string; now?: () => number } = {}): Promise<NightclawCopywritingWorkspace> {
     const filePath = path.resolve(options.filePath ?? resolveCopywritingWorkspacePath());
-    let state = emptyState();
-    try {
-      state = validateState(JSON.parse(await fs.readFile(filePath, "utf8")) as unknown);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        throw error;
+    fsSync.mkdirSync(path.dirname(filePath), { recursive: true });
+
+    // Migration path: an older JSON sidecar is converted into the SQLite store.
+    let migratedState: CopywritingWorkspaceState | undefined;
+    if (fsSync.existsSync(filePath)) {
+      try {
+        const raw = fsSync.readFileSync(filePath, "utf8");
+        migratedState = validateState(JSON.parse(raw) as unknown);
+        fsSync.renameSync(filePath, `${filePath}.migrated`);
+      } catch {
+        // The file is already SQLite or unreadable; open it as SQLite below.
       }
     }
-    return new NightclawCopywritingWorkspace(filePath, state, options.now ?? Date.now);
+
+    const db = new DatabaseSync(filePath);
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS copywriting_state (version INTEGER PRIMARY KEY, data TEXT NOT NULL)",
+    );
+    if (migratedState) {
+      db
+        .prepare(
+          "INSERT INTO copywriting_state (version, data) VALUES (1, ?) ON CONFLICT(version) DO UPDATE SET data = excluded.data",
+        )
+        .run(JSON.stringify(migratedState));
+    }
+
+    let state = emptyState();
+    const row = db.prepare("SELECT data FROM copywriting_state WHERE version = 1").get() as
+      | { data: string }
+      | undefined;
+    if (row) {
+      state = validateState(JSON.parse(row.data) as unknown);
+    }
+    return new NightclawCopywritingWorkspace(db, state, options.now ?? Date.now);
   }
 
   async save(): Promise<void> {
-    await fs.mkdir(path.dirname(this.filePath), { recursive: true });
-    await fs.writeFile(this.filePath, `${JSON.stringify(this.state, null, 2)}\n`, { mode: 0o600 });
+    this.db
+      .prepare(
+        "INSERT INTO copywriting_state (version, data) VALUES (1, ?) ON CONFLICT(version) DO UPDATE SET data = excluded.data",
+      )
+      .run(JSON.stringify(this.state));
+  }
+
+  close(): void {
+    this.db.close();
   }
 
   listBrandVoices(): readonly BrandVoiceProfile[] {

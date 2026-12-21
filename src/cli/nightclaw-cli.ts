@@ -356,6 +356,33 @@ export function registerNightclawCli(program: Command): void {
       }
     });
 
+  nightclaw
+    .command("dream-sync")
+    .description("Sync memory-core facts, Workboard cards and goals into dreaming input files")
+    .option("--facts-file <file>", "JSON file with dreaming facts")
+    .option("--cards-file <file>", "JSON file with completed Workboard cards")
+    .option("--urgent-goals-file <file>", "JSON file with urgent goals")
+    .option("--state-dir <dir>", "Dreaming state directory")
+    .action(async (options: { factsFile?: string; cardsFile?: string; urgentGoalsFile?: string; stateDir?: string }) => {
+      const { resolveNightclawDreamingStateDir } = await import("../infra/nightclaw-dreaming-state.js");
+      const stateDir = options.stateDir ? path.resolve(options.stateDir) : resolveNightclawDreamingStateDir();
+      const { mkdirSync } = await import("node:fs");
+      mkdirSync(stateDir, { recursive: true });
+      if (options.factsFile) {
+        const facts = JSON.parse(await fs.readFile(path.resolve(options.factsFile), "utf8"));
+        await fs.writeFile(path.join(stateDir, "nightclaw-dreaming-facts.json"), JSON.stringify(facts, null, 2), "utf8");
+      }
+      if (options.cardsFile) {
+        const cards = JSON.parse(await fs.readFile(path.resolve(options.cardsFile), "utf8"));
+        await fs.writeFile(path.join(stateDir, "nightclaw-dreaming-cards.json"), JSON.stringify(cards, null, 2), "utf8");
+      }
+      if (options.urgentGoalsFile) {
+        const goals = JSON.parse(await fs.readFile(path.resolve(options.urgentGoalsFile), "utf8"));
+        await fs.writeFile(path.join(stateDir, "nightclaw-urgent-goals.json"), JSON.stringify(goals, null, 2), "utf8");
+      }
+      console.log(`synced dreaming inputs into ${stateDir}`);
+    });
+
   const qa = nightclaw
     .command("qa")
     .description("Compare saved human-style QA reports to detect regressions");

@@ -21,6 +21,7 @@ import {
   compareHumanQaReports,
   formatHumanQaResult,
   readHumanQaReport,
+  type HumanQaScenario,
 } from "../infra/nightclaw-qa-report.js";
 import { getNightclawResourceGuard } from "../infra/nightclaw-resource-guard.js";
 import {
@@ -382,6 +383,39 @@ export function registerNightclawCli(program: Command): void {
         );
       }
       if (comparison.regression) {
+        process.exitCode = 1;
+      }
+    });
+
+  qa
+    .command("run")
+    .description("Run a human-style QA scenario and write report.json")
+    .requiredOption("--scenario <file>", "Scenario JSON file")
+    .requiredOption("--out <dir>", "Output directory")
+    .option("--json", "Print JSON")
+    .action(async (options: { scenario: string; out: string; json?: boolean }) => {
+      const scenario = JSON.parse(await fs.readFile(path.resolve(options.scenario), "utf8")) as HumanQaScenario;
+      const { runHumanQaScenario } = await import("../infra/nightclaw-qa-report.js");
+      const report = await runHumanQaScenario({
+        scenario,
+        outputDir: path.resolve(options.out),
+        execute: async (step) => {
+          try {
+            const { stdout } = await runExec("sh", ["-c", step.action], { timeoutMs: 60_000 });
+            return { observed: stdout.trim(), ok: true };
+          } catch (error) {
+            return { observed: String(error), ok: false, error: String(error) };
+          }
+        },
+      });
+      await fs.mkdir(path.resolve(options.out), { recursive: true });
+      await fs.writeFile(path.join(path.resolve(options.out), "report.json"), JSON.stringify(report, null, 2), "utf8");
+      if (options.json === true) {
+        console.log(JSON.stringify(report));
+      } else {
+        console.log(`status=${report.status} steps=${report.steps.length} failures=${report.failures.length}`);
+      }
+      if (report.status === "failed") {
         process.exitCode = 1;
       }
     });

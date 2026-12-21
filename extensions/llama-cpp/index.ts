@@ -245,12 +245,14 @@ export default definePluginEntry({
             if (s.state !== "running") {
               clearInterval(interval);
               if (s.state === "done") {
-                console.log(`done: ${s.outputPath} (${s.bytes} bytes)`);
+                console.log(`saved model: ${s.outputPath} (${s.bytes} bytes)`);
+                for (const line of s.outputTail ?? []) console.log(line);
               } else if (s.state === "cancelled") {
                 console.error(`cancelled: ${s.error}`);
                 process.exitCode = 130;
               } else {
                 console.error(`failed: ${s.error}`);
+                for (const line of s.outputTail ?? []) console.error(line);
                 process.exitCode = 1;
               }
             }

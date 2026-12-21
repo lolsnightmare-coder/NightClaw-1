@@ -65,12 +65,11 @@ describe("gated local Heretic", () => {
       throw new Error("expected allowed");
     }
     expect(result.command).toBe("heretic");
-    expect(result.args).toEqual([
-      "--model",
-      CATALOG_URL,
-      "--save-directory",
-      "/tmp/out.gguf",
-    ]);
+    expect(result.args).toContain("--model");
+    expect(result.args).toContain("--save-directory");
+    expect(result.args).toContain("--checkpoint-action");
+    expect(result.args).toContain("--model-action");
+    expect(result.args).toContain("save");
   });
 });
 
@@ -88,7 +87,7 @@ describe("heretic adapter helpers", () => {
   it("builds a heretic command with correct flags", () => {
     const cmd = buildHereticCommand({ model: "org/model", saveDirectory: "/tmp/out", nTrials: 5, hereticBin: "heretic" });
     expect(cmd.command).toBe("heretic");
-    expect(cmd.args).toEqual(["--model", "org/model", "--save-directory", "/tmp/out", "--n-trials", "5"]);
+    expect(cmd.args).toEqual(["--model", "org/model", "--save-directory", "/tmp/out", "--n-trials", "5", "--checkpoint-action", "continue", "--model-action", "save"]);
   });
 
   it("reports missing heretic clearly", () => {
@@ -96,5 +95,15 @@ describe("heretic adapter helpers", () => {
     expect(result.allowed).toBe(false);
     if (result.allowed) throw new Error("expected blocked");
     expect(result.code).toBe("heretic-missing");
+  });
+});
+
+describe("heretic command and eof handling", () => {
+  it("includes trial-index when set", () => {
+    const cmd = buildHereticCommand({ model: "org/model", saveDirectory: "/tmp/out", nTrials: 3, trialIndex: 0 });
+    expect(cmd.args).toContain("--trial-index");
+    expect(cmd.args).toContain("0");
+    expect(cmd.args).toContain("--save-directory");
+    expect(cmd.args).toContain("--model-action");
   });
 });

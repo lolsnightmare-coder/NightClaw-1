@@ -15,6 +15,7 @@ export type AbliterationJobStatus = {
   nTrials?: number;
   progress: Array<{ trial: number; total: number; percent: number }>;
   currentPercent: number;
+  outputTail: string[];
   outputPath?: string;
   bytes?: number;
   error?: string;
@@ -47,6 +48,8 @@ export async function startAbliterationJob(params: {
   model: string;
   outputDir: string;
   nTrials?: number;
+  trialIndex?: number;
+  checkpointAction?: "continue" | "restart";
   refusalLayers?: number | "auto";
 }): Promise<{ ok: boolean; job?: AbliterationJobStatus; error?: string }> {
   if (currentJob && currentJob.status.state === "running") {
@@ -54,6 +57,7 @@ export async function startAbliterationJob(params: {
   }
   const pythonAvailable = await isOnPath("python3");
   const hereticAvailable = await isOnPath("heretic");
+  const scriptAvailable = await isOnPath("script");
   const hardware = await detectLlamaCppHardware({ cacheDir: os.tmpdir() });
   const controller = new AbortController();
   const id = makeId();
@@ -65,6 +69,7 @@ export async function startAbliterationJob(params: {
     nTrials: params.nTrials,
     progress: [],
     currentPercent: 0,
+    outputTail: [],
     startedAt: Date.now(),
   };
   const job: Job = { id, status, controller };
@@ -81,7 +86,10 @@ export async function startAbliterationJob(params: {
     outputPath,
     tempDir,
     nTrials: params.nTrials,
+    trialIndex: params.trialIndex,
+    checkpointAction: params.checkpointAction,
     refusalLayers: params.refusalLayers,
+    scriptAvailable,
     signal: controller.signal,
     onProgress: (p) => {
       status.progress.push(p);
@@ -103,12 +111,14 @@ export async function startAbliterationJob(params: {
       status.state = "done";
       status.outputPath = result.outputPath;
       status.bytes = result.bytes;
+      status.outputTail = result.outputTail ?? [];
     } else if (result.code === "cancelled") {
       status.state = "cancelled";
       status.error = result.reason;
     } else {
       status.state = "failed";
       status.error = result.reason;
+      status.outputTail = result.outputTail ?? [];
     }
   });
 

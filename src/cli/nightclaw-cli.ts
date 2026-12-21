@@ -9,6 +9,7 @@ import { runDreamingPass, type DreamingFact, type DreamingCard } from "../infra/
 import {
   appendDreamingQuirk,
   readDreamingCards,
+  readDreamingQuirks,
   readDreamingFacts,
   resolveNightclawDreamingStateDir,
   writeDreamingCards,
@@ -331,6 +332,7 @@ export function registerNightclawCli(program: Command): void {
         writeQuirk: async (line) => {
           await appendDreamingQuirk(stateDir, line);
         },
+        readQuirks: () => readDreamingQuirks(stateDir),
       });
       console.log(options.json === true ? JSON.stringify(result) : JSON.stringify(result, null, 2));
     });

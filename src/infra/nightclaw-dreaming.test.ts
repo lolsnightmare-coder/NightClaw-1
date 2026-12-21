@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { appendDreamingQuirk, readDreamingQuirks } from "./nightclaw-dreaming-state.js";
 import {
   isQuietHour,
   runDreamingPass,
@@ -146,5 +150,60 @@ describe("idle dreaming", () => {
     expect(sanitizeDreamingFact("  hello   world  ")).toBe("hello world");
     expect(sanitizeDreamingFact("password: hunter2")).toBeUndefined();
     expect(sanitizeDreamingFact("")).toBeUndefined();
+  });
+});
+
+
+describe("dreaming quirks", () => {
+  it("writes quirks and dedupes on a second pass", async () => {
+    const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), "nightclaw-quirk-"));
+    try {
+      const written: string[] = [];
+      const result = await runDreamingPass({
+        now: NIGHT,
+        quietHours: { startHour: 1, endHour: 5 },
+        ownerActive: () => false,
+        urgentGoalActive: () => false,
+        facts: [
+          { id: "q1", text: "Tests run with pnpm test", updatedAt: 1 },
+          { id: "q2", text: "Favorite editor is vim", updatedAt: 2 },
+        ],
+        completedCards: [],
+        writeQuirk: async (line) => {
+          written.push(line);
+          await appendDreamingQuirk(stateDir, line);
+        },
+        readQuirks: () => readDreamingQuirks(stateDir),
+      });
+      expect(result.quirks.length).toBeGreaterThanOrEqual(1);
+      expect(written.length).toBe(result.quirks.length);
+      const file = await readDreamingQuirks(stateDir);
+      for (const line of written) {
+        expect(file).toContain(line);
+      }
+      // second pass
+      const result2 = await runDreamingPass({
+        now: NIGHT,
+        quietHours: { startHour: 1, endHour: 5 },
+        ownerActive: () => false,
+        urgentGoalActive: () => false,
+        facts: [
+          { id: "q1", text: "Tests run with pnpm test", updatedAt: 1 },
+          { id: "q2", text: "Favorite editor is vim", updatedAt: 2 },
+        ],
+        completedCards: [],
+        writeQuirk: async (line) => {
+          written.push(line);
+          await appendDreamingQuirk(stateDir, line);
+        },
+        readQuirks: () => readDreamingQuirks(stateDir),
+      });
+      // no duplicate added
+      const file2 = await readDreamingQuirks(stateDir);
+      expect(file2.length).toBe(file.length);
+      expect(result2.quirks.length).toBe(0);
+    } finally {
+      await fs.rm(stateDir, { recursive: true, force: true });
+    }
   });
 });

@@ -10,6 +10,7 @@ import {
 import {
   appendDreamingQuirk,
   readDreamingCards,
+  readDreamingQuirks,
   readDreamingFacts,
   readUrgentGoals,
   resolveNightclawDreamingStateDir,
@@ -119,6 +120,7 @@ export function startNightclawDreamingIdleTask(params: NightclawDreamingIdleTask
         writeQuirk: async (line) => {
           await appendDreamingQuirk(stateDir, line);
         },
+        readQuirks: () => readDreamingQuirks(stateDir),
       };
       signal.throwIfAborted();
       await runDreamingPass(input);

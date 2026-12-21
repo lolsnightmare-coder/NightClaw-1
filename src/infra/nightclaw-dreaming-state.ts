@@ -43,6 +43,9 @@ export async function readDreamingQuirks(stateDir: string): Promise<string[]> {
 
 export async function appendDreamingQuirk(stateDir: string, line: string): Promise<void> {
   const current = await readDreamingQuirks(stateDir);
+  if (current.includes(line)) {
+    return;
+  }
   current.push(line);
   await fs.mkdir(stateDir, { recursive: true });
   await fs.writeFile(path.join(stateDir, "nightclaw-dreaming-quirks.json"), JSON.stringify(current, null, 2), "utf8");

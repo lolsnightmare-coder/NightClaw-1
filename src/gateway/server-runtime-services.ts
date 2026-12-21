@@ -200,27 +200,11 @@ export function scheduleGatewayPostReadyMaintenance(params: {
     run: async () => {
       const { syncNightclawDreamingInputs, createNightclawDreamingSyncProviders } = await import("../infra/nightclaw-dreaming-sync.js");
       const { getNightclawDreamingProviders, registerNightclawDreamingProvider } = await import("../infra/nightclaw-dreaming-provider-registry.js");
-      const { resolveSessionStorePathCore } = await import("../config/sessions/paths.js");
       const { getRuntimeConfig } = await import("../config/config.js");
       const cfg = getRuntimeConfig();
+      const { readNightclawUrgentGoals } = await import("./nightclaw-urgent-goals.js");
       registerNightclawDreamingProvider({
-        readUrgentGoals: async () => {
-          try {
-            const storePath = resolveSessionStorePathCore(cfg.session?.store, { agentId: "main" });
-            const fsMod = await import("node:fs/promises");
-            const raw = JSON.parse(await fsMod.readFile(storePath, "utf8"));
-            const goals: { id: string; text: string }[] = [];
-            for (const entry of Object.values(raw ?? {})) {
-              const goal = (entry as any)?.goal;
-              if (goal && (goal.status === "active" || goal.status === "blocked")) {
-                goals.push({ id: goal.id, text: goal.objective });
-              }
-            }
-            return goals;
-          } catch {
-            return [];
-          }
-        },
+        readUrgentGoals: () => readNightclawUrgentGoals(cfg),
       });
       const workspaceDir = process.env.OPENCLAW_WORKSPACE_DIR ?? process.cwd();
       const registry = getNightclawDreamingProviders();

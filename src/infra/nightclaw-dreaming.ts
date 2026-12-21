@@ -40,6 +40,8 @@ export type DreamingPassInput = {
   summarizeCard?: (card: DreamingCard, summary: string) => Promise<void> | void;
   archiveCard?: (id: string, reason: string) => Promise<void> | void;
   writeQuirk?: (line: string) => Promise<void> | void;
+  existingQuirks?: readonly string[];
+  readQuirks?: () => Promise<readonly string[]> | readonly string[];
 };
 
 export type DreamingPassResult = {
@@ -126,6 +128,32 @@ export async function runDreamingPass(input: DreamingPassInput): Promise<Dreamin
   }
   const run = async (): Promise<DreamingPassResult> => {
     const seen = new Map<string, string>();
+    const existingQuirks = input.existingQuirks ?? (await input.readQuirks?.()) ?? [];
+    const existingQuirkKeys = new Set((existingQuirks ?? []).map((q) => factKey(q)));
+    const addQuirk = async (candidate: string): Promise<void> => {
+      if (result.quirks.length >= 5) {
+        return;
+      }
+      const reason = await abortReason();
+      if (reason) {
+        return;
+      }
+      const safe = sanitizeDreamingFact(candidate);
+      if (!safe) {
+        return;
+      }
+      const line = safe.replace(/\n/gu, " ").slice(0, 120);
+      if (!line) {
+        return;
+      }
+      const key = factKey(line);
+      if (existingQuirkKeys.has(key)) {
+        return;
+      }
+      existingQuirkKeys.add(key);
+      result.quirks.push(line);
+      await input.writeQuirk?.(line);
+    };
     const maxFacts = Math.max(1, input.maxFactsPerPass ?? 25);
     let processedFacts = 0;
     for (const fact of input.facts) {
@@ -152,6 +180,7 @@ export async function runDreamingPass(input: DreamingPassInput): Promise<Dreamin
       }
       seen.set(key, fact.id);
       result.factsKept += 1;
+      await addQuirk(safe);
       if (safe !== fact.text.trim()) {
         await input.writeFact?.({ text: safe, mergedFrom: [fact.id], updatedAt: input.now });
         await input.deleteFact?.(fact.id);
@@ -187,6 +216,7 @@ export async function runDreamingPass(input: DreamingPassInput): Promise<Dreamin
       const summary = sanitizeDreamingFact(card.title) ?? card.id;
       await input.summarizeCard?.(card, summary);
       result.cardsSummarized += 1;
+      await addQuirk(summary);
       if (goalLinked) {
         continue;
       }

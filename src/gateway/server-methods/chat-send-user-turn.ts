@@ -1,3 +1,4 @@
+import { recordOwnerMessage } from "../../owner-activity.js";
 import { normalizeOptionalString } from "@openclaw/normalization-core/string-coerce";
 import {
   GATEWAY_CLIENT_IDS,

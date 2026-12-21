@@ -639,15 +639,23 @@ export function registerNightclawCli(program: Command): void {
       };
       const driver = {
         readText: async (windowId: string) => {
-          const { stdout } = await runExec("cua-driver", ["call", "get_window_state", JSON.stringify({ window_id: windowId })], {
+          const list = await runExec("cua-driver", ["call", "list_windows", "{}"], { timeoutMs: 60_000 });
+          const parsed = JSON.parse(list.stdout) as { windows?: Array<{ pid?: number; window_id?: number }> };
+          const match = (parsed.windows ?? []).find((entry) => String(entry.pid) === String(windowId) || String(entry.window_id) === String(windowId));
+          const pid = match?.pid ?? Number(windowId);
+          const { stdout } = await runExec("cua-driver", ["call", "get_window_state", JSON.stringify({ pid })], {
             timeoutMs: 60_000,
           });
           return stdout;
         },
         typeText: async (windowId: string, text: string) => {
+          const list = await runExec("cua-driver", ["call", "list_windows", "{}"], { timeoutMs: 60_000 });
+          const parsed = JSON.parse(list.stdout) as { windows?: Array<{ pid?: number; window_id?: number }> };
+          const match = (parsed.windows ?? []).find((entry) => String(entry.pid) === String(windowId) || String(entry.window_id) === String(windowId));
+          const pid = match?.pid ?? Number(windowId);
           await runExec(
             "cua-driver",
-            ["call", "type_text", JSON.stringify({ text, window_id: windowId })],
+            ["call", "type_text", JSON.stringify({ text, pid })],
             { timeoutMs: 60_000 },
           );
         },

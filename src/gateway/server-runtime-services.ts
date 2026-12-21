@@ -1,6 +1,5 @@
 import { getRuntimeConfig } from "../config/config.js";
-import { resolveMainSessionKey } from "../config/sessions.js";
-import { readSessionUpdatedAtCore } from "../config/sessions/session-accessor.js";
+import { isOwnerActiveWithin } from "./owner-activity.js";
 import type { OpenClawConfig } from "../config/types.openclaw.js";
 import { CronStoreSelectionRequiredError } from "../cron/store/selection-error.js";
 import { outboundDeliveryNotifications } from "../infra/delivery-queue-cache.js";
@@ -221,16 +220,7 @@ export function scheduleGatewayPostReadyMaintenance(params: {
     isBusy: () => isRecovering() || isMemoryPressureHigh(),
     isClosing: () => params.signal.aborted || params.isClosing(),
     log: params.log,
-    ownerActive: () => {
-      try {
-        const cfg = getRuntimeConfig();
-        const sessionKey = resolveMainSessionKey(cfg);
-        const updatedAt = readSessionUpdatedAtCore({ sessionKey, env: process.env });
-        return typeof updatedAt === "number" && Date.now() - updatedAt < 5 * 60 * 1000;
-      } catch {
-        return false;
-      }
-    },
+    ownerActive: () => isOwnerActiveWithin(5 * 60 * 1000),
     urgentGoalActive: async () => (await readUrgentGoals(resolveNightclawDreamingStateDir())).length > 0,
   });
   params.scheduler.schedule({

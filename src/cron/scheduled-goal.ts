@@ -22,12 +22,20 @@ export type ScheduledGoalJobParams = {
   name?: string;
 };
 
+export type ScheduledGoalOwnerReview = {
+  pausedAt: number;
+  reason: string;
+  blocker?: string;
+  stateHash?: string;
+};
+
 export type ScheduledGoalRunState = {
   activeRunId?: string;
   consecutiveNoProgress: number;
   totalRuntimeMs: number;
   lastBlocker?: string;
   lastStateHash?: string;
+  ownerReview?: ScheduledGoalOwnerReview;
 };
 
 export type ScheduledGoalGateInput = {
@@ -44,6 +52,7 @@ export type ScheduledGoalGateInput = {
     usedTodayTokens?: number;
     usedTodayRuntimeMs?: number;
   };
+  current?: { blocker?: string; stateHash?: string };
 };
 
 export type ScheduledGoalDecision =
@@ -191,11 +200,17 @@ export function evaluateScheduledGoalRun(input: ScheduledGoalGateInput): Schedul
   ) {
     return { action: "skip", reason: "bot-owned goal daily limit reached" };
   }
-  if (state.consecutiveNoProgress >= MAX_CONSECUTIVE_NO_PROGRESS_RUNS) {
+  if (state.ownerReview) {
+    if (!canResumeAfterOwnerReview(state, input.current)) {
+      return {
+        action: "disable",
+        reason: ownerReviewDisableReason(state),
+      };
+    }
+  } else if (state.consecutiveNoProgress >= MAX_CONSECUTIVE_NO_PROGRESS_RUNS) {
     return {
       action: "disable",
-      reason:
-        "paused after 3 scheduled runs with no progress; flagged for owner review on the Workboard card",
+      reason: ownerReviewDisableReason(state),
     };
   }
   return {
@@ -206,9 +221,69 @@ export function evaluateScheduledGoalRun(input: ScheduledGoalGateInput): Schedul
   };
 }
 
+export function ownerReviewReason(state: Pick<ScheduledGoalRunState, "consecutiveNoProgress" | "lastBlocker">): string {
+  const blocker = state.lastBlocker ? ` Last blocker: ${state.lastBlocker}` : "";
+  return `owner-review: paused after ${Math.max(MAX_CONSECUTIVE_NO_PROGRESS_RUNS, state.consecutiveNoProgress)} scheduled runs with no progress; the owner must review the Workboard card and change the blocker before resume.${blocker}`;
+}
+
+function ownerReviewDisableReason(state: ScheduledGoalRunState): string {
+  if (state.ownerReview) {
+    return `owner-review pending: ${state.ownerReview.reason}. Owner resume is allowed only after the blocker changes.`;
+  }
+  return ownerReviewReason(state);
+}
+
+export function canResumeAfterOwnerReview(
+  state: ScheduledGoalRunState,
+  current?: { blocker?: string; stateHash?: string },
+): boolean {
+  const review = state.ownerReview;
+  if (!review) {
+    return true;
+  }
+  if (!current) {
+    return false;
+  }
+  if (review.blocker !== undefined || current.blocker !== undefined) {
+    return current.blocker !== review.blocker;
+  }
+  if (review.stateHash !== undefined || current.stateHash !== undefined) {
+    return current.stateHash !== review.stateHash;
+  }
+  return false;
+}
+
+export function applyOwnerResumeForScheduledGoal(params: {
+  state: ScheduledGoalRunState;
+  current?: { blocker?: string; stateHash?: string };
+  now?: number;
+}): { resumed: boolean; state: ScheduledGoalRunState; reason?: string } {
+  if (!params.state.ownerReview) {
+    return { resumed: true, state: params.state };
+  }
+  if (!canResumeAfterOwnerReview(params.state, params.current)) {
+    return {
+      resumed: false,
+      state: params.state,
+      reason: "owner resume denied: the blocker has not changed since the schedule paused",
+    };
+  }
+  const { ownerReview: _ignored, ...rest } = params.state;
+  return {
+    resumed: true,
+    state: {
+      ...rest,
+      consecutiveNoProgress: 0,
+      ...(params.current?.blocker !== undefined ? { lastBlocker: params.current.blocker } : {}),
+      ...(params.current?.stateHash !== undefined ? { lastStateHash: params.current.stateHash } : {}),
+    },
+  };
+}
+
 export function recordScheduledGoalOutcome(params: {
   state: ScheduledGoalRunState;
   outcome: { blocker?: string; stateHash?: string; changed: boolean; runtimeMs?: number };
+  now?: number;
 }): ScheduledGoalRunState {
   const { state, outcome } = params;
   const sameBlocker =
@@ -216,12 +291,28 @@ export function recordScheduledGoalOutcome(params: {
   const sameHash =
     outcome.stateHash !== undefined && outcome.stateHash === state.lastStateHash;
   const noProgress = !outcome.changed || sameBlocker || sameHash;
-  return {
+  const consecutiveNoProgress = noProgress ? state.consecutiveNoProgress + 1 : 0;
+  const nextLastBlocker = outcome.blocker !== undefined ? outcome.blocker : state.lastBlocker;
+  const nextLastStateHash = outcome.stateHash !== undefined ? outcome.stateHash : state.lastStateHash;
+  const next: ScheduledGoalRunState = {
     ...state,
     activeRunId: undefined,
-    consecutiveNoProgress: noProgress ? state.consecutiveNoProgress + 1 : 0,
+    consecutiveNoProgress,
     totalRuntimeMs: state.totalRuntimeMs + Math.max(0, outcome.runtimeMs ?? 0),
-    ...(outcome.blocker !== undefined ? { lastBlocker: outcome.blocker } : {}),
-    ...(outcome.stateHash !== undefined ? { lastStateHash: outcome.stateHash } : {}),
+    ...(nextLastBlocker !== undefined ? { lastBlocker: nextLastBlocker } : {}),
+    ...(nextLastStateHash !== undefined ? { lastStateHash: nextLastStateHash } : {}),
   };
+  if (!noProgress) {
+    delete next.ownerReview;
+    return next;
+  }
+  if (consecutiveNoProgress >= MAX_CONSECUTIVE_NO_PROGRESS_RUNS) {
+    next.ownerReview = {
+      pausedAt: params.now ?? Date.now(),
+      reason: ownerReviewReason({ consecutiveNoProgress, ...(nextLastBlocker ? { lastBlocker: nextLastBlocker } : {}) }),
+      ...(nextLastBlocker !== undefined ? { blocker: nextLastBlocker } : {}),
+      ...(nextLastStateHash !== undefined ? { stateHash: nextLastStateHash } : {}),
+    };
+  }
+  return next;
 }

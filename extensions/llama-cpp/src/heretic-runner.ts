@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getNightclawResourceGuard } from "openclaw/plugin-sdk/nightclaw-runtime";
 import type { LlamaCppHardware } from "./hardware.js";
 import { preflightLocalHeretic } from "./heretic.js";
 
@@ -29,9 +30,11 @@ export async function runLocalHeretic(params: {
   await fs.promises.mkdir(outputDir, { recursive: true, mode: 0o700 });
   await fs.promises.mkdir(params.tempDir, { recursive: true, mode: 0o700 });
   try {
-    await params.execFileNoShell(preflight.command, preflight.args, {
-      cwd: params.tempDir,
-      env: { PATH: process.env.PATH ?? "" },
+    await getNightclawResourceGuard().runHeavyJob({ kind: "heretic", priority: "owner" }, async () => {
+      await params.execFileNoShell(preflight.command, preflight.args, {
+        cwd: params.tempDir,
+        env: { PATH: process.env.PATH ?? "" },
+      });
     });
     const stat = await fs.promises.stat(params.outputPath);
     if (!stat.isFile() || stat.size === 0) {

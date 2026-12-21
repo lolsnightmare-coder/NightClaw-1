@@ -130,10 +130,9 @@ describe("scheduled goal", () => {
       });
     }
     expect(state.consecutiveNoProgress).toBe(3);
-    expect(evaluateScheduledGoalRun(input({ state }))).toEqual({
+    expect(evaluateScheduledGoalRun(input({ state }))).toMatchObject({
       action: "disable",
-      reason:
-        "paused after 3 scheduled runs with no progress; flagged for owner review on the Workboard card",
+      reason: expect.stringContaining("owner-review pending"),
     });
 
     const recovered = recordScheduledGoalOutcome({

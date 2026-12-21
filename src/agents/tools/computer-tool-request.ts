@@ -435,6 +435,8 @@ export function buildComputerActParams(params: {
     copyOptionalStringParams(wire, input, "windowRef", "elementRef", "observationId");
     copyOptionalStringParams(wire, input, "pointerMode");
     copyOptionalIntegerParam(wire, input, "dwellMs", { min: 0, max: 30_000 });
+    copyOptionalBooleanParam(wire, input, "actionCheck");
+    copyOptionalStringParams(wire, input, "readingDwell");
     copyDeliveryMode(wire, input);
   }
   return wire as ComputerActParams;

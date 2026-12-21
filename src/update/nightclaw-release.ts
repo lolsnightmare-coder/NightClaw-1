@@ -258,6 +258,14 @@ export type NightclawSupervisor = {
   restart: (releaseId: string) => Promise<void>;
 };
 
+export type NightclawReleaseReport = {
+  oldReleaseId?: string;
+  newReleaseId: string;
+  checks: string[];
+  startupDurationMs?: number;
+  rollback?: { attempted: boolean; restoredReleaseId?: string; result: "not-needed" | "rolled-back" | "failed" };
+};
+
 export async function publishNightclawRelease(params: {
   installRoot: string;
   buildDir: string;
@@ -281,6 +289,7 @@ export async function publishNightclawRelease(params: {
       previousReleaseId?: string;
       healthPort: number;
       backupDir?: string;
+      report: NightclawReleaseReport;
     }
   | {
       ok: false;
@@ -289,8 +298,10 @@ export async function publishNightclawRelease(params: {
       releaseId: string;
       rolledBack: boolean;
       backupDir?: string;
+      report: NightclawReleaseReport;
     }
 > {
+  const checks: string[] = [];
   const now = params.now ?? Date.now();
   const release = await stageNightclawRelease({
     installRoot: params.installRoot,
@@ -310,6 +321,7 @@ export async function publishNightclawRelease(params: {
     healthCheck: params.healthCheck,
     timeoutMs: params.timeoutMs,
   });
+  checks.push(`isolated-health:${health.ok ? "passed" : "failed"}`);
   if (!health.ok) {
     await fs.rm(release.dir, { recursive: true, force: true });
     return {
@@ -318,6 +330,11 @@ export async function publishNightclawRelease(params: {
       error: health.error,
       releaseId: params.releaseId,
       rolledBack: false,
+      report: {
+        newReleaseId: params.releaseId,
+        checks,
+        rollback: { attempted: false, result: "not-needed" },
+      },
     };
   }
   const backup = params.snapshotSources
@@ -328,8 +345,12 @@ export async function publishNightclawRelease(params: {
         now,
       })
     : undefined;
+  if (backup) {
+    checks.push(`pre-update-snapshot:${backup.copied.length}-files`);
+  }
   const previousReleaseId = await readNightclawCurrentRelease(params.installRoot);
   await atomicSwitchCurrent(params.installRoot, params.releaseId);
+  checks.push("atomic-current-switch");
   await writeJsonAtomic(releaseStatePath(params.installRoot), {
     current: params.releaseId,
     previous: previousReleaseId,
@@ -341,7 +362,9 @@ export async function publishNightclawRelease(params: {
     startedAt: now,
     healthyAfterMs: 60_000,
   } satisfies BootPending);
+  checks.push("boot-pending-written");
 
+  const startupStartedAt = Date.now();
   try {
     await params.supervisor.restart(params.releaseId);
   } catch (error) {
@@ -358,6 +381,7 @@ export async function publishNightclawRelease(params: {
       await params.supervisor.restart(previousReleaseId).catch(() => undefined);
       rolledBack = true;
     }
+    checks.push(rolledBack ? `startup-rollback:${previousReleaseId}` : "startup-rollback:failed");
     return {
       ok: false,
       stage: "startup",
@@ -365,6 +389,17 @@ export async function publishNightclawRelease(params: {
       releaseId: params.releaseId,
       rolledBack,
       ...(backup ? { backupDir: backup.dir } : {}),
+      report: {
+        ...(previousReleaseId ? { oldReleaseId: previousReleaseId } : {}),
+        newReleaseId: params.releaseId,
+        checks,
+        startupDurationMs: Math.max(0, Date.now() - startupStartedAt),
+        rollback: {
+          attempted: true,
+          ...(rolledBack && previousReleaseId ? { restoredReleaseId: previousReleaseId } : {}),
+          result: rolledBack ? "rolled-back" : "failed",
+        },
+      },
     };
   }
   return {
@@ -373,6 +408,13 @@ export async function publishNightclawRelease(params: {
     ...(previousReleaseId ? { previousReleaseId } : {}),
     healthPort,
     ...(backup ? { backupDir: backup.dir } : {}),
+    report: {
+      ...(previousReleaseId ? { oldReleaseId: previousReleaseId } : {}),
+      newReleaseId: params.releaseId,
+      checks: [...checks, "supervisor-restart"],
+      startupDurationMs: Math.max(0, Date.now() - startupStartedAt),
+      rollback: { attempted: false, result: "not-needed" },
+    },
   };
 }
 

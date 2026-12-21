@@ -727,7 +727,7 @@ describe("cua-computer desktop frames", () => {
       const point = { x: screen.width / 2, y: screen.height / 2 };
       const nativePoint = { x: Math.round(native[0] / 2), y: Math.round(native[1] / 2) };
       const act = (action: string, params: Record<string, unknown> = {}) =>
-        invoke("computer.act", { action, ...frame, ...point, ...params });
+        invoke("computer.act", { action, actionCheck: false, ...frame, ...point, ...params });
 
       await act("left_click");
       await act("mouse_move", { pointerMode: "teleport" });
@@ -772,7 +772,7 @@ describe("cua-computer desktop frames", () => {
     async ({ action, button, count }) => {
       const { computer, screen, getDesktopState, getScreenSize, click } = await desktopExecution();
       await computer.send(action, { ...frameTarget(screen), x: 10, y: 20 });
-      expect(getDesktopState).toHaveBeenCalledOnce();
+      expect(getDesktopState).toHaveBeenCalled();
       expect(getScreenSize).toHaveBeenCalledOnce();
       expect(click).toHaveBeenCalledExactlyOnceWith({ x: 10, y: 20, button, count }, undefined);
     },
@@ -980,7 +980,7 @@ describe("execution authority preflight", () => {
     session.prepareExecution = vi.fn(async () => {});
     const fresh = await computer.capture();
     expect(fresh.displayFrameId).not.toBe(before.displayFrameId);
-    await computer.send({ ...action, displayFrameId: fresh.displayFrameId });
+    await computer.send({ ...action, displayFrameId: fresh.displayFrameId, actionCheck: false });
     expect(click).toHaveBeenCalledTimes(1);
   });
 
@@ -1115,5 +1115,56 @@ describe("execution authority preflight", () => {
     const screen = await computer.capture();
     await expect(clickFrame(computer, screen)).rejects.toThrow("blocked: display locked");
     expect(click).not.toHaveBeenCalled();
+  });
+
+  it("stops after a click when the screen does not change (Action Check)", async () => {
+    const { session, getDesktopState, click } = driver();
+    const fixed = result({ geometry: true }, true);
+    const computer = await execution(session);
+    const screen = await computer.capture();
+    getDesktopState.mockResolvedValue(fixed);
+    await expect(clickFrame(computer, screen, { actionCheck: true })).rejects.toThrow(
+      /COMPUTER_BLOCKED: action check failed: the screen did not change/,
+    );
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("lets the owner yield the desk from the Control UI and blocks the next action", async () => {
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const dir = mkdtempSync(path.join(os.tmpdir(), "nightclaw-yield-test-"));
+    const file = path.join(dir, "yield.json");
+    const previous = process.env.NIGHTCLAW_YIELD_DESK_FILE;
+    process.env.NIGHTCLAW_YIELD_DESK_FILE = file;
+    onTestFinished(() => {
+      if (previous === undefined) {
+        delete process.env.NIGHTCLAW_YIELD_DESK_FILE;
+      } else {
+        process.env.NIGHTCLAW_YIELD_DESK_FILE = previous;
+      }
+      rmSync(dir, { recursive: true, force: true });
+    });
+    const { requestManualYield } = await import("./yield-desk.js");
+    const { session, click } = driver();
+    const computer = await execution(session);
+    const screen = await computer.capture();
+    requestManualYield({ intendedAction: "click next", target: "(10, 20)" });
+    await expect(clickFrame(computer, screen)).rejects.toThrow(/COMPUTER_BLOCKED: desk yielded/);
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it("chunks a long scroll into bounded wheel steps", async () => {
+    const { session, scroll } = driver();
+    const computer = await execution(session);
+    const screen = await computer.capture();
+    await computer.send("scroll", {
+      ...frameTarget(screen),
+      x: 10,
+      y: 20,
+      scrollDirection: "down",
+      scrollAmount: 12,
+    });
+    expect(scroll.mock.calls.map((call) => call[0].amount)).toEqual([5n, 5n, 2n]);
   });
 });

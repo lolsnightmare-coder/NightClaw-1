@@ -147,6 +147,16 @@ function buildComputerToolSchema(
         description: "Wait this many milliseconds before the action (reading/thinking dwell).",
       }),
     ),
+    actionCheck: Type.Optional(
+      Type.Boolean({
+        description:
+          "Desktop click, type, drag, and scroll: wait for the screen to change and stop with a blocker when it does not (default true). Set false only for an action that should not change the screen.",
+      }),
+    ),
+    readingDwell: optionalStringEnum(["auto", "off"] as const, {
+      description:
+        "Reading dwell before the next click, drag, type, or scroll. auto is the default and pauses about 200-300 words per minute after a screen change; off disables it.",
+    }),
     scrollDirection: optionalStringEnum(COMPUTER_SCROLL_DIRECTIONS),
     scrollAmount: optionalPositiveIntegerSchema({
       maximum: 100,

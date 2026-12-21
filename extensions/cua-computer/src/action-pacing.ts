@@ -9,6 +9,10 @@ export type ActionPacingOptions = {
   maxMs?: number;
 };
 
+export const DEFAULT_READING_WPM = 250;
+export const MAX_READING_DWELL_MS = 4_000;
+export const VISUAL_CHANGE_DWELL_MS = 250;
+
 export function isDisplayLocked(state: CuaSessionStateLike | undefined): boolean {
   if (state?.desktopUnlocked === false) {
     return true;
@@ -20,6 +24,12 @@ export function assertDisplayUnlocked(state: CuaSessionStateLike | undefined): v
   if (isDisplayLocked(state)) {
     throw new Error("COMPUTER_BLOCKED: blocked: display locked");
   }
+}
+
+function abortError(signal: AbortSignal): Error {
+  return signal.reason instanceof Error
+    ? signal.reason
+    : new Error("COMPUTER_ABORTED: action pacing was stopped");
 }
 
 export function computeReadingDwellMs(
@@ -36,29 +46,79 @@ export function computeReadingDwellMs(
     return 0;
   }
   const words = current.split(/\s+/u).filter(Boolean).length;
-  const wordsPerMinute = Math.max(60, options.wordsPerMinute ?? 250);
+  const wordsPerMinute = Math.max(60, options.wordsPerMinute ?? DEFAULT_READING_WPM);
   const milliseconds = Math.round((words / wordsPerMinute) * 60_000);
-  return Math.min(options.maxMs ?? 4_000, Math.max(0, milliseconds));
+  return Math.min(options.maxMs ?? MAX_READING_DWELL_MS, Math.max(0, milliseconds));
+}
+
+export type ActionDwellInput = {
+  mode?: "auto" | "off" | "explicit";
+  explicitMs?: number;
+  skip?: boolean;
+  previousText?: string;
+  currentText?: string;
+  previousFrameHash?: string;
+  currentFrameHash?: string;
+  wordsPerMinute?: number;
+  maxMs?: number;
+  visualChangeMs?: number;
+};
+
+export function planActionDwell(input: ActionDwellInput): number {
+  if (input.mode === "off" || input.skip) {
+    return 0;
+  }
+  if (input.mode === "explicit") {
+    return Math.max(0, Math.min(30_000, Math.round(input.explicitMs ?? 0)));
+  }
+  const maxMs = input.maxMs ?? MAX_READING_DWELL_MS;
+  if (input.previousText !== undefined || input.currentText !== undefined) {
+    return computeReadingDwellMs(input.previousText, input.currentText, {
+      enabled: true,
+      ...(input.wordsPerMinute !== undefined ? { wordsPerMinute: input.wordsPerMinute } : {}),
+      maxMs,
+    });
+  }
+  if (
+    input.previousFrameHash !== undefined &&
+    input.currentFrameHash !== undefined &&
+    input.previousFrameHash !== input.currentFrameHash
+  ) {
+    return Math.min(maxMs, Math.max(0, input.visualChangeMs ?? VISUAL_CHANGE_DWELL_MS));
+  }
+  return 0;
 }
 
 export async function dwellBeforeAction(
   milliseconds: number,
   signal?: AbortSignal,
-  sleep: (ms: number) => Promise<void> = (ms) =>
-    new Promise((resolve) => setTimeout(resolve, ms)),
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>,
 ): Promise<void> {
+  if (signal?.aborted) {
+    throw abortError(signal);
+  }
   if (milliseconds <= 0) {
     return;
   }
-  if (signal?.aborted) {
-    throw signal.reason instanceof Error
-      ? signal.reason
-      : new Error("COMPUTER_ABORTED: action pacing was stopped");
+  if (sleep) {
+    await sleep(milliseconds, signal);
+    if (signal?.aborted) {
+      throw abortError(signal);
+    }
+    return;
   }
-  await sleep(milliseconds);
+  await new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError(signal!));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, milliseconds);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
   if (signal?.aborted) {
-    throw signal.reason instanceof Error
-      ? signal.reason
-      : new Error("COMPUTER_ABORTED: action pacing was stopped");
+    throw abortError(signal);
   }
 }

@@ -760,6 +760,18 @@ export async function executeJobCore(
     now,
     jobEnabled: job.enabled,
     spec,
+    ...(runState.ownerReview
+      ? {
+          current: {
+            ...(runState.ownerReview.blocker !== undefined
+              ? { blocker: runState.ownerReview.blocker }
+              : {}),
+            ...(runState.ownerReview.stateHash !== undefined
+              ? { stateHash: runState.ownerReview.stateHash }
+              : {}),
+          },
+        }
+      : {}),
     ...(sessionResolved
       ? goal
         ? { goal }
@@ -801,8 +813,17 @@ export async function executeJobCore(
       blocker: result.status === "error" ? result.error : undefined,
       runtimeMs: Math.max(0, state.deps.nowMs() - startedAt),
     },
+    now: state.deps.nowMs(),
   });
   writeScheduledGoalJobState(job.id, next);
+  if (next.ownerReview) {
+    job.enabled = false;
+    const reviewLine = `owner-review: ${next.ownerReview.reason}`;
+    return {
+      ...result,
+      summary: result.summary ? `${result.summary}\n${reviewLine}` : reviewLine,
+    };
+  }
   if (next.consecutiveNoProgress >= MAX_CONSECUTIVE_NO_PROGRESS_RUNS) {
     job.enabled = false;
   }

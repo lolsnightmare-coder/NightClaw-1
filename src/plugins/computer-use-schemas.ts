@@ -85,11 +85,17 @@ const optionalReferenceFields = {
   deliveryMode: Type.Optional(Type.Enum(DELIVERY_MODES, { type: "string" })),
 };
 
+const optionalHumanFields = {
+  actionCheck: Type.Optional(Type.Boolean()),
+  readingDwell: Type.Optional(Type.Enum(["auto", "off"], { type: "string" })),
+};
+
 const optionalPointerFields = {
   displayFrameId: Type.Optional(Type.String()),
   x: Type.Optional(Type.Number({ minimum: 0 })),
   y: Type.Optional(Type.Number({ minimum: 0 })),
   pointerMode: Type.Optional(Type.Enum(["curved", "teleport"], { type: "string" })),
+  ...optionalHumanFields,
 };
 
 const optionalTypingFields = {
@@ -106,6 +112,7 @@ const optionalTypingFields = {
 
 const optionalDwellField = {
   dwellMs: Type.Optional(Type.Integer({ minimum: 0, maximum: 30_000 })),
+  ...optionalHumanFields,
 };
 
 const browserTargetFields = {

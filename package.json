@@ -1,5 +1,5 @@
 {
-  "name": "nightclaw",
+  "name": "openclaw",
   "version": "2026.12.15",
   "openclaw": {
     "updateAdmissionProtocol": 1,
@@ -1096,6 +1096,10 @@
     "./plugin-sdk/lazy-runtime": {
       "types": "./dist/plugin-sdk/lazy-runtime.d.ts",
       "default": "./dist/plugin-sdk/lazy-runtime.js"
+    },
+    "./plugin-sdk/nightclaw-runtime": {
+      "types": "./dist/plugin-sdk/nightclaw-runtime.d.ts",
+      "default": "./dist/plugin-sdk/nightclaw-runtime.js"
     },
     "./plugin-sdk/temp-path": {
       "types": "./dist/plugin-sdk/temp-path.d.ts",

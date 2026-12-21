@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LlamaCppHardware } from "./hardware.js";
-import { preflightLocalHeretic } from "./heretic.js";
+import { preflightLocalHeretic, parseHereticProgress, buildHereticCommand } from "./heretic.js";
 
 const GIB = 1024 ** 3;
 const CATALOG_URL =
@@ -24,6 +24,7 @@ const base = {
   hardware: host(16),
   ownerOptIn: true,
   pythonAvailable: true,
+  hereticAvailable: true,
   baseModelUrl: CATALOG_URL,
   outputPath: "/tmp/out.gguf",
   tempDir: "/tmp/heretic-work",
@@ -63,17 +64,37 @@ describe("gated local Heretic", () => {
     if (!result.allowed) {
       throw new Error("expected allowed");
     }
-    expect(result.command).toBe("python3");
+    expect(result.command).toBe("heretic");
     expect(result.args).toEqual([
-      "-I",
-      "-m",
-      "heretic",
-      "--base-model",
+      "--model",
       CATALOG_URL,
-      "--output",
+      "--save-directory",
       "/tmp/out.gguf",
-      "--tmp-dir",
-      "/tmp/heretic-work",
     ]);
+  });
+});
+
+
+describe("heretic adapter helpers", () => {
+  it("parses progress lines", () => {
+    expect(parseHereticProgress("[magenta]Running trial 3 of 10...[/]")).toEqual({
+      trial: 3,
+      total: 10,
+      percent: 30,
+    });
+    expect(parseHereticProgress("no progress here")).toBeNull();
+  });
+
+  it("builds a heretic command with correct flags", () => {
+    const cmd = buildHereticCommand({ model: "org/model", saveDirectory: "/tmp/out", nTrials: 5, hereticBin: "heretic" });
+    expect(cmd.command).toBe("heretic");
+    expect(cmd.args).toEqual(["--model", "org/model", "--save-directory", "/tmp/out", "--n-trials", "5"]);
+  });
+
+  it("reports missing heretic clearly", () => {
+    const result = preflightLocalHeretic({ ...base, hereticAvailable: false });
+    expect(result.allowed).toBe(false);
+    if (result.allowed) throw new Error("expected blocked");
+    expect(result.code).toBe("heretic-missing");
   });
 });

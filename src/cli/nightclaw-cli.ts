@@ -357,8 +357,8 @@ export function registerNightclawCli(program: Command): void {
     });
 
   nightclaw
-    .command("dream-sync")
-    .description("Sync memory-core facts, Workboard cards and goals into dreaming input files")
+    .command("dream-import")
+    .description("Import dreaming input files from JSON exports")
     .option("--facts-file <file>", "JSON file with dreaming facts")
     .option("--cards-file <file>", "JSON file with completed Workboard cards")
     .option("--urgent-goals-file <file>", "JSON file with urgent goals")

@@ -39,6 +39,7 @@ export type CopyBrief = {
   platform: string;
   voiceId?: string;
   audienceId?: string;
+  typingStyleId?: string;
   keyMessages: string[];
   sourceIds: string[];
   createdAt: number;
@@ -62,6 +63,7 @@ export type FactCheckFinding = {
   status: "supported" | "unsupported" | "needs-source";
   detail: string;
   sourceUrl?: string;
+  styleMatch?: boolean;
 };
 
 export type PlatformOutput = {
@@ -172,6 +174,18 @@ function validateState(value: unknown): CopywritingWorkspaceState {
   return state as CopywritingWorkspaceState;
 }
 
+
+function applyTypingStyle(text: string, style: TypingStyleProfile): string {
+  let result = text.replace(/\s+/gu, " ").trim();
+  if (style.capitalizationRate < 0.3) {
+    result = result.toLowerCase();
+  } else if (style.capitalizationRate > 0.7) {
+    result = result.replace(/(^|[.!?]\s+)([a-z])/gu, (_match, prefix, letter) => `${prefix}${letter.toUpperCase()}`);
+  }
+  result = result.replace(/\s*([,;:.!?])\s*/gu, "$1 ").replace(/\s{2,}/gu, " ").trim();
+  return result;
+}
+
 export class NightclawCopywritingWorkspace {
   private constructor(
     private readonly db: DatabaseSync,
@@ -255,6 +269,22 @@ export class NightclawCopywritingWorkspace {
       throw new Error(`nightclaw copywriting: unknown typing style ${id}`);
     }
     return style;
+  }
+
+  setProjectTypingStyle(projectId: string, typingStyleId?: string): CopyProject {
+    const project = this.project(projectId);
+    const styleId = optionalClean(typingStyleId);
+    if (styleId && !this.state.typingStyles.some((entry) => entry.id === styleId)) {
+      throw new Error(`nightclaw copywriting: unknown typing style ${styleId}`);
+    }
+    if (styleId) {
+      project.brief.typingStyleId = styleId;
+    } else {
+      delete project.brief.typingStyleId;
+    }
+    project.brief.updatedAt = this.now();
+    project.updatedAt = project.brief.updatedAt;
+    return project;
   }
 
   learnTypingStyle(input: { id?: string; name: string; text: string }): TypingStyleProfile {
@@ -409,6 +439,7 @@ export class NightclawCopywritingWorkspace {
     platform: string;
     voiceId?: string;
     audienceId?: string;
+    typingStyleId?: string;
     keyMessages?: readonly string[];
     sourceIds?: readonly string[];
   }): CopyProject {
@@ -419,6 +450,10 @@ export class NightclawCopywritingWorkspace {
     const audienceId = optionalClean(input.audienceId);
     if (audienceId && !this.state.audiences.some((entry) => entry.id === audienceId)) {
       throw new Error(`nightclaw copywriting: unknown audience ${audienceId}`);
+    }
+    const typingStyleId = optionalClean(input.typingStyleId);
+    if (typingStyleId && !this.state.typingStyles.some((entry) => entry.id === typingStyleId)) {
+      throw new Error(`nightclaw copywriting: unknown typing style ${typingStyleId}`);
     }
     const sourceIds = cleanList(input.sourceIds);
     for (const sourceId of sourceIds) {
@@ -438,6 +473,7 @@ export class NightclawCopywritingWorkspace {
       platform: clean(input.platform, "brief platform").toLowerCase(),
       ...(voiceId ? { voiceId } : {}),
       ...(audienceId ? { audienceId } : {}),
+      ...(typingStyleId ? { typingStyleId } : {}),
       keyMessages: cleanList(input.keyMessages),
       sourceIds,
       createdAt: now,
@@ -492,14 +528,21 @@ export class NightclawCopywritingWorkspace {
         : this.state.sources
       ).map((source) => source.url),
     );
+    const style = project.brief.typingStyleId
+      ? this.state.typingStyles.find((entry) => entry.id === project.brief.typingStyleId)
+      : undefined;
     const findings = claims.map((entry): FactCheckFinding => {
       const claim = clean(entry.claim, "fact check claim");
       const sourceUrl = optionalClean(entry.sourceUrl);
+      const styleMatch = style
+        ? style.topWords.some((word) => claim.toLowerCase().includes(word))
+        : undefined;
       if (!sourceUrl) {
         return {
           claim,
           status: "needs-source",
           detail: "no research source URL was provided for this claim",
+          ...(styleMatch !== undefined ? { styleMatch } : {}),
         };
       }
       if (!/^https?:\/\//iu.test(sourceUrl) || !allowedSources.has(sourceUrl)) {
@@ -508,6 +551,7 @@ export class NightclawCopywritingWorkspace {
           status: "unsupported",
           detail: "source URL is not linked in the brief or research workspace",
           sourceUrl,
+          ...(styleMatch !== undefined ? { styleMatch } : {}),
         };
       }
       return {
@@ -515,6 +559,7 @@ export class NightclawCopywritingWorkspace {
         status: "supported",
         detail: "source URL is linked in the brief or research workspace",
         sourceUrl,
+        ...(styleMatch !== undefined ? { styleMatch } : {}),
       };
     });
     project.factChecks = findings;
@@ -548,6 +593,12 @@ export class NightclawCopywritingWorkspace {
         text = text.replace(pattern, to);
       }
       text = text.replace(/[ \t]{2,}/gu, " ").trim();
+    }
+    const typingStyle = project.brief.typingStyleId
+      ? this.state.typingStyles.find((entry) => entry.id === project.brief.typingStyleId)
+      : undefined;
+    if (typingStyle) {
+      text = applyTypingStyle(text, typingStyle);
     }
     let trimmed = false;
     if (typeof limit === "number" && limit > 0 && text.length > limit) {

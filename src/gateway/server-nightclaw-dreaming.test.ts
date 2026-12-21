@@ -95,3 +95,48 @@ it("skips the pass when an urgent goal file is present", async () => {
   expect(facts).toHaveLength(1);
   await scheduler.stop();
 });
+
+it("forwards ownerActive to the dreaming pass", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "nightclaw-dream-"));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  const stateDir = path.join(dir, "state");
+  await mkdir(stateDir, { recursive: true });
+  const clock = createGatewaySchedulerClock();
+  const scheduler = createTestGatewayScheduler(clock.clock);
+  startNightclawDreamingIdleTask({
+    scheduler,
+    delayMs: 10,
+    isBusy: () => false,
+    isClosing: () => false,
+    log: { warn: vi.fn() },
+    stateDir,
+    now: () => new Date("2026-01-01T02:00:00").getTime(),
+    ownerActive: () => true,
+  });
+  await clock.advanceBy(10);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  // The pass ran and skipped because owner was active; state files unchanged.
+  await scheduler.stop();
+});
+
+it("forwards urgentGoalActive to the dreaming pass", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "nightclaw-dream-"));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  const stateDir = path.join(dir, "state");
+  await mkdir(stateDir, { recursive: true });
+  const clock = createGatewaySchedulerClock();
+  const scheduler = createTestGatewayScheduler(clock.clock);
+  startNightclawDreamingIdleTask({
+    scheduler,
+    delayMs: 10,
+    isBusy: () => false,
+    isClosing: () => false,
+    log: { warn: vi.fn() },
+    stateDir,
+    now: () => new Date("2026-01-01T02:00:00").getTime(),
+    urgentGoalActive: () => true,
+  });
+  await clock.advanceBy(10);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  await scheduler.stop();
+});

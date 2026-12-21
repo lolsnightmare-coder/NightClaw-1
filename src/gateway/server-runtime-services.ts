@@ -39,6 +39,7 @@ import type { GatewayCronState } from "./server-cron-contract.js";
 import type { GatewayCronReconciliation } from "./server-cron-reconciled.js";
 import { scheduleGatewayIdleTask } from "./server-idle-task.js";
 import { startNightclawDreamingIdleTask } from "./server-nightclaw-dreaming.js";
+import { readUrgentGoals, resolveNightclawDreamingStateDir } from "../infra/nightclaw-dreaming-state.js";
 import {
   clearGatewayMaintenanceHandles,
   type GatewayMaintenanceHandles,
@@ -193,6 +194,7 @@ export function scheduleGatewayPostReadyMaintenance(params: {
     isClosing: () => params.signal.aborted || params.isClosing(),
     log: params.log,
     ownerActive: () => isRecovering(),
+    urgentGoalActive: async () => (await readUrgentGoals(resolveNightclawDreamingStateDir())).length > 0,
   });
   params.scheduler.schedule({
     id: "startup:maintenance",

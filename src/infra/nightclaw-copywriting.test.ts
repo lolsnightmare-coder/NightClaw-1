@@ -145,3 +145,123 @@ describe("typing style copying", () => {
     store.close();
   });
 });
+
+describe("typing style rendering", () => {
+  it("lowercases rendered text for a low-capitalization style", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "nightclaw-style-render-"));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
+    const store = await NightclawCopywritingWorkspace.open({
+      filePath: path.join(dir, "style.sqlite"),
+      now: () => 100,
+    });
+    const style = store.learnTypingStyle({
+      name: "lower",
+      text: "hello, world. this is a test.",
+    });
+    const project = store.createBrief({
+      title: "Post",
+      goal: "g",
+      platform: "blog",
+      typingStyleId: style.id,
+    });
+    store.addDraft(project.id, { text: "HELLO, WORLD!  THIS IS A TEST." });
+    const output = store.renderPlatformOutput(project.id, "blog");
+    expect(output.text).toBe("hello, world! this is a test.");
+    store.close();
+  });
+
+  it("capitalizes sentence starts for a high-capitalization style", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "nightclaw-style-render-"));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
+    const store = await NightclawCopywritingWorkspace.open({
+      filePath: path.join(dir, "style.sqlite"),
+      now: () => 100,
+    });
+    const style = store.learnTypingStyle({
+      name: "upper",
+      text: "HELLO, WORLD! THIS IS A TEST.",
+    });
+    const project = store.createBrief({
+      title: "Post",
+      goal: "g",
+      platform: "blog",
+      typingStyleId: style.id,
+    });
+    store.addDraft(project.id, { text: "hello, world. this is a test." });
+    const output = store.renderPlatformOutput(project.id, "blog");
+    expect(output.text).toBe("Hello, world. This is a test.");
+    store.close();
+  });
+
+  it("normalizes punctuation spacing in rendered text", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "nightclaw-style-render-"));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
+    const store = await NightclawCopywritingWorkspace.open({
+      filePath: path.join(dir, "style.sqlite"),
+      now: () => 100,
+    });
+    const style = store.learnTypingStyle({
+      name: "punct",
+      text: "hello, world.",
+    });
+    const project = store.createBrief({
+      title: "Post",
+      goal: "g",
+      platform: "blog",
+      typingStyleId: style.id,
+    });
+    store.addDraft(project.id, { text: "Hello ,world .  This is a test ." });
+    const output = store.renderPlatformOutput(project.id, "blog");
+    expect(output.text).toBe("hello, world. this is a test.");
+    store.close();
+  });
+
+  it("reports styleMatch in fact-check findings when a typing style is set", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "nightclaw-style-fact-"));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
+    const store = await NightclawCopywritingWorkspace.open({
+      filePath: path.join(dir, "style.sqlite"),
+      now: () => 100,
+    });
+    const style = store.learnTypingStyle({
+      name: "words",
+      text: "hello world test",
+    });
+    const linked = store.addSource({ title: "Spec", url: "https://example.com/spec" });
+    const project = store.createBrief({
+      title: "Post",
+      goal: "g",
+      platform: "blog",
+      sourceIds: [linked.id],
+      typingStyleId: style.id,
+    });
+    const findings = store.runFactCheck(project.id, [
+      { claim: "hello world", sourceUrl: "https://example.com/spec" },
+      { claim: "goodbye", sourceUrl: "https://example.com/spec" },
+    ]);
+    expect(findings[0]?.styleMatch).toBe(true);
+    expect(findings[1]?.styleMatch).toBe(false);
+    store.close();
+  });
+
+  it("omits styleMatch when no typing style is set", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "nightclaw-style-fact-"));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
+    const store = await NightclawCopywritingWorkspace.open({
+      filePath: path.join(dir, "style.sqlite"),
+      now: () => 100,
+    });
+    const linked = store.addSource({ title: "Spec", url: "https://example.com/spec" });
+    const project = store.createBrief({
+      title: "Post",
+      goal: "g",
+      platform: "blog",
+      sourceIds: [linked.id],
+    });
+    const findings = store.runFactCheck(project.id, [
+      { claim: "hello world", sourceUrl: "https://example.com/spec" },
+    ]);
+    expect(findings[0]?.styleMatch).toBeUndefined();
+    store.close();
+  });
+});

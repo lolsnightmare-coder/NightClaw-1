@@ -1,4 +1,6 @@
 import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { readdirSync, readFileSync, existsSync } from "node:fs";
 import type { DreamingCard, DreamingFact } from "./nightclaw-dreaming.js";
 
 export type DreamingSyncProviders = {
@@ -54,4 +56,59 @@ export async function syncNightclawDreamingInputs(params: SyncNightclawDreamingI
     const goals = params.providers?.readUrgentGoals ? await resolveValue(params.providers.readUrgentGoals()) : [];
     await fsMod.writeFile(goalsTarget, JSON.stringify(goals), "utf8");
   }
+}
+
+
+export function createNightclawDreamingSyncProviders(workspaceDir: string): DreamingSyncProviders {
+  return {
+    readFacts: () => {
+      const facts: DreamingFact[] = [];
+      const memoryPath = path.join(workspaceDir, "MEMORY.md");
+      if (existsSync(memoryPath)) {
+        const lines = readFileSync(memoryPath, "utf8").split(/\r?\n/u);
+        for (const line of lines) {
+          const text = line.trim();
+          if (text) {
+            facts.push({ id: `memory:${facts.length}`, text, updatedAt: Date.now() });
+          }
+        }
+      }
+      const memoryDir = path.join(workspaceDir, "memory");
+      if (existsSync(memoryDir)) {
+        for (const file of readdirSync(memoryDir)) {
+          if (!file.endsWith(".md")) continue;
+          const lines = readFileSync(path.join(memoryDir, file), "utf8").split(/\r?\n/u);
+          for (const line of lines) {
+            const text = line.trim();
+            if (text) {
+              facts.push({ id: `memory:${file}:${facts.length}`, text, updatedAt: Date.now() });
+            }
+          }
+        }
+      }
+      return facts;
+    },
+    readCompletedCards: () => {
+      const cardsPath = path.join(workspaceDir, "workboard-cards.json");
+      if (!existsSync(cardsPath)) return [];
+      try {
+        const data = JSON.parse(readFileSync(cardsPath, "utf8"));
+        if (Array.isArray(data)) return data;
+        return [];
+      } catch {
+        return [];
+      }
+    },
+    readUrgentGoals: () => {
+      const goalsPath = path.join(workspaceDir, "goals.json");
+      if (!existsSync(goalsPath)) return [];
+      try {
+        const data = JSON.parse(readFileSync(goalsPath, "utf8"));
+        if (Array.isArray(data)) return data;
+        return [];
+      } catch {
+        return [];
+      }
+    },
+  };
 }

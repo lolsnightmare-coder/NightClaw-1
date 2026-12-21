@@ -198,9 +198,11 @@ export function scheduleGatewayPostReadyMaintenance(params: {
     log: params.log,
     errorMessage: "NightClaw dreaming sync failed",
     run: async () => {
-      const { syncNightclawDreamingInputs } = await import("../infra/nightclaw-dreaming-sync.js");
+      const { syncNightclawDreamingInputs, createNightclawDreamingSyncProviders } = await import("../infra/nightclaw-dreaming-sync.js");
+      const workspaceDir = process.env.OPENCLAW_WORKSPACE_DIR ?? process.cwd();
       await syncNightclawDreamingInputs({
         stateDir: resolveNightclawDreamingStateDir(),
+        providers: createNightclawDreamingSyncProviders(workspaceDir),
       });
     },
   });

@@ -117,6 +117,83 @@ The assistant can run goals on a schedule. It can pause when you are busy and re
 - Password authentication.
 - Browser pairing.
 
+### Features
+
+#### Copywriting workspace
+- Stores copywriting projects, drafts, variants and run history in SQLite.
+- Commands: `nightclaw copywriting create`, `list`, `show`, `draft`, `variant`, `run`, `export`.
+- Data lives in the NightClaw state directory.
+
+#### Typing styles
+- Copywriting supports multiple typing styles per draft.
+- Command: `nightclaw copywriting draft --style <name>`.
+- Data lives in the copywriting SQLite tables.
+
+#### Window copy
+- Copies text from one window to another through the cua-driver.
+- Command: `nightclaw window-copy --from <id> --to <id> --wpm <n>`.
+- Uses the real driver when available and falls back otherwise.
+
+#### Idle dreaming
+- Runs during quiet hours (default 01:00-05:00).
+- Deduplicates facts, summarizes completed cards, archives old cards, and records quirks.
+- Reads owner activity and urgent goals.
+- Secrets are not stored in dreaming files.
+- Data lives in `nightclaw-dreaming-*.json`.
+
+#### Checkpoints
+- Saves and restores work state.
+- Command: `nightclaw checkpoint create|restore|list`.
+- Data lives in the NightClaw state directory.
+
+#### QA reports
+- Runs a scenario and writes a JSON report.
+- Command: `nightclaw qa run --scenario <file> --out <dir>`.
+- Data lives in the output directory.
+
+#### Shadow experiments
+- Runs experiments in shadow mode for comparison.
+- Command: `nightclaw shadow run`.
+- Data lives in the state directory.
+
+#### Remote access
+- Connects to a remote Gateway over SSH or TLS.
+- Command: `nightclaw remote status`.
+- Uses configured remote host settings.
+
+#### Release and rollback
+- Builds and publishes releases, with rollback support.
+- Commands: `nightclaw release build`, `nightclaw release rollback`.
+- Data lives in the release store.
+
+#### Self-hygiene
+- Cleans stale state and temp files.
+- Command: `nightclaw self-hygiene run`.
+- Data lives in the state directory.
+
+#### Resource guard
+- Watches memory and CPU and pauses heavy work.
+- Runs automatically in the Gateway.
+- Logs to the Gateway log.
+
+#### Desktop control
+- Action Check verifies the display is unlocked before input.
+- Typing pacing waits for reading dwell time.
+- Pointer paths move the cursor with smooth motion.
+- Reading dwell pauses after text changes.
+- Yield Desk releases the desk when idle.
+- Display lock checks use xset, xdg-screensaver, or loginctl.
+- Data lives in the cua-computer extension.
+
+#### Agent tools
+- NightClaw exposes tools to agents for copywriting, QA, checkpoints, and desktop control.
+- Tool names start with `nightclaw_`.
+- Available through the agent tool registry.
+
+#### Skills kept by the manifest
+- The manifest keeps copywriting, qa-report, and window-copy skills.
+- Skills live in the skills directory.
+
 ### Host validation
 
 Run the desktop checks on an Instabox cloud VM:

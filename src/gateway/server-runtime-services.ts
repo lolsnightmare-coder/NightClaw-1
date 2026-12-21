@@ -193,7 +193,6 @@ export function scheduleGatewayPostReadyMaintenance(params: {
     isClosing: () => params.signal.aborted || params.isClosing(),
     log: params.log,
     ownerActive: () => isRecovering(),
-    urgentGoalActive: () => false,
   });
   params.scheduler.schedule({
     id: "startup:maintenance",

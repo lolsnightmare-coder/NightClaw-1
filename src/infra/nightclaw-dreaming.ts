@@ -139,6 +139,7 @@ export async function runDreamingPass(input: DreamingPassInput): Promise<Dreamin
       const safe = sanitizeDreamingFact(fact.text);
       if (!safe) {
         result.factsDroppedUnsafe += 1;
+        await input.deleteFact?.(fact.id);
         continue;
       }
       processedFacts += 1;
@@ -153,6 +154,7 @@ export async function runDreamingPass(input: DreamingPassInput): Promise<Dreamin
       result.factsKept += 1;
       if (safe !== fact.text.trim()) {
         await input.writeFact?.({ text: safe, mergedFrom: [fact.id], updatedAt: input.now });
+        await input.deleteFact?.(fact.id);
       }
     }
 

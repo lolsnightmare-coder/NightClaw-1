@@ -86,7 +86,7 @@ describe("idle dreaming", () => {
     expect(result.factsKept).toBe(2);
     expect(result.factsDeduplicated).toBe(1);
     expect(result.factsDroppedUnsafe).toBe(2);
-    expect(deletedFacts).toEqual(["f2"]);
+    expect(deletedFacts).toEqual(["f2", "f3", "f4", "f5"]);
     expect(writtenFacts.join("\n")).toContain("Favorite editor is vim.");
     expect(writtenFacts.join("\n").length).toBeLessThanOrEqual(2 * 240);
     expect(summarized).toEqual(["c1:Fix build", "c2:Goal linked work", "c4:Recent done"]);

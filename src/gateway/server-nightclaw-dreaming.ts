@@ -11,6 +11,7 @@ import {
   appendDreamingQuirk,
   readDreamingCards,
   readDreamingFacts,
+  readUrgentGoals,
   resolveNightclawDreamingStateDir,
   writeDreamingCards,
   writeDreamingFacts,
@@ -64,7 +65,9 @@ export function startNightclawDreamingIdleTask(params: NightclawDreamingIdleTask
           ? await resolveValue(params.completedCards)
           : await readDreamingCards(stateDir);
       const ownerActive = params.ownerActive ?? (() => false);
-      const urgentGoalActive = params.urgentGoalActive ?? (() => false);
+      const urgentGoalActive =
+        params.urgentGoalActive ??
+        (async () => (await readUrgentGoals(stateDir)).length > 0);
 
       const input: DreamingPassInput = {
         now,

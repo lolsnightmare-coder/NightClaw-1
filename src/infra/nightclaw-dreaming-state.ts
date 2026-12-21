@@ -49,3 +49,8 @@ export async function appendDreamingQuirk(stateDir: string, line: string): Promi
 }
 
 export { crypto };
+
+
+export async function readUrgentGoals(stateDir: string): Promise<string[]> {
+  return readJsonArray<string>(path.join(stateDir, "nightclaw-urgent-goals.json"));
+}

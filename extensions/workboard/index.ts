@@ -136,7 +136,7 @@ export default definePluginEntry({
         for (const board of boards) {
           const result = await store.listCards(board.id, undefined);
           for (const card of result.cards ?? []) {
-            if (card.status === "done") {
+            if (["done", "completed", "closed"].includes(card.status as string)) {
               cards.push({
                 id: card.id,
                 title: card.title,

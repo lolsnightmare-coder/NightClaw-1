@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { ensureMemorySurvivesUpgrade } from "../memory/memory-upgrade-retention.js";
 
 export class NightclawProtectedPathError extends Error {
   override name = "NightclawProtectedPathError";
@@ -280,6 +281,8 @@ export async function publishNightclawRelease(params: {
   }) => Promise<{ ok: boolean; error?: string }>;
   supervisor: NightclawSupervisor;
   snapshotSources?: readonly string[];
+  memoryWorkspaceDir?: string;
+  previousMemoryDirs?: readonly string[];
   now?: number;
   timeoutMs?: number;
 }): Promise<
@@ -303,6 +306,12 @@ export async function publishNightclawRelease(params: {
 > {
   const checks: string[] = [];
   const now = params.now ?? Date.now();
+  if (params.memoryWorkspaceDir) {
+    await ensureMemorySurvivesUpgrade({
+      workspaceDir: params.memoryWorkspaceDir,
+      previousDirs: params.previousMemoryDirs ? [...params.previousMemoryDirs] : [],
+    });
+  }
   const release = await stageNightclawRelease({
     installRoot: params.installRoot,
     buildDir: params.buildDir,

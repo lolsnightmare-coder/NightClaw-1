@@ -260,3 +260,31 @@ describe("nightclaw self-code release helper", () => {
     expect(result.copied).toEqual([]);
   });
 });
+
+describe("memory retention on upgrade", () => {
+  it("keeps memory when publish runs with memoryWorkspaceDir", async () => {
+    const { root, installRoot, build, oldBuild } = await tempInstall();
+    await stageNightclawRelease({ installRoot, buildDir: oldBuild, releaseId: "r1" });
+    await atomicSwitchCurrent(installRoot, "r1");
+    const ws = path.join(root, "workspace");
+    const prev = path.join(root, "prev-workspace");
+    await fs.mkdir(path.join(prev, "memory"), { recursive: true });
+    await fs.writeFile(path.join(prev, "memory", "progress.md"), "old note", "utf8");
+    await fs.mkdir(path.join(ws, "memory"), { recursive: true });
+
+    const result = await publishNightclawRelease({
+      installRoot,
+      buildDir: build,
+      releaseId: "r2",
+      livePort: 18789,
+      healthCheck: async () => ({ ok: true }),
+      supervisor: { restart: async () => {} },
+      memoryWorkspaceDir: ws,
+      previousMemoryDirs: [prev],
+      now: 7,
+    });
+    expect(result.ok).toBe(true);
+    const { readFile } = await import("node:fs/promises");
+    expect(await readFile(path.join(ws, "memory", "progress.md"), "utf8")).toBe("old note");
+  });
+});

@@ -11,6 +11,7 @@ export async function runToolWithValidation(
   rawArgs: unknown,
   required: string[] = [],
   maxRetries = 2,
+  extraArgs: unknown[] = [],
 ): Promise<{ ok: boolean; result?: unknown; error?: string }> {
   const validation = validateToolCallArguments(tool.name, rawArgs, required);
   if (!validation.ok) {
@@ -21,7 +22,7 @@ export async function runToolWithValidation(
   let lastError: unknown;
   while (attempt <= maxRetries) {
     try {
-      const result = await tool.execute(toolCallId, args);
+      const result = await (tool.execute as (...a: any[]) => Promise<unknown>)(toolCallId, args, ...extraArgs);
       return { ok: true, result };
     } catch (error) {
       lastError = error;

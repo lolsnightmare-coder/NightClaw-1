@@ -25,6 +25,7 @@ import { resolveSourceReplyDelivery } from "./delivery-evidence.js";
 import { log } from "./logger.js";
 import type { EmbeddedPluginRuntimeRefresh } from "./plugin-runtime-refresh.js";
 import { createEmbeddedRunReplayState, replayMetadataFromState } from "./replay-state.js";
+import { runRestCycle } from "../../infra/nightclaw-rest-scheduler.js";
 import { handleEmbeddedAssistantFailure } from "./run/assistant-failure.js";
 import { normalizeEmbeddedRunAttempt } from "./run/attempt-normalization.js";
 import { recoverEmbeddedRunAttempt } from "./run/attempt-recovery.js";
@@ -239,7 +240,22 @@ export async function runPreparedEmbeddedLoop(
       transcriptContinuation ? { replayInvalid: true, hadPotentialSideEffects: true } : undefined,
     );
     const attemptCarryover = createAttemptCarryover();
+    const restWorkMinutes = Number((input as any)?.restWorkMinutes ?? process.env.NIGHTCLAW_WORK_MINUTES ?? 50);
+    const restRestMinutes = Number((input as any)?.restRestMinutes ?? process.env.NIGHTCLAW_REST_MINUTES ?? 10);
+    const restSleep = ((input as any)?.restSleep as ((ms: number) => Promise<void>) | undefined) ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const restStateFile = (input as any)?.restStateFile as string | undefined;
+    let lastWorkStartMs = started ?? Date.now();
     while (true) {
+      const restResult = await runRestCycle({
+        lastWorkStartMs,
+        workMinutes: restWorkMinutes,
+        restMinutes: restRestMinutes,
+        sleep: restSleep,
+        stateFile: restStateFile,
+      });
+      if (restResult.rested) {
+        lastWorkStartMs = Date.now();
+      }
       abortSignal?.throwIfAborted();
       if (!assertAdmittedActive) {
         throw new Error("embedded run requires an active admitted run");

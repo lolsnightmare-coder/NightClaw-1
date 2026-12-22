@@ -16,6 +16,62 @@ Use for desktop control, UI work, and any task where the screen must be observed
 - Continue only after the screen shows the expected change.
 - Stop when the result is unclear, and ask.
 
+## Scrolling long lists and file trees
+
+- Use the `scroll` action with small amounts (3 to 5 wheel steps) and a short `wait` between steps. Do not jump to the bottom in one move.
+- Prefer scrolling inside the list pane: place the pointer over the list before scrolling.
+- After each scroll, take a screenshot or read the screen to confirm the new items are visible.
+- If a scroll does nothing, the list may already be at the end or the pointer is outside the pane. Move the pointer into the pane and retry once.
+- For very long trees, scroll in pages (PageDown key) instead of wheel steps.
+
+## Clicking small targets
+
+- Take a screenshot first and note the target coordinates.
+- Move the pointer with a curved path and a small overshoot, then click once.
+- For tiny buttons, zoom in if the tool supports it, or click the center of the visible label.
+- After clicking, read the screen to confirm the expected change (new window, selected file, checked box). Retry once if nothing changed.
+- Never click the same spot more than twice without a new screenshot.
+
+## Keyboard shortcuts
+
+- Prefer shortcuts over pixel hunting: Ctrl+C copy, Ctrl+V paste, Ctrl+A select all, Ctrl+S save, Home/End, PageUp/PageDown.
+- Send shortcuts with the `key` action and the modifier list (for example keys "ctrl+c").
+- Use shortcuts for text transfer between windows instead of retyping.
+- After a shortcut, wait briefly and read the screen to confirm.
+
+## Dragging and selecting
+
+- Use `left_click_drag` to drag a scrollbar thumb or select text.
+- Set fromX/fromY to the start point and x/y to the end point.
+- For text selection, start at the first character and end at the last, then copy with Ctrl+C.
+- For scrollbar dragging, drag the thumb a short distance, then read the screen.
+- If a drag fails, fall back to PageDown or wheel scrolling.
+
+## Switching windows
+
+- List windows, then bring the target window to the front before acting in it.
+- After switching, take a screenshot to confirm the right window is active.
+- Do not type into a window until the screenshot shows it is focused.
+
+## Waiting for loads and saves
+
+- Use the `wait` action after opening a page, dialog, or starting a save.
+- Start with a short wait (1 to 2 seconds) and read the screen. Repeat with longer waits if still loading.
+- For saves, wait until the title bar or status shows completion, or the file appears.
+- If a load stalls after two retries, report the problem and stop.
+
+## Reading the screen
+
+- Use screenshots for visual checks and the accessibility tree when text is needed.
+- After every mutating action, read the screen to confirm the expected change.
+- Compare the new screen to the previous one; if nothing changed, retry once or report.
+
+## Clipboard between windows
+
+- Copy with Ctrl+C in the source window, switch windows, paste with Ctrl+V.
+- After pasting, read the screen to confirm the text arrived.
+- Never leave sensitive clipboard contents; clear by copying a harmless value when done.
+
 ## Typing
 
 - Use the typing profile for UI work. Default profile is `natural`.

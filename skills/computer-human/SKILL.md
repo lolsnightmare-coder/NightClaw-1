@@ -77,6 +77,11 @@ Use for desktop control, UI work, and any task where the screen must be observed
 - Use the typing profile for UI work. Default profile is `natural`.
 - Large code changes use terminal or patch tools, not typing.
 - Mistake simulation stays off unless the owner turns it on.
+- Type only new text. Never retype text that is already on screen.
+- Before typing, move the cursor to the end of the file (Ctrl+End or End) and add a Return so text appends on a new line.
+- Type one small clean chunk per call (a few lines at most). Never type a file name, a duplicate line, or stray fragments.
+- After each chunk, take a screenshot and confirm the text landed before typing more.
+- If text lands in the wrong place, stop typing, undo (Ctrl+Z) or move the cursor, then retry once.
 
 ## Reading and thinking dwell
 

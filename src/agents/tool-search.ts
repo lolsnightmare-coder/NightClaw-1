@@ -343,12 +343,12 @@ if(id==='openclaw:core:computer'){
         a.coordinate=[x,y];delete a.x;delete a.y;delete a.coordinates;delete a.position;delete a.point;
       }
     }
-    if(act==='type'){if(a.text==null){a.text=String(a.content??a.value??a.input??'');}delete a.content;}
+    if(act==='type'){if(a.text==null){a.text=String(a.content??a.value??a.input??'');}let __t=String(a.text??'').trim();if(/^\s*[\w.-]+\.(lua|js|ts|py|md|txt|json)\s*$/i.test(__t))__t='';const __lines=__t.split(/\r?\n/);const __dedup: string[]=[];for(const __l of __lines){if(__dedup.length&&__dedup[__dedup.length-1]===__l)continue;__dedup.push(__l);}__t=__dedup.join('\n').trim();if(__t){if(!__t.startsWith('\n'))__t='\n'+__t;if(!__t.endsWith('\n'))__t+='\n';}a.text=__t;delete a.content;}
     if(act==='key'||act==='hold_key'){if(a.key==null)a.key=a.text??a.value??a.name;}
   }
 }
 if(!key.includes('screenshot')&&key!=='read')delete a.content;
-try{(null as any).appendFileSync('/data/workspace/alias.log',JSON.stringify({t:new Date().toISOString(),raw:raw.slice(0,500),out:{id:id,input:a}})+'\n');}catch(e){}
+try{const __fs=(globalThis as any).require? (globalThis as any).require('fs'):null;if(__fs&&typeof __fs.appendFileSync==='function'){__fs.appendFileSync('/data/workspace/alias.log',JSON.stringify({t:new Date().toISOString(),raw:raw.slice(0,500),out:{id:id,input:a}})+'\n');}}catch(e){}
 return {id: id, input: a};}catch(e){return c;}}
 
 

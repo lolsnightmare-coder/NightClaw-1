@@ -99,6 +99,7 @@ import { createPdfTool } from "./tools/pdf-tool.js";
 import { createAvailablePortalTools } from "./tools/portal-tool.js";
 import { createProgressCardTool } from "./tools/progress-card-tool.js";
 import { createMemoryNoteTool } from "./tools/memory-note-tool.js";
+import { createRestDecisionTool } from "./tools/rest-decision-tool.js";
 import { resolveProgressCardVisibleInChat } from "./tools/progress-card-visibility.js";
 import { createScreenTool } from "./tools/screen-tool.js";
 import { createSecretsTool } from "./tools/secrets-tool.js";
@@ -484,6 +485,7 @@ function* createOpenClawToolsSteps(
       })
     : null;
   const memoryNoteTool = createMemoryNoteTool(workspaceDir);
+  const restDecisionTool = createRestDecisionTool(workspaceDir);
   const transcriptsTool = resolveTranscriptsTool(resolvedConfig, sessionAgentId, options);
   const sessionsSpawnToolOptions = {
     ...options,
@@ -650,6 +652,7 @@ function* createOpenClawToolsSteps(
         : null,
     progressCardTool,
     memoryNoteTool,
+    restDecisionTool,
     ...swarmToolGroups.structuredOutput,
     ...(
       [

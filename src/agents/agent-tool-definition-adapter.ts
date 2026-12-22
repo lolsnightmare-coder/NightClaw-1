@@ -14,6 +14,7 @@ import { isLocalStorageOutcomeError } from "../infra/sqlite-error-diagnostics.js
 import { logDebug, logError } from "../logger.js";
 import { getPluginToolMeta } from "../plugins/tool-metadata.js";
 import { isPlainObject } from "../utils.js";
+import { runToolWithValidation } from "./tools/tool-call-runner.js";
 import { runAgentToolSourceExecutionGuard } from "./agent-tool-source-execution-guard.js";
 import type { HookContext } from "./agent-tools.before-tool-call.js";
 import {
@@ -225,7 +226,21 @@ export function toToolDefinitions(
               recordAdjustedParamsForToolCall(toolCallId, executeParams, hookContext?.runId);
             }
             signal?.throwIfAborted();
-            return await tool.execute(toolCallId, executeParams, signal, onUpdate);
+            const requiredFields = Array.isArray((tool.parameters as { required?: unknown } | undefined)?.required)
+              ? ((tool.parameters as { required?: unknown[] }).required as string[])
+              : [];
+            const run = await runToolWithValidation(
+              { name: tool.name, execute: (id, args, ...rest) => tool.execute(id, args, ...rest) },
+              toolCallId,
+              executeParams,
+              requiredFields,
+              1,
+              [signal, onUpdate],
+            );
+            if (!run.ok) {
+              throw new Error(run.error ?? "tool execution failed");
+            }
+            return run.result as AgentToolResult<unknown>;
           },
         });
       },

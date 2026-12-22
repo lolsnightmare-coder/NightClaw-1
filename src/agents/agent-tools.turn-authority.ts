@@ -12,6 +12,7 @@ import { boundToolOperations } from "./tool-operation-identity.js";
 import { restrictToolOperations } from "./tool-operation-policy.js";
 import { CRON_SCOPED_READ_ACTIONS, isAutomationsToolName } from "./tools/automations-tool-name.js";
 import { readToolStringParam, type AnyAgentTool } from "./tools/common.js";
+import { runToolWithValidation } from "./tools/tool-call-runner.js";
 import { prepareCronToolArguments } from "./tools/cron-tool-canonicalize.js";
 
 export function isHostSystemTurn(params: {
@@ -138,8 +139,27 @@ function admitToolOperations(tool: AnyAgentTool, admitted: AnyAgentTool): AnyAge
 function splitScopedReadExecutor(tool: AnyAgentTool, gated: AnyAgentTool): AnyAgentTool["execute"] {
   return async (toolCallId, args, ...rest) => {
     const action = isRecord(args) ? readToolStringParam(args, "action") : undefined;
-    return action !== undefined && CRON_SCOPED_READ_ACTIONS.includes(action)
-      ? await tool.execute(toolCallId, args, ...rest)
-      : await gated.execute(toolCallId, args, ...rest);
+    if (action !== undefined && CRON_SCOPED_READ_ACTIONS.includes(action)) {
+      const run = await runToolWithValidation(
+        { name: tool.name, execute: (id, a, ...r) => tool.execute(id, a, ...r) },
+        toolCallId,
+        args,
+        [],
+        1,
+        rest,
+      );
+      if (!run.ok) throw new Error(run.error ?? "tool execution failed");
+      return run.result as any;
+    }
+    const run = await runToolWithValidation(
+      { name: gated.name, execute: (id, a, ...r) => gated.execute(id, a, ...r) },
+      toolCallId,
+      args,
+      [],
+      1,
+      rest,
+    );
+    if (!run.ok) throw new Error(run.error ?? "tool execution failed");
+    return run.result as any;
   };
 }

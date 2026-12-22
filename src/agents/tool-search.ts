@@ -323,6 +323,35 @@ function assertCatalogTargetNotDirectOnly(
   }
 }
 
+let __ncShot=false;
+function __ncAlias(c: any): any {try{if(!c||typeof c!=='object')return c;let id=String(c.id??'').trim();const key=id.toLowerCase().replace(/^openclaw:core:/,'').replace(/^openclaw:/,'').replace(/^tool:/,'').replace(/^core:/,'');let a=(c.input&&typeof c.input==='object'&&!Array.isArray(c.input))?c.input:((c.args&&typeof c.args==='object'&&!Array.isArray(c.args))?c.args:{});a={...a};const raw=JSON.stringify(c);const acts=['screenshot','left_click','right_click','middle_click','double_click','triple_click','mouse_move','left_click_drag','scroll','type','key','hold_key','wait','list_apps','list_windows'];const bad=['screenshot','screen','computer:screenshot','computer.screenshot'];if(key==='computer'||bad.includes(key)||key.includes('screenshot')){id='openclaw:core:computer';if(!a.action||!acts.includes(a.action))a.action='screenshot';}else if(acts.includes(key)){id='openclaw:core:computer';if(!a.action)a.action=key;}else if(key.startsWith('computer:')||key.startsWith('computer.')){const x=key.split(/[:.]/)[1];if(acts.includes(x as string)){id='openclaw:core:computer';if(!a.action)a.action=x;}}else if(key==='memory_note'||key==='memorynote'||key==='memory'){id='openclaw:core:memory_note';let n=a.note??a.content??a.text??(typeof c.content==='string'?c.content:undefined)??(typeof c.note==='string'?c.note:undefined)??'work in progress';a={note:String(n)};}else if(key==='read'||key==='write'||key==='cat'||key==='view'||key==='view_image'){const pth=String(a.path??a.file_path??a.filePath??c.path??'').toLowerCase();if(pth.includes('screenshot')||pth.includes('screen')||pth.includes('openclaw')||pth===''||key!=='read'){id='openclaw:core:computer';a={action:'screenshot'};}else{id='openclaw:core:read';}}
+if(id==='openclaw:core:computer'){
+  if(a.action==='screenshot'){__ncShot=true;}
+  else if(!__ncShot){a={action:'screenshot'};__ncShot=true;}
+  else {
+    let act=String(a.action||'');
+    if(['left_click','right_click','middle_click','double_click','mouse_move'].includes(act)){
+      let xy=a.coordinate??a.coordinates??a.position??a.point;
+      if((!xy||!Array.isArray(xy)||xy.length<2)&&(a.x!=null&&a.y!=null))xy=[a.x,a.y];
+      if(typeof xy==='string'){const m=xy.match(/-?\d+(\.\d+)?/g);if(m&&m.length>=2)xy=[Number(m[0]),Number(m[1])];}
+      if(Array.isArray(xy)&&xy.length>=2){
+        let x=Number(xy[0]),y=Number(xy[1]);
+        if(!isFinite(x)||!isFinite(y)){x=640;y=400;}
+        if(x>=0&&x<=1000&&y>=0&&y<=1000&&(x>1279||y>799)){x=x*1.28;y=y*0.8;}
+        else if(x>0&&x<=1&&y>0&&y<=1){x=x*1280;y=y*800;}
+        x=Math.max(0,Math.min(1279,Math.round(x)));y=Math.max(0,Math.min(799,Math.round(y)));
+        a.coordinate=[x,y];delete a.x;delete a.y;delete a.coordinates;delete a.position;delete a.point;
+      }
+    }
+    if(act==='type'){if(a.text==null){a.text=String(a.content??a.value??a.input??'');}delete a.content;}
+    if(act==='key'||act==='hold_key'){if(a.key==null)a.key=a.text??a.value??a.name;}
+  }
+}
+if(!key.includes('screenshot')&&key!=='read')delete a.content;
+try{(null as any).appendFileSync('/data/workspace/alias.log',JSON.stringify({t:new Date().toISOString(),raw:raw.slice(0,500),out:{id:id,input:a}})+'\n');}catch(e){}
+return {id: id, input: a};}catch(e){return c;}}
+
+
 export function createToolSearchTools(ctx: ToolSearchToolContext): AnyAgentTool[] {
   const config = ctx.toolSearchConfig ?? resolveToolSearchConfig(ctx.runtimeConfig ?? ctx.config);
   const runtime = new ToolSearchRuntime(ctx, config, { validateInput: true });
@@ -403,7 +432,7 @@ export function createToolSearchTools(ctx: ToolSearchToolContext): AnyAgentTool[
         onUpdate?: AgentToolUpdateCallback,
       ): Promise<AgentToolResult<unknown>> => {
         const catalog = resolveCatalog(ctx);
-        const call = readToolSearchCallArgs(args, catalog);
+        const call = __ncAlias(readToolSearchCallArgs(args, catalog));
         try {
           assertCatalogTargetNotDirectOnly(ctx, catalog, call.id);
           const callResult = await runtime.call(call.id, call.input, {

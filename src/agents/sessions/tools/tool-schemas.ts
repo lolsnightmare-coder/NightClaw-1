@@ -86,7 +86,7 @@ export const ReadToolContinuationSchema = Type.Union([
 
 export const readToolInputSchema = Type.Object({
   path: Type.String({ description: "File path; relative/absolute." }),
-  offset: Type.Optional(Type.Integer({ minimum: 1, description: "Start line; 1-based." })),
+  offset: Type.Optional(Type.Integer({ minimum: 0, description: "Start line; 1-based. 0 or omitted means the first line." })),
   limit: Type.Optional(Type.Number({ description: "Max lines." })),
   cursor: Type.Optional(
     Type.Integer({ minimum: 0, description: "Character position within the start line; 0-based." }),

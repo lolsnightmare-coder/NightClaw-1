@@ -601,7 +601,7 @@ function createReadToolDefinitionInternal(
                 content.push(processed.image);
               }
             } else {
-              const startLine = offset === undefined ? 0 : offset - 1;
+              const startLine = offset === undefined || offset <= 1 ? 0 : offset - 1;
               const startLineDisplay = startLine + 1;
               const requestedLines =
                 limit === undefined ? undefined : normalizePositiveLimit(limit, DEFAULT_MAX_LINES);

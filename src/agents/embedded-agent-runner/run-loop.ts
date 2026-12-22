@@ -244,7 +244,7 @@ export async function runPreparedEmbeddedLoop(
     const restRestMinutes = Number((input as any)?.restRestMinutes ?? (input as any)?.runParams?.restRestMinutes ?? process.env.NIGHTCLAW_REST_MINUTES ?? 10);
     const restSleep = (((input as any)?.restSleep ?? (input as any)?.runParams?.restSleep) as ((ms: number) => Promise<void>) | undefined) ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
     const restStateFile = ((input as any)?.restStateFile ?? (input as any)?.runParams?.restStateFile) as string | undefined;
-    let lastWorkStartMs = started ?? Date.now();
+    let lastWorkStartMs = ((input as any)?.restLastWorkStartMs ?? (input as any)?.runParams?.restLastWorkStartMs ?? started) ?? Date.now();
     while (true) {
       const restResult = await runRestCycle({
         lastWorkStartMs,

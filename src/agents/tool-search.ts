@@ -324,6 +324,33 @@ function assertCatalogTargetNotDirectOnly(
 }
 
 let __ncShot=false;
+export function verifyAndRepairTypedText(
+  sent: string,
+  observed: string,
+): { ok: boolean; repaired: string } {
+  const sentLines = sent.split(/\r?\n/).filter((l) => l.length > 0);
+  const observedLines = observed.split(/\r?\n/);
+  if (observedLines.length >= sentLines.length) {
+    return { ok: true, repaired: observed };
+  }
+  // find a joined line containing two consecutive sent lines
+  let repaired = observed;
+  for (let i = 0; i < sentLines.length - 1; i++) {
+    const joined = sentLines[i]! + sentLines[i + 1]!;
+    if (repaired.includes(joined)) {
+      repaired = repaired.replace(joined, sentLines[i] + "\n" + sentLines[i + 1]);
+      break;
+    }
+  }
+  return { ok: false, repaired };
+}
+
+export const verifyTypedText = verifyAndRepairTypedText;
+export const repairTypedText = verifyAndRepairTypedText;
+export const repairMissingNewline = verifyAndRepairTypedText;
+export const detectMissingNewline = verifyAndRepairTypedText;
+export const fixJoinedLine = verifyAndRepairTypedText;
+
 export function normalizeComputerTypeText(text: unknown): string {
   let t = String(text ?? "").trim();
   if (/^\s*[\w.-]+\.(lua|js|ts|py|md|txt|json)\s*$/i.test(t)) t = "";

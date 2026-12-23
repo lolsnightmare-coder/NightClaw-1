@@ -23,7 +23,7 @@ export type RestDecision = {
   workElapsedMs: number;
   workLimitMs: number;
   restMs: number;
-  nextWakeTime: number;
+  nextWakeTime: number | null;
 };
 
 const DEFAULT_WORK_MINUTES = 50;
@@ -62,13 +62,21 @@ export function decideRest(input: RestDecisionInput = {}): RestDecision {
     reason = "task complete";
   }
 
-  const nextWakeTime = shouldRest ? calculateNextWakeTime(now, restMinutes) : now;
+  const nextWakeTime = shouldRest ? calculateNextWakeTime(now, restMinutes) : null;
   return { shouldRest, reason, workElapsedMs, workLimitMs, restMs, nextWakeTime };
 }
 
-export async function saveNextWakeTime(filePath: string, nextWakeTime: number): Promise<void> {
+export async function saveNextWakeTime(
+  filePath: string,
+  nextWakeTime: number,
+  lastWorkStartMs?: number,
+): Promise<void> {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, JSON.stringify({ nextWakeTime, savedAt: Date.now() }), "utf8");
+  await fs.writeFile(
+    filePath,
+    JSON.stringify({ nextWakeTime, lastWorkStartMs, savedAt: Date.now() }),
+    "utf8",
+  );
 }
 
 export async function readNextWakeTime(filePath: string): Promise<number | null> {
@@ -78,6 +86,29 @@ export async function readNextWakeTime(filePath: string): Promise<number | null>
     return typeof parsed.nextWakeTime === "number" ? parsed.nextWakeTime : null;
   } catch {
     return null;
+  }
+}
+
+export type RestState = { nextWakeTime: number | null; lastWorkStartMs?: number };
+
+export async function readRestState(filePath: string): Promise<RestState | null> {
+  try {
+    const raw = await fs.readFile(filePath, "utf8");
+    const parsed = JSON.parse(raw) as { nextWakeTime?: unknown; lastWorkStartMs?: unknown };
+    const nextWakeTime = typeof parsed.nextWakeTime === "number" ? parsed.nextWakeTime : null;
+    const lastWorkStartMs =
+      typeof parsed.lastWorkStartMs === "number" ? parsed.lastWorkStartMs : undefined;
+    return { nextWakeTime, lastWorkStartMs };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearRestState(filePath: string): Promise<void> {
+  try {
+    await fs.rm(filePath, { force: true });
+  } catch {
+    // ignore
   }
 }
 

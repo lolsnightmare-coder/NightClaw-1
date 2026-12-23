@@ -64,10 +64,8 @@ describe("embedded loop rest cycle", () => {
     };
     const result = await runEmbeddedAgent(params);
     expect(result).toBeTruthy();
-    // rest plan saved
-    const raw = await fs.readFile(stateFile, "utf8");
-    const plan = JSON.parse(raw);
-    expect(typeof plan.nextWakeTime).toBe("number");
+    // rest plan consumed after waking
+    await expect(fs.readFile(stateFile, "utf8")).rejects.toThrow();
     // rest logged
     const logs = logSpy.mock.calls.map((c) => String(c[0]));
     expect(logs.some((l) => l.includes("rest start"))).toBe(true);

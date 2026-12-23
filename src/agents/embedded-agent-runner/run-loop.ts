@@ -26,7 +26,7 @@ import { log } from "./logger.js";
 import type { EmbeddedPluginRuntimeRefresh } from "./plugin-runtime-refresh.js";
 import { createEmbeddedRunReplayState, replayMetadataFromState } from "./replay-state.js";
 import { runRestCycle } from "../../infra/nightclaw-rest-scheduler.js";
-import { readNextWakeTime } from "../../infra/nightclaw-rest.js";
+import { clearRestState, readRestState } from "../../infra/nightclaw-rest.js";
 import { handleEmbeddedAssistantFailure } from "./run/assistant-failure.js";
 import { normalizeEmbeddedRunAttempt } from "./run/attempt-normalization.js";
 import { recoverEmbeddedRunAttempt } from "./run/attempt-recovery.js";
@@ -241,31 +241,53 @@ export async function runPreparedEmbeddedLoop(
       transcriptContinuation ? { replayInvalid: true, hadPotentialSideEffects: true } : undefined,
     );
     const attemptCarryover = createAttemptCarryover();
-    const restWorkMinutes = Number((input as any)?.restWorkMinutes ?? (input as any)?.runParams?.restWorkMinutes ?? process.env.NIGHTCLAW_WORK_MINUTES ?? 50);
-    const restRestMinutes = Number((input as any)?.restRestMinutes ?? (input as any)?.runParams?.restRestMinutes ?? process.env.NIGHTCLAW_REST_MINUTES ?? 10);
-    const restSleep = (((input as any)?.restSleep ?? (input as any)?.runParams?.restSleep) as ((ms: number) => Promise<void>) | undefined) ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const restWorkMinutes = Number(
+      (input as any)?.restWorkMinutes ??
+        (input as any)?.runParams?.restWorkMinutes ??
+        process.env.NIGHTCLAW_WORK_MINUTES ??
+        (90 + Math.floor(Math.random() * 61)),
+    );
+    const restRestMinutes = Number(
+      (input as any)?.restRestMinutes ??
+        (input as any)?.runParams?.restRestMinutes ??
+        process.env.NIGHTCLAW_REST_MINUTES ??
+        (10 + Math.floor(Math.random() * 11)),
+    );
+    const restSleep = (((input as any)?.restSleep ?? (input as any)?.runParams?.restSleep) as ((ms: number, signal?: AbortSignal) => Promise<void>) | undefined) ?? ((ms: number, signal?: AbortSignal) => new Promise<void>((resolve) => {
+      if (signal?.aborted) return resolve();
+      const t = setTimeout(resolve, ms);
+      signal?.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
+    }));
     const restStateFile =
       (((input as any)?.restStateFile ?? (input as any)?.runParams?.restStateFile) as string | undefined) ??
       (params.workspaceDir ? `${params.workspaceDir}/memory/rest-wake.json` : undefined);
-    let lastWorkStartMs = ((input as any)?.restLastWorkStartMs ?? (input as any)?.runParams?.restLastWorkStartMs ?? started) ?? Date.now();
+    const savedState = restStateFile ? await readRestState(restStateFile) : null;
+    let lastWorkStartMs =
+      (input as any)?.restLastWorkStartMs ??
+      (input as any)?.runParams?.restLastWorkStartMs ??
+      savedState?.lastWorkStartMs ??
+      started ??
+      Date.now();
     while (true) {
       let skipRestDecision = false;
       if (restStateFile) {
-        const savedWake = await readNextWakeTime(restStateFile);
+        const savedWake = savedState?.nextWakeTime ?? (await readRestState(restStateFile))?.nextWakeTime ?? null;
         if (savedWake !== null && savedWake > Date.now()) {
-          await restSleep(Math.max(0, savedWake - Date.now()));
+          await restSleep(Math.max(0, savedWake - Date.now()), abortSignal);
+          if (restStateFile) await clearRestState(restStateFile);
           lastWorkStartMs = Date.now();
           skipRestDecision = true;
         }
       }
       const restResult = skipRestDecision
-        ? { rested: true, nextWakeTime: Date.now() }
+        ? { rested: true, nextWakeTime: null }
         : await runRestCycle({
             lastWorkStartMs,
             workMinutes: restWorkMinutes,
             restMinutes: restRestMinutes,
             sleep: restSleep,
             stateFile: restStateFile,
+            abortSignal,
           });
       if (restResult.rested) {
         lastWorkStartMs = Date.now();

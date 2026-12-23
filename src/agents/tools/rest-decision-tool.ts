@@ -34,10 +34,10 @@ export function createRestDecisionTool(workspaceDir: string): AnyAgentTool {
         progressRatio: typeof args.progressRatio === "number" ? args.progressRatio : undefined,
         urgent: typeof args.urgent === "boolean" ? args.urgent : undefined,
       });
-      if (args.persist === true) {
+      if (args.persist === true && result.nextWakeTime !== null) {
         const file = path.join(workspaceDir, "memory", "rest-wake.json");
         await fs.mkdir(path.dirname(file), { recursive: true });
-        await saveNextWakeTime(file, result.nextWakeTime);
+        await saveNextWakeTime(file, result.nextWakeTime, typeof args.lastWorkStartMs === "number" ? args.lastWorkStartMs : undefined);
       }
       return textResult(JSON.stringify(result), { ...result });
     },

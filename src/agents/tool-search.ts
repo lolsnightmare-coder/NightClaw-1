@@ -353,7 +353,6 @@ export const fixJoinedLine = verifyAndRepairTypedText;
 
 export function normalizeComputerTypeText(text: unknown): string {
   let t = String(text ?? "");
-  if (/^\s*[\w.-]+\.(lua|js|ts|py|md|txt|json)\s*$/i.test(t.trim())) t = "";
   if (t) {
     if (!t.startsWith("\n")) t = "\n" + t;
     if (!t.endsWith("\n")) t += "\n";

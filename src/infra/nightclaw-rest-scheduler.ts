@@ -1,4 +1,4 @@
-import { decideRest, logRestEnd, logRestStart, readNextWakeTime, saveNextWakeTime } from "./nightclaw-rest.js";
+import { clearRestState, decideRest, logRestEnd, logRestStart, readNextWakeTime, saveNextWakeTime } from "./nightclaw-rest.js";
 
 export type RestSchedulerOptions = {
   workMinutes?: number;
@@ -10,10 +10,24 @@ export type RestSchedulerOptions = {
   onRestStart?: (message: string, nextWakeTime: number) => void;
   onRestEnd?: (message: string) => void;
   sleep?: (ms: number) => Promise<void>;
+  abortSignal?: AbortSignal;
 };
 
-export async function runRestCycle(options: RestSchedulerOptions = {}): Promise<{ rested: boolean; nextWakeTime: number }> {
-  const sleep = options.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+export async function runRestCycle(options: RestSchedulerOptions = {}): Promise<{ rested: boolean; nextWakeTime: number | null }> {
+  const baseSleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const signal = options.abortSignal;
+  const sleep = async (ms: number) => {
+    if (signal?.aborted) return;
+    await Promise.race([
+      baseSleep(ms),
+      new Promise<void>((resolve) => {
+        if (!signal) return;
+        const onAbort = () => resolve();
+        if (signal.aborted) resolve();
+        else signal.addEventListener("abort", onAbort, { once: true });
+      }),
+    ]);
+  };
   // If a wake time was already saved (by the agent's own rest decision),
   // resume from it instead of deciding again.
   if (options.stateFile) {
@@ -24,10 +38,13 @@ export async function runRestCycle(options: RestSchedulerOptions = {}): Promise<
       console.log(startMsg);
       const remaining = Math.max(0, savedWake - Date.now());
       await sleep(remaining);
+      if (!signal?.aborted) {
+        await clearRestState(options.stateFile);
+      }
       const endMsg = logRestEnd();
       options.onRestEnd?.(endMsg);
       console.log(endMsg);
-      return { rested: true, nextWakeTime: savedWake };
+      return { rested: !signal?.aborted, nextWakeTime: savedWake };
     }
   }
   const decision = decideRest({
@@ -38,11 +55,11 @@ export async function runRestCycle(options: RestSchedulerOptions = {}): Promise<
     progressRatio: options.progressRatio,
     urgent: options.urgent,
   });
-  if (!decision.shouldRest) {
+  if (!decision.shouldRest || decision.nextWakeTime === null) {
     return { rested: false, nextWakeTime: decision.nextWakeTime };
   }
   if (options.stateFile) {
-    await saveNextWakeTime(options.stateFile, decision.nextWakeTime);
+    await saveNextWakeTime(options.stateFile, decision.nextWakeTime, options.lastWorkStartMs);
   }
   const startMsg = logRestStart(decision.nextWakeTime);
   options.onRestStart?.(startMsg, decision.nextWakeTime);
@@ -50,11 +67,14 @@ export async function runRestCycle(options: RestSchedulerOptions = {}): Promise<
 
   const remaining = Math.max(0, decision.nextWakeTime - Date.now());
   await sleep(remaining);
+  if (!signal?.aborted) {
+    if (options.stateFile) await clearRestState(options.stateFile);
+  }
 
   const endMsg = logRestEnd();
   options.onRestEnd?.(endMsg);
   console.log(endMsg);
-  return { rested: true, nextWakeTime: decision.nextWakeTime };
+  return { rested: !signal?.aborted, nextWakeTime: decision.nextWakeTime };
 }
 
 export async function resumeIfResting(stateFile: string, now = Date.now()): Promise<boolean> {

@@ -324,7 +324,24 @@ function assertCatalogTargetNotDirectOnly(
 }
 
 let __ncShot=false;
-function __ncAlias(c: any): any {try{if(!c||typeof c!=='object')return c;let id=String(c.id??'').trim();const key=id.toLowerCase().replace(/^openclaw:core:/,'').replace(/^openclaw:/,'').replace(/^tool:/,'').replace(/^core:/,'');let a=(c.input&&typeof c.input==='object'&&!Array.isArray(c.input))?c.input:((c.args&&typeof c.args==='object'&&!Array.isArray(c.args))?c.args:{});a={...a};const raw=JSON.stringify(c);const acts=['screenshot','left_click','right_click','middle_click','double_click','triple_click','mouse_move','left_click_drag','scroll','type','key','hold_key','wait','list_apps','list_windows'];const bad=['screenshot','screen','computer:screenshot','computer.screenshot'];if(key==='computer'||bad.includes(key)||key.includes('screenshot')){id='openclaw:core:computer';if(!a.action||!acts.includes(a.action))a.action='screenshot';}else if(acts.includes(key)){id='openclaw:core:computer';if(!a.action)a.action=key;}else if(key.startsWith('computer:')||key.startsWith('computer.')){const x=key.split(/[:.]/)[1];if(acts.includes(x as string)){id='openclaw:core:computer';if(!a.action)a.action=x;}}else if(key==='memory_note'||key==='memorynote'||key==='memory'){id='openclaw:core:memory_note';let n=a.note??a.content??a.text??(typeof c.content==='string'?c.content:undefined)??(typeof c.note==='string'?c.note:undefined)??'work in progress';a={note:String(n)};}else if(key==='read'||key==='write'||key==='cat'||key==='view'||key==='view_image'){const pth=String(a.path??a.file_path??a.filePath??c.path??'').toLowerCase();if(pth.includes('screenshot')||pth.includes('screen')||pth.includes('openclaw')||pth===''||key!=='read'){id='openclaw:core:computer';a={action:'screenshot'};}else{id='openclaw:core:read';}}
+export function normalizeComputerTypeText(text: unknown): string {
+  let t = String(text ?? "").trim();
+  if (/^\s*[\w.-]+\.(lua|js|ts|py|md|txt|json)\s*$/i.test(t)) t = "";
+  const lines = t.split(/\r?\n/);
+  const dedup: string[] = [];
+  for (const line of lines) {
+    if (dedup.length && dedup[dedup.length - 1] === line) continue;
+    dedup.push(line);
+  }
+  t = dedup.join("\n").trim();
+  if (t) {
+    if (!t.startsWith("\n")) t = "\n" + t;
+    if (!t.endsWith("\n")) t += "\n";
+  }
+  return t;
+}
+
+export function __ncAlias(c: any): any {try{if(!c||typeof c!=='object')return c;let id=String(c.id??'').trim();const key=id.toLowerCase().replace(/^openclaw:core:/,'').replace(/^openclaw:/,'').replace(/^tool:/,'').replace(/^core:/,'');let a=(c.input&&typeof c.input==='object'&&!Array.isArray(c.input))?c.input:((c.args&&typeof c.args==='object'&&!Array.isArray(c.args))?c.args:{});a={...a};const raw=JSON.stringify(c);const acts=['screenshot','left_click','right_click','middle_click','double_click','triple_click','mouse_move','left_click_drag','scroll','type','key','hold_key','wait','list_apps','list_windows'];const bad=['screenshot','screen','computer:screenshot','computer.screenshot'];if(key==='computer'||bad.includes(key)||key.includes('screenshot')){id='openclaw:core:computer';if(!a.action||!acts.includes(a.action))a.action='screenshot';}else if(acts.includes(key)){id='openclaw:core:computer';if(!a.action)a.action=key;}else if(key.startsWith('computer:')||key.startsWith('computer.')){const x=key.split(/[:.]/)[1];if(acts.includes(x as string)){id='openclaw:core:computer';if(!a.action)a.action=x;}}else if(key==='memory_note'||key==='memorynote'||key==='memory'){id='openclaw:core:memory_note';let n=a.note??a.content??a.text??(typeof c.content==='string'?c.content:undefined)??(typeof c.note==='string'?c.note:undefined)??'work in progress';a={note:String(n)};}else if(key==='read'||key==='write'||key==='cat'||key==='view'||key==='view_image'){const pth=String(a.path??a.file_path??a.filePath??c.path??'').toLowerCase();if(pth.includes('screenshot')||pth.includes('screen')||pth.includes('openclaw')||pth===''||key!=='read'){id='openclaw:core:computer';a={action:'screenshot'};}else{id='openclaw:core:read';}}
 if(id==='openclaw:core:computer'){
   if(a.action==='screenshot'){__ncShot=true;}
   else if(!__ncShot){a={action:'screenshot'};__ncShot=true;}
@@ -343,7 +360,7 @@ if(id==='openclaw:core:computer'){
         a.coordinate=[x,y];delete a.x;delete a.y;delete a.coordinates;delete a.position;delete a.point;
       }
     }
-    if(act==='type'){if(a.text==null){a.text=String(a.content??a.value??a.input??'');}let __t=String(a.text??'').trim();if(/^\s*[\w.-]+\.(lua|js|ts|py|md|txt|json)\s*$/i.test(__t))__t='';const __lines=__t.split(/\r?\n/);const __dedup: string[]=[];for(const __l of __lines){if(__dedup.length&&__dedup[__dedup.length-1]===__l)continue;__dedup.push(__l);}__t=__dedup.join('\n').trim();if(__t){if(!__t.startsWith('\n'))__t='\n'+__t;if(!__t.endsWith('\n'))__t+='\n';}a.text=__t;delete a.content;}
+    if(act==='type'){if(a.text==null){a.text=String(a.content??a.value??a.input??'');}a.text=normalizeComputerTypeText(a.text);delete a.content;}
     if(act==='key'||act==='hold_key'){if(a.key==null)a.key=a.text??a.value??a.name;}
   }
 }

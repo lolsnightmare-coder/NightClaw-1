@@ -23,4 +23,22 @@ describe("computer desktop state live prompt", () => {
     } as any);
     expect(tool.description).toContain("unknown");
   });
+
+  it("refreshes desktop state on each description read", () => {
+    let n = 0;
+    const tool = createComputerTool({
+      readDesktopState: () => {
+        n += 1;
+        return {
+          screenWidth: n === 1 ? 100 : 200,
+          screenHeight: n === 1 ? 100 : 200,
+          windows: [{ title: n === 1 ? "First" : "Second", active: true }],
+        };
+      },
+    } as any);
+    const first = tool.description;
+    const second = tool.description;
+    expect(first).toContain("First");
+    expect(second).toContain("Second");
+  });
 });

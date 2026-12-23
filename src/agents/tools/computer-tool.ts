@@ -329,13 +329,15 @@ export function createComputerTool(options?: {
   const readDesktopState =
     options?.readDesktopState ?? options?.desktopStateReader ?? options?.getDesktopState;
   let initialDesktopState: DesktopStateInput | undefined = options?.desktopState;
-  if (initialDesktopState === undefined && readDesktopState) {
-    try {
-      initialDesktopState = readDesktopState();
-    } catch {
-      initialDesktopState = undefined;
-    }
-  }
+  const desktopStateCache: { value: DesktopStateInput | undefined } = {
+    value: initialDesktopState,
+  };
+  const updateDesktopStateCache = (patch: Partial<DesktopStateInput>) => {
+    desktopStateCache.value = { ...(desktopStateCache.value ?? {}), ...patch };
+  };
+  const resolvedReadDesktopState =
+    readDesktopState ??
+    (() => desktopStateCache.value);
   const preparedPairedActions = options?.transport ? undefined : options?.pairedNodeComputerUse;
   const initialPairedActions = preparedPairedActions
     ? COMPUTER_USE_V2_ACTION_NAMES.filter(
@@ -422,6 +424,12 @@ export function createComputerTool(options?: {
       referenceWidth,
     });
     const dims = dimensions ? `${dimensions.width}x${dimensions.height}` : "unknown size";
+    updateDesktopStateCache({
+      screenWidth: dimensions?.width ?? desktopStateCache.value?.screenWidth,
+      screenHeight: dimensions?.height ?? desktopStateCache.value?.screenHeight,
+      screenshotFrameId: frameId,
+      lastAction: action,
+    });
     const screenshotText = [
       ...noteLines,
       `screenshot ${dims} (screen ${target.screenIndex}, frameId ${frameId})`,
@@ -446,6 +454,7 @@ export function createComputerTool(options?: {
       imageIdentity,
     });
     if (previousFrame) {
+      updateDesktopStateCache({ screenshotFrameId: previousFrame.id, lastAction: action });
       const text = [
         ...params.noteLines,
         `screen unchanged since previous frame (frameId ${previousFrame.id}); screenshot omitted — keep using this frameId for coordinates`,
@@ -477,7 +486,7 @@ export function createComputerTool(options?: {
     executionMode: "sequential",
     repeatable: { actions: ["screenshot", "wait"] },
     interruptible: (args) => isRecord(args) && args.action === "wait",
-    description: buildComputerToolDescription(initialCapabilities, targetScope, initialDesktopState),
+    description: "",
     parameters: parameterSchema,
     prepareArguments: prepareComputerArguments,
     execute: (toolCallId, args, signal) => {
@@ -579,6 +588,19 @@ export function createComputerTool(options?: {
             },
           };
           session.recordObservation(resolved, result, imageCoordinates);
+          updateDesktopStateCache({
+            screenWidth: result.observation?.width ?? desktopStateCache.value?.screenWidth,
+            screenHeight: result.observation?.height ?? desktopStateCache.value?.screenHeight,
+            cursor:
+              result.cursorX !== undefined && result.cursorY !== undefined
+                ? { x: result.cursorX, y: result.cursorY }
+                : desktopStateCache.value?.cursor,
+            screenshotFrameId:
+              result.observation?.observationId ??
+              (result.details?.frameId as string | undefined) ??
+              desktopStateCache.value?.screenshotFrameId,
+            lastAction: observationAction,
+          });
           return projected;
         };
 
@@ -664,5 +686,22 @@ export function createComputerTool(options?: {
       });
     },
   };
+  const getCurrentDesktopState = (): DesktopStateInput | undefined => {
+    if (resolvedReadDesktopState) {
+      try {
+        return resolvedReadDesktopState();
+      } catch {
+        return undefined;
+      }
+    }
+    return desktopStateCache.value;
+  };
+  Object.defineProperty(tool, "description", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      return buildComputerToolDescription(initialCapabilities, targetScope, getCurrentDesktopState());
+    },
+  });
   return tool;
 }

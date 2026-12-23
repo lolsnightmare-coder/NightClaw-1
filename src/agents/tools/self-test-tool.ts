@@ -16,7 +16,7 @@ export function createSelfTestTool(): AnyAgentTool {
     name: "self_test",
     displaySummary: "Run the project self-test and read the result",
     description:
-      "Run the project's self-test command and return its stdout, stderr, and exit status. Use when you want to verify a change.",
+      "Run the project's self-test command and return its stdout, stderr, and exit status. Use when you want to verify a change. Run it after changing code, read the failure, fix and run again.",
     parameters: Schema,
     execute: async (_toolCallId, rawArgs) => {
       const params = (rawArgs ?? {}) as Record<string, unknown>;

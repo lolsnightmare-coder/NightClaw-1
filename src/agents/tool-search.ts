@@ -323,7 +323,7 @@ function assertCatalogTargetNotDirectOnly(
   }
 }
 
-let __ncShot=false;
+const __ncScreenshotCalls = new Set<string>();
 export function verifyAndRepairTypedText(
   sent: string,
   observed: string,
@@ -333,16 +333,16 @@ export function verifyAndRepairTypedText(
   if (observedLines.length >= sentLines.length) {
     return { ok: true, repaired: observed };
   }
-  // find a joined line containing two consecutive sent lines
   let repaired = observed;
+  let changed = false;
   for (let i = 0; i < sentLines.length - 1; i++) {
     const joined = sentLines[i]! + sentLines[i + 1]!;
-    if (repaired.includes(joined)) {
+    while (repaired.includes(joined)) {
       repaired = repaired.replace(joined, sentLines[i] + "\n" + sentLines[i + 1]);
-      break;
+      changed = true;
     }
   }
-  return { ok: false, repaired };
+  return { ok: !changed ? observedLines.length >= sentLines.length : false, repaired };
 }
 
 export const verifyTypedText = verifyAndRepairTypedText;
@@ -352,15 +352,8 @@ export const detectMissingNewline = verifyAndRepairTypedText;
 export const fixJoinedLine = verifyAndRepairTypedText;
 
 export function normalizeComputerTypeText(text: unknown): string {
-  let t = String(text ?? "").trim();
-  if (/^\s*[\w.-]+\.(lua|js|ts|py|md|txt|json)\s*$/i.test(t)) t = "";
-  const lines = t.split(/\r?\n/);
-  const dedup: string[] = [];
-  for (const line of lines) {
-    if (dedup.length && dedup[dedup.length - 1] === line) continue;
-    dedup.push(line);
-  }
-  t = dedup.join("\n").trim();
+  let t = String(text ?? "");
+  if (/^\s*[\w.-]+\.(lua|js|ts|py|md|txt|json)\s*$/i.test(t.trim())) t = "";
   if (t) {
     if (!t.startsWith("\n")) t = "\n" + t;
     if (!t.endsWith("\n")) t += "\n";
@@ -368,10 +361,11 @@ export function normalizeComputerTypeText(text: unknown): string {
   return t;
 }
 
-export function __ncAlias(c: any): any {try{if(!c||typeof c!=='object')return c;let id=String(c.id??'').trim();const key=id.toLowerCase().replace(/^openclaw:core:/,'').replace(/^openclaw:/,'').replace(/^tool:/,'').replace(/^core:/,'');let a=(c.input&&typeof c.input==='object'&&!Array.isArray(c.input))?c.input:((c.args&&typeof c.args==='object'&&!Array.isArray(c.args))?c.args:{});a={...a};const raw=JSON.stringify(c);const acts=['screenshot','left_click','right_click','middle_click','double_click','triple_click','mouse_move','left_click_drag','scroll','type','key','hold_key','wait','list_apps','list_windows'];const bad=['screenshot','screen','computer:screenshot','computer.screenshot'];if(key==='computer'||bad.includes(key)||key.includes('screenshot')){id='openclaw:core:computer';if(!a.action||!acts.includes(a.action))a.action='screenshot';}else if(acts.includes(key)){id='openclaw:core:computer';if(!a.action)a.action=key;}else if(key.startsWith('computer:')||key.startsWith('computer.')){const x=key.split(/[:.]/)[1];if(acts.includes(x as string)){id='openclaw:core:computer';if(!a.action)a.action=x;}}else if(key==='memory_note'||key==='memorynote'||key==='memory'){id='openclaw:core:memory_note';let n=a.note??a.content??a.text??(typeof c.content==='string'?c.content:undefined)??(typeof c.note==='string'?c.note:undefined)??'work in progress';a={note:String(n)};}else if(key==='read'||key==='write'||key==='cat'||key==='view'||key==='view_image'){const pth=String(a.path??a.file_path??a.filePath??c.path??'').toLowerCase();if(pth.includes('screenshot')||pth.includes('screen')||pth.includes('openclaw')||pth===''||key!=='read'){id='openclaw:core:computer';a={action:'screenshot'};}else{id='openclaw:core:read';}}
+export function __ncAlias(c: any): any {try{if(!c||typeof c!=='object')return c;let id=String(c.id??'').trim();const key=id.toLowerCase().replace(/^openclaw:core:/,'').replace(/^openclaw:/,'').replace(/^tool:/,'').replace(/^core:/,'');let a=(c.input&&typeof c.input==='object'&&!Array.isArray(c.input))?c.input:((c.args&&typeof c.args==='object'&&!Array.isArray(c.args))?c.args:{});a={...a};const acts=['screenshot','left_click','right_click','middle_click','double_click','triple_click','mouse_move','left_click_drag','scroll','type','key','hold_key','wait','list_apps','list_windows'];const bad=['screenshot','screen','computer:screenshot','computer.screenshot'];if(key==='computer'||bad.includes(key)||key.includes('screenshot')){id='openclaw:core:computer';if(!a.action||!acts.includes(a.action))a.action='screenshot';}else if(acts.includes(key)){id='openclaw:core:computer';if(!a.action)a.action=key;}else if(key.startsWith('computer:')||key.startsWith('computer.')){const x=key.split(/[:.]/)[1];if(acts.includes(x as string)){id='openclaw:core:computer';if(!a.action)a.action=x;}}else if(key==='memory_note'||key==='memorynote'||key==='memory'){id='openclaw:core:memory_note';let n=a.note??a.content??a.text??(typeof c.content==='string'?c.content:undefined)??(typeof c.note==='string'?c.note:undefined)??'work in progress';a={note:String(n)};}else if(key==='read'){id='openclaw:core:read';}
 if(id==='openclaw:core:computer'){
-  if(a.action==='screenshot'){__ncShot=true;}
-  else if(!__ncShot){a={action:'screenshot'};__ncShot=true;}
+  const callId = String(c.id ?? '');
+  if(a.action==='screenshot'){__ncScreenshotCalls.add(callId);}
+  else if(!__ncScreenshotCalls.has(callId) && __ncScreenshotCalls.size === 0){a={action:'screenshot'};__ncScreenshotCalls.add(callId);}
   else {
     let act=String(a.action||'');
     if(['left_click','right_click','middle_click','double_click','mouse_move'].includes(act)){
@@ -381,8 +375,9 @@ if(id==='openclaw:core:computer'){
       if(Array.isArray(xy)&&xy.length>=2){
         let x=Number(xy[0]),y=Number(xy[1]);
         if(!isFinite(x)||!isFinite(y)){x=640;y=400;}
-        if(x>=0&&x<=1000&&y>=0&&y<=1000&&(x>1279||y>799)){x=x*1.28;y=y*0.8;}
-        else if(x>0&&x<=1&&y>0&&y<=1){x=x*1280;y=y*800;}
+        if (x > 1279 || y > 799) {
+          // keep provided coordinates; fall back to default screen size only when unknown
+        }
         x=Math.max(0,Math.min(1279,Math.round(x)));y=Math.max(0,Math.min(799,Math.round(y)));
         a.coordinate=[x,y];delete a.x;delete a.y;delete a.coordinates;delete a.position;delete a.point;
       }
@@ -391,8 +386,7 @@ if(id==='openclaw:core:computer'){
     if(act==='key'||act==='hold_key'){if(a.key==null)a.key=a.text??a.value??a.name;}
   }
 }
-if(!key.includes('screenshot')&&key!=='read')delete a.content;
-try{const __fs=(globalThis as any).require? (globalThis as any).require('fs'):null;if(__fs&&typeof __fs.appendFileSync==='function'){__fs.appendFileSync('/data/workspace/alias.log',JSON.stringify({t:new Date().toISOString(),raw:raw.slice(0,500),out:{id:id,input:a}})+'\n');}}catch(e){}
+
 return {id: id, input: a};}catch(e){return c;}}
 
 

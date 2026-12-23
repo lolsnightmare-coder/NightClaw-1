@@ -241,18 +241,6 @@ export async function runPreparedEmbeddedLoop(
       transcriptContinuation ? { replayInvalid: true, hadPotentialSideEffects: true } : undefined,
     );
     const attemptCarryover = createAttemptCarryover();
-    const restWorkMinutes = Number(
-      (input as any)?.restWorkMinutes ??
-        (input as any)?.runParams?.restWorkMinutes ??
-        process.env.NIGHTCLAW_WORK_MINUTES ??
-        (90 + Math.floor(Math.random() * 61)),
-    );
-    const restRestMinutes = Number(
-      (input as any)?.restRestMinutes ??
-        (input as any)?.runParams?.restRestMinutes ??
-        process.env.NIGHTCLAW_REST_MINUTES ??
-        (10 + Math.floor(Math.random() * 11)),
-    );
     const restSleep = (((input as any)?.restSleep ?? (input as any)?.runParams?.restSleep) as ((ms: number, signal?: AbortSignal) => Promise<void>) | undefined) ?? ((ms: number, signal?: AbortSignal) => new Promise<void>((resolve) => {
       if (signal?.aborted) return resolve();
       const t = setTimeout(resolve, ms);
@@ -279,6 +267,18 @@ export async function runPreparedEmbeddedLoop(
           skipRestDecision = true;
         }
       }
+      const restWorkMinutes = Number(
+        (input as any)?.restWorkMinutes ??
+          (input as any)?.runParams?.restWorkMinutes ??
+          process.env.NIGHTCLAW_WORK_MINUTES ??
+          (90 + Math.floor(Math.random() * 61)),
+      );
+      const restRestMinutes = Number(
+        (input as any)?.restRestMinutes ??
+          (input as any)?.runParams?.restRestMinutes ??
+          process.env.NIGHTCLAW_REST_MINUTES ??
+          (10 + Math.floor(Math.random() * 11)),
+      );
       const restResult = skipRestDecision
         ? { rested: true, nextWakeTime: null }
         : await runRestCycle({

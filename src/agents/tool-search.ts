@@ -324,32 +324,19 @@ function assertCatalogTargetNotDirectOnly(
 }
 
 const __ncScreenshotCalls = new Set<string>();
-export function verifyAndRepairTypedText(
-  sent: string,
-  observed: string,
-): { ok: boolean; repaired: string } {
-  const sentLines = sent.split(/\r?\n/).filter((l) => l.length > 0);
-  const observedLines = observed.split(/\r?\n/);
-  if (observedLines.length >= sentLines.length) {
-    return { ok: true, repaired: observed };
+let __ncLastScreenSize: { width: number; height: number } | null = null;
+
+export function recordNcScreenSize(width: unknown, height: unknown): void {
+  const w = Number(width);
+  const h = Number(height);
+  if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+    __ncLastScreenSize = { width: w, height: h };
   }
-  let repaired = observed;
-  let changed = false;
-  for (let i = 0; i < sentLines.length - 1; i++) {
-    const joined = sentLines[i]! + sentLines[i + 1]!;
-    while (repaired.includes(joined)) {
-      repaired = repaired.replace(joined, sentLines[i] + "\n" + sentLines[i + 1]);
-      changed = true;
-    }
-  }
-  return { ok: !changed ? observedLines.length >= sentLines.length : false, repaired };
 }
 
-export const verifyTypedText = verifyAndRepairTypedText;
-export const repairTypedText = verifyAndRepairTypedText;
-export const repairMissingNewline = verifyAndRepairTypedText;
-export const detectMissingNewline = verifyAndRepairTypedText;
-export const fixJoinedLine = verifyAndRepairTypedText;
+export function getNcScreenSize(): { width: number; height: number } | null {
+  return __ncLastScreenSize;
+}
 
 export function normalizeComputerTypeText(text: unknown): string {
   let t = String(text ?? "");
@@ -373,11 +360,20 @@ if(id==='openclaw:core:computer'){
       if(typeof xy==='string'){const m=xy.match(/-?\d+(\.\d+)?/g);if(m&&m.length>=2)xy=[Number(m[0]),Number(m[1])];}
       if(Array.isArray(xy)&&xy.length>=2){
         let x=Number(xy[0]),y=Number(xy[1]);
-        if(!isFinite(x)||!isFinite(y)){x=640;y=400;}
-        if (x > 1279 || y > 799) {
-          // keep provided coordinates; fall back to default screen size only when unknown
+        if(!isFinite(x)||!isFinite(y)){x=0;y=0;}
+        const size=__ncLastScreenSize;
+        const normalized = size !== null && x >= 0 && x <= 1000 && y >= 0 && y <= 1000;
+        if (normalized && size) {
+          x = Math.round((x / 1000) * size.width);
+          y = Math.round((y / 1000) * size.height);
         }
-        x=Math.max(0,Math.min(1279,Math.round(x)));y=Math.max(0,Math.min(799,Math.round(y)));
+        if (size) {
+          x = Math.max(0, Math.min(size.width - 1, Math.round(x)));
+          y = Math.max(0, Math.min(size.height - 1, Math.round(y)));
+        } else {
+          x = Math.round(x);
+          y = Math.round(y);
+        }
         a.coordinate=[x,y];delete a.x;delete a.y;delete a.coordinates;delete a.position;delete a.point;
       }
     }

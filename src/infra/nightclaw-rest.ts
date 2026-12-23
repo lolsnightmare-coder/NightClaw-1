@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import fsSync from "node:fs";
 import path from "node:path";
 
 export type NightclawRestConfig = {
@@ -9,6 +10,10 @@ export type NightclawRestConfig = {
 export type RestDecisionInput = {
   now?: number;
   lastWorkStartMs?: number;
+  savedLastWorkStartMs?: number;
+  stateLastWorkStartMs?: number;
+  restStateLastWorkStartMs?: number;
+  stateFile?: string;
   workMinutes?: number;
   restMinutes?: number;
   // real progress: number of completed tasks / total, 0..1
@@ -20,6 +25,8 @@ export type RestDecisionInput = {
 export type RestDecision = {
   shouldRest: boolean;
   reason: string;
+  lastWorkStartMsMissing?: boolean;
+  lastWorkStartMsSource?: "provided" | "saved" | "missing";
   workElapsedMs: number;
   workLimitMs: number;
   restMs: number;
@@ -47,8 +54,29 @@ export function decideRest(input: RestDecisionInput = {}): RestDecision {
   });
   const workLimitMs = workMinutes * 60 * 1000;
   const restMs = restMinutes * 60 * 1000;
-  const lastStart = input.lastWorkStartMs ?? now;
+
+  let savedLastWorkStartMs = input.savedLastWorkStartMs ?? input.stateLastWorkStartMs ?? input.restStateLastWorkStartMs;
+  if (savedLastWorkStartMs === undefined && typeof input.stateFile === "string") {
+    try {
+      const raw = fsSync.readFileSync(input.stateFile, "utf8");
+      const parsed = JSON.parse(raw) as { lastWorkStartMs?: unknown };
+      if (typeof parsed.lastWorkStartMs === "number") savedLastWorkStartMs = parsed.lastWorkStartMs;
+    } catch {
+      // ignore
+    }
+  }
+
+  const provided = typeof input.lastWorkStartMs === "number";
+  const saved = !provided && typeof savedLastWorkStartMs === "number";
+  const lastWorkStartMsMissing = !provided && !saved;
+  const resolvedLastStart = provided
+    ? input.lastWorkStartMs!
+    : saved
+      ? savedLastWorkStartMs!
+      : now;
+  const lastStart = resolvedLastStart;
   const workElapsedMs = Math.max(0, now - lastStart);
+  const lastWorkStartMsSource: "provided" | "saved" | "missing" = provided ? "provided" : saved ? "saved" : "missing";
 
   let shouldRest = false;
   let reason = "continue working";
@@ -61,9 +89,21 @@ export function decideRest(input: RestDecisionInput = {}): RestDecision {
     shouldRest = true;
     reason = "task complete";
   }
+  if (lastWorkStartMsMissing && !shouldRest && reason === "continue working") {
+    reason = "last work start missing";
+  }
 
   const nextWakeTime = shouldRest ? calculateNextWakeTime(now, restMinutes) : null;
-  return { shouldRest, reason, workElapsedMs, workLimitMs, restMs, nextWakeTime };
+  return {
+    shouldRest,
+    reason,
+    workElapsedMs,
+    workLimitMs,
+    restMs,
+    nextWakeTime,
+    lastWorkStartMsMissing,
+    lastWorkStartMsSource,
+  };
 }
 
 export async function saveNextWakeTime(

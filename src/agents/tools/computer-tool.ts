@@ -26,6 +26,7 @@ import { markToolExecutionRefused } from "../tool-effect-receipt.js";
 import { sanitizeContentBlocksImages } from "../tool-images.js";
 import { type AnyAgentTool, readFiniteNumberParam, readToolStringParam } from "./common.js";
 import { ComputerToolSession } from "./computer-tool-node.js";
+import { recordNcScreenSize } from "../tool-search.js";
 import { buildComputerActParams, isComputerActAction } from "./computer-tool-request.js";
 import {
   availableComputerActions,
@@ -601,6 +602,10 @@ export function createComputerTool(options?: {
               desktopStateCache.value?.screenshotFrameId,
             lastAction: observationAction,
           });
+          recordNcScreenSize(
+            result.observation?.width ?? desktopStateCache.value?.screenWidth,
+            result.observation?.height ?? desktopStateCache.value?.screenHeight,
+          );
           return projected;
         };
 

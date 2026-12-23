@@ -4,6 +4,7 @@ export type RestSchedulerOptions = {
   workMinutes?: number;
   restMinutes?: number;
   lastWorkStartMs?: number;
+  savedLastWorkStartMs?: number;
   progressRatio?: number;
   urgent?: boolean;
   stateFile?: string;
@@ -50,6 +51,8 @@ export async function runRestCycle(options: RestSchedulerOptions = {}): Promise<
   const decision = decideRest({
     now: Date.now(),
     lastWorkStartMs: options.lastWorkStartMs,
+    savedLastWorkStartMs: options.savedLastWorkStartMs,
+    stateFile: options.stateFile,
     workMinutes: options.workMinutes,
     restMinutes: options.restMinutes,
     progressRatio: options.progressRatio,

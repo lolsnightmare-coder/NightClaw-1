@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { __ncAlias, normalizeComputerTypeText, verifyAndRepairTypedText } from "./tool-search.js";
+import { __ncAlias, normalizeComputerTypeText } from "./tool-search.js";
 
 describe("nightclaw typing text normalization", () => {
   it("ends every line with a newline", () => {
@@ -16,14 +16,6 @@ describe("nightclaw typing text normalization", () => {
     const out = normalizeComputerTypeText(input);
     expect(out).not.toMatch(/\u001b\r/);
     expect(out).not.toMatch(/\u001b\n/);
-  });
-
-  it("detects and repairs a lost Return", () => {
-    const sent = "a\nb\nc\nd\ne\nf\ng\nh";
-    const observed = "a\nb\ncd\ne\nf\ng\nh"; // c and d joined
-    const res = verifyAndRepairTypedText(sent, observed);
-    expect(res.ok).toBe(false);
-    expect(res.repaired).toContain("c\nd");
   });
 
   it("normalizes a computer type call on the live path", () => {

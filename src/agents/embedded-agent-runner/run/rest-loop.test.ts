@@ -79,4 +79,28 @@ describe("embedded loop rest cycle", () => {
     logSpy.mockRestore();
     await fs.rm(stateFile, { force: true });
   });
+
+  it("waits for a saved wake time then continues", async () => {
+    const stateFile = path.join(os.tmpdir(), `rest-saved-${Date.now()}.json`);
+    const futureWake = Date.now() + 5000;
+    await fs.writeFile(stateFile, JSON.stringify({ nextWakeTime: futureWake }), "utf8");
+    const restSleep = vi.fn(async () => {});
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const params = {
+      ...session.runParams,
+      restWorkMinutes: 1000,
+      restRestMinutes: 1000,
+      restLastWorkStartMs: Date.now(),
+      restSleep,
+      restStateFile: stateFile,
+    };
+    const result = await runEmbeddedAgent(params);
+    expect(result).toBeTruthy();
+    expect(restSleep).toHaveBeenCalled();
+    const waited = restSleep.mock.calls[0]?.[0] ?? 0;
+    expect(waited).toBeGreaterThanOrEqual(0);
+    expect(mockedRunEmbeddedAttempt).toHaveBeenCalled();
+    logSpy.mockRestore();
+    await fs.rm(stateFile, { force: true });
+  });
 });

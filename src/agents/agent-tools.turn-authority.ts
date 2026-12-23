@@ -136,6 +136,12 @@ function admitToolOperations(tool: AnyAgentTool, admitted: AnyAgentTool): AnyAge
     : undefined;
 }
 
+function requiredFieldsFor(tool: AnyAgentTool): string[] {
+  return Array.isArray((tool.parameters as { required?: unknown } | undefined)?.required)
+    ? ((tool.parameters as { required?: unknown[] }).required as string[])
+    : [];
+}
+
 function splitScopedReadExecutor(tool: AnyAgentTool, gated: AnyAgentTool): AnyAgentTool["execute"] {
   return async (toolCallId, args, ...rest) => {
     const action = isRecord(args) ? readToolStringParam(args, "action") : undefined;
@@ -144,7 +150,7 @@ function splitScopedReadExecutor(tool: AnyAgentTool, gated: AnyAgentTool): AnyAg
         { name: tool.name, execute: (id, a, ...r) => tool.execute(id, a, ...r) },
         toolCallId,
         args,
-        [],
+        requiredFieldsFor(tool),
         1,
         rest,
       );
@@ -155,7 +161,7 @@ function splitScopedReadExecutor(tool: AnyAgentTool, gated: AnyAgentTool): AnyAg
       { name: gated.name, execute: (id, a, ...r) => gated.execute(id, a, ...r) },
       toolCallId,
       args,
-      [],
+      requiredFieldsFor(gated),
       1,
       rest,
     );

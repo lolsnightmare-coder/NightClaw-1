@@ -230,3 +230,4 @@ NightClaw is an independent fork of OpenClaw. It is not affiliated with, endorse
 ## License
 
 MIT. See [LICENSE](LICENSE).
+NightClaw now validates tool calls, exposes desktop state in prompts, lets the agent run self-tests and edit its own source, and reads its own saved rest wake time.

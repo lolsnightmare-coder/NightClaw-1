@@ -103,6 +103,7 @@ import { createRestDecisionTool } from "./tools/rest-decision-tool.js";
 import { resolveProgressCardVisibleInChat } from "./tools/progress-card-visibility.js";
 import { createScreenTool } from "./tools/screen-tool.js";
 import { createSecretsTool } from "./tools/secrets-tool.js";
+import { createSelfTestTool } from "./tools/self-test-tool.js";
 import { createSessionProjectTool } from "./tools/session-project-tool.js";
 import { createSessionStatusTool } from "./tools/session-status-tool.js";
 import { createSessionsCreateTool } from "./tools/sessions-create-tool.js";
@@ -653,6 +654,7 @@ function* createOpenClawToolsSteps(
     progressCardTool,
     memoryNoteTool,
     restDecisionTool,
+    createSelfTestTool(),
     ...swarmToolGroups.structuredOutput,
     ...(
       [

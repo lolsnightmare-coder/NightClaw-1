@@ -26,6 +26,7 @@ import { log } from "./logger.js";
 import type { EmbeddedPluginRuntimeRefresh } from "./plugin-runtime-refresh.js";
 import { createEmbeddedRunReplayState, replayMetadataFromState } from "./replay-state.js";
 import { runRestCycle } from "../../infra/nightclaw-rest-scheduler.js";
+import { readNextWakeTime } from "../../infra/nightclaw-rest.js";
 import { handleEmbeddedAssistantFailure } from "./run/assistant-failure.js";
 import { normalizeEmbeddedRunAttempt } from "./run/attempt-normalization.js";
 import { recoverEmbeddedRunAttempt } from "./run/attempt-recovery.js";
@@ -248,6 +249,12 @@ export async function runPreparedEmbeddedLoop(
       (params.workspaceDir ? `${params.workspaceDir}/memory/rest-wake.json` : undefined);
     let lastWorkStartMs = ((input as any)?.restLastWorkStartMs ?? (input as any)?.runParams?.restLastWorkStartMs ?? started) ?? Date.now();
     while (true) {
+      if (restStateFile) {
+        const savedWake = await readNextWakeTime(restStateFile);
+        if (savedWake !== null && savedWake > Date.now()) {
+          await restSleep(Math.max(0, savedWake - Date.now()));
+        }
+      }
       const restResult = await runRestCycle({
         lastWorkStartMs,
         workMinutes: restWorkMinutes,

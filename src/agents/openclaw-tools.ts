@@ -654,7 +654,7 @@ function* createOpenClawToolsSteps(
     progressCardTool,
     memoryNoteTool,
     restDecisionTool,
-    createSelfTestTool(),
+    createSelfTestTool({ cwd: workspaceDir }),
     ...swarmToolGroups.structuredOutput,
     ...(
       [

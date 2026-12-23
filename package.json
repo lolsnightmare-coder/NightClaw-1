@@ -234,10 +234,6 @@
     "!dist/plugin-sdk/provider-web-search-contract.d.ts",
     "!dist/plugin-sdk/qa-runner-runtime.d.ts",
     "!dist/plugin-sdk/realtime-bootstrap-context.d.ts",
-    "!dist/plugin-sdk/realtime-transcription.d.ts",
-    "!dist/plugin-sdk/realtime-voice-audio-queue.d.ts",
-    "!dist/plugin-sdk/realtime-voice-activation.d.ts",
-    "!dist/plugin-sdk/realtime-voice.d.ts",
     "!dist/plugin-sdk/reply-payload-testing.js",
     "!dist/plugin-sdk/reply-payload-testing.d.ts",
     "!dist/plugin-sdk/reply-reference.d.ts",
@@ -271,7 +267,6 @@
     "!dist/plugin-sdk/ssrf-dispatcher.d.ts",
     "!dist/plugin-sdk/ssrf-runtime-internal.d.ts",
     "!dist/plugin-sdk/string-normalization-runtime.d.ts",
-    "!dist/plugin-sdk/talk-config-runtime.d.ts",
     "!dist/plugin-sdk/target-resolver-runtime.d.ts",
     "!dist/plugin-sdk/test-env.js",
     "!dist/plugin-sdk/test-env.d.ts",
@@ -494,9 +489,7 @@
     "scripts/windows-cmd-helpers.mjs",
     "!dist/plugin-sdk/model-catalog-pricing.d.ts",
     "!dist/plugin-sdk/blob-runtime.d.ts",
-    "!dist/plugin-sdk/realtime-transcription-session.d.ts",
     "!dist/plugin-sdk/speech-provider.d.ts",
-    "!dist/plugin-sdk/realtime-voice-provider.d.ts",
     "!dist/plugin-sdk/provider-thinking-runtime.d.ts",
     "!dist/plugin-sdk/embedding-provider-adapter.d.ts",
     "!dist/plugin-sdk/agent-harness-registration.d.ts",
@@ -508,7 +501,6 @@
     "!dist/plugin-sdk/sqlite-worker-runtime.d.ts",
     "!dist/plugin-sdk/worker-task-server.d.ts",
     "!dist/plugin-sdk/media-ffmpeg.d.ts",
-    "!dist/plugin-sdk/realtime-voice-playback.d.ts",
     "!dist/plugin-sdk/text-grapheme.d.ts",
     "!dist/plugin-sdk/agent-harness-session-runtime.d.ts",
     "!dist/plugin-sdk/agent-harness-attempt-runtime.d.ts",
@@ -516,7 +508,6 @@
     "!dist/plugin-sdk/compiled-subprocess-testing.d.ts",
     "!dist/plugin-sdk/compiled-subprocess-testing.js",
     "!dist/plugin-sdk/memory-host-search.d.ts",
-    "!dist/plugin-sdk/realtime-transcription-provider.d.ts",
     "!dist/plugin-sdk/meeting-config.d.ts",
     "!dist/plugin-sdk/collection-input-runtime.d.ts",
     "!dist/plugin-sdk/http-response-runtime.d.ts",
@@ -845,9 +836,6 @@
     "./plugin-sdk/model-session-runtime": {
       "types": "./dist/plugin-sdk/model-session-runtime.d.ts",
       "default": "./dist/plugin-sdk/model-session-runtime.js"
-    },
-    "./plugin-sdk/talk-config-runtime": {
-      "default": "./dist/plugin-sdk/talk-config-runtime.js"
     },
     "./plugin-sdk/ssrf-policy": {
       "types": "./dist/plugin-sdk/ssrf-policy.d.ts",
@@ -1423,32 +1411,8 @@
       "types": "./dist/plugin-sdk/reply-history.d.ts",
       "default": "./dist/plugin-sdk/reply-history.js"
     },
-    "./plugin-sdk/realtime-transcription": {
-      "default": "./dist/plugin-sdk/realtime-transcription.js"
-    },
-    "./plugin-sdk/realtime-transcription-provider": {
-      "default": "./dist/plugin-sdk/realtime-transcription-provider.js"
-    },
-    "./plugin-sdk/realtime-transcription-session": {
-      "default": "./dist/plugin-sdk/realtime-transcription-session.js"
-    },
     "./plugin-sdk/realtime-bootstrap-context": {
       "default": "./dist/plugin-sdk/realtime-bootstrap-context.js"
-    },
-    "./plugin-sdk/realtime-voice-audio-queue": {
-      "default": "./dist/plugin-sdk/realtime-voice-audio-queue.js"
-    },
-    "./plugin-sdk/realtime-voice-activation": {
-      "default": "./dist/plugin-sdk/realtime-voice-activation.js"
-    },
-    "./plugin-sdk/realtime-voice": {
-      "default": "./dist/plugin-sdk/realtime-voice.js"
-    },
-    "./plugin-sdk/realtime-voice-playback": {
-      "default": "./dist/plugin-sdk/realtime-voice-playback.js"
-    },
-    "./plugin-sdk/realtime-voice-provider": {
-      "default": "./dist/plugin-sdk/realtime-voice-provider.js"
     },
     "./plugin-sdk/transcripts": {
       "default": "./dist/plugin-sdk/transcripts.js"

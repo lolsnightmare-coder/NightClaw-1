@@ -249,19 +249,24 @@ export async function runPreparedEmbeddedLoop(
       (params.workspaceDir ? `${params.workspaceDir}/memory/rest-wake.json` : undefined);
     let lastWorkStartMs = ((input as any)?.restLastWorkStartMs ?? (input as any)?.runParams?.restLastWorkStartMs ?? started) ?? Date.now();
     while (true) {
+      let skipRestDecision = false;
       if (restStateFile) {
         const savedWake = await readNextWakeTime(restStateFile);
         if (savedWake !== null && savedWake > Date.now()) {
           await restSleep(Math.max(0, savedWake - Date.now()));
+          lastWorkStartMs = Date.now();
+          skipRestDecision = true;
         }
       }
-      const restResult = await runRestCycle({
-        lastWorkStartMs,
-        workMinutes: restWorkMinutes,
-        restMinutes: restRestMinutes,
-        sleep: restSleep,
-        stateFile: restStateFile,
-      });
+      const restResult = skipRestDecision
+        ? { rested: true, nextWakeTime: Date.now() }
+        : await runRestCycle({
+            lastWorkStartMs,
+            workMinutes: restWorkMinutes,
+            restMinutes: restRestMinutes,
+            sleep: restSleep,
+            stateFile: restStateFile,
+          });
       if (restResult.rested) {
         lastWorkStartMs = Date.now();
       }

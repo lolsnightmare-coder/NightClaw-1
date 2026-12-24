@@ -413,7 +413,33 @@ export function createGatewayComputerService(options: {
     },
     revokeRunAuthority(authority: AgentRunDelegatedAuthority) {
       const runtime = current;
-      if (runtime?.execution?.owner === computerRunOwner(authority)) {
+      if (!runtime?.execution) {
+        return;
+      }
+      const targetOwner = computerRunOwner(authority);
+      let shouldRetire = runtime.execution.owner === targetOwner;
+      if (!shouldRetire) {
+        // A turn can close a child approval authority whose claim id differs
+        // from the root authority that first took the display. Match the run so
+        // the display is still released when that turn ends.
+        try {
+          const currentOwner = JSON.parse(runtime.execution.owner) as unknown;
+          const parsedTarget = JSON.parse(targetOwner) as unknown;
+          if (
+            Array.isArray(currentOwner) &&
+            Array.isArray(parsedTarget) &&
+            currentOwner[0] === "agent" &&
+            parsedTarget[0] === "agent" &&
+            currentOwner[1] === parsedTarget[1] &&
+            currentOwner[2] === parsedTarget[2]
+          ) {
+            shouldRetire = true;
+          }
+        } catch {
+          // Fall through; an unparseable owner is not retired by this path.
+        }
+      }
+      if (shouldRetire) {
         retireInBackground(runtime);
       }
     },

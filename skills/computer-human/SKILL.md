@@ -72,6 +72,14 @@ Use for desktop control, UI work, and any task where the screen must be observed
 - After pasting, read the screen to confirm the text arrived.
 - Never leave sensitive clipboard contents; clear by copying a harmless value when done.
 
+## General computer-use skills
+
+- Scroll a long list (file tree, page, or log) in small steps (3 to 5 wheel steps or PageDown), with a short wait between steps, and take a screenshot after each step until the target item is visible. Do not stop just because the item is off screen.
+- Click buttons, rows, tabs, and toggles one at a time, then wait for the result and take a screenshot before the next action.
+- Type text and press keyboard shortcuts (`ctrl+a`, `ctrl+end`, `ctrl+s`, `ctrl+f`, `enter`, `escape`, `tab`) one key at a time with short pauses; confirm the screen changed before the next key.
+- Work inside interactive programs in order: open the file, edit it, save, press Run, then read the screen. If a step fails, recover with a screenshot and retry once, or report and stop.
+- Take a screenshot after every action to check that it landed. Do not act on a stale screen.
+
 ## Typing
 
 - Use the typing profile for UI work. Default profile is `natural`.

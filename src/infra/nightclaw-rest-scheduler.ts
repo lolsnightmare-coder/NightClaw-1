@@ -1,6 +1,7 @@
 import { clearRestState, decideRest, logRestEnd, logRestStart, readNextWakeTime, saveNextWakeTime } from "./nightclaw-rest.js";
 
 export type RestSchedulerOptions = {
+  honorSavedWake?: boolean;
   workMinutes?: number;
   restMinutes?: number;
   lastWorkStartMs?: number;
@@ -30,8 +31,9 @@ export async function runRestCycle(options: RestSchedulerOptions = {}): Promise<
     ]);
   };
   // If a wake time was already saved (by the agent's own rest decision),
-  // resume from it instead of deciding again.
-  if (options.stateFile) {
+  // resume from it instead of deciding again. Interactive turns may opt out
+  // of honoring a stale saved wake so a user request is not blocked.
+  if (options.stateFile && options.honorSavedWake !== false) {
     const savedWake = await readNextWakeTime(options.stateFile);
     if (savedWake !== null && savedWake > Date.now()) {
       const startMsg = logRestStart(savedWake);

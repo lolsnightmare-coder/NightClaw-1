@@ -246,10 +246,15 @@ export async function runPreparedEmbeddedLoop(
       const t = setTimeout(resolve, ms);
       signal?.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
     }));
+    const explicitRestStateFile =
+      ((input as any)?.restStateFile ?? (input as any)?.runParams?.restStateFile) as string | undefined;
     const restStateFile =
-      (((input as any)?.restStateFile ?? (input as any)?.runParams?.restStateFile) as string | undefined) ??
+      explicitRestStateFile ??
       (params.workspaceDir ? `${params.workspaceDir}/memory/rest-wake.json` : undefined);
-    const savedState = restStateFile ? await readRestState(restStateFile) : null;
+    // A rest-wake file that comes from the workspace default may be stale from
+    // an earlier autonomous rest. Do not let it block a fresh user turn.
+    const honorSavedWake = explicitRestStateFile !== undefined;
+    const savedState = honorSavedWake && restStateFile ? await readRestState(restStateFile) : null;
     let lastWorkStartMs =
       (input as any)?.restLastWorkStartMs ??
       (input as any)?.runParams?.restLastWorkStartMs ??
@@ -258,7 +263,7 @@ export async function runPreparedEmbeddedLoop(
       Date.now();
     while (true) {
       let skipRestDecision = false;
-      if (restStateFile) {
+      if (restStateFile && honorSavedWake) {
         const savedWake = savedState?.nextWakeTime ?? (await readRestState(restStateFile))?.nextWakeTime ?? null;
         if (savedWake !== null && savedWake > Date.now()) {
           await restSleep(Math.max(0, savedWake - Date.now()), abortSignal);
@@ -282,6 +287,7 @@ export async function runPreparedEmbeddedLoop(
       const restResult = skipRestDecision
         ? { rested: true, nextWakeTime: null }
         : await runRestCycle({
+            honorSavedWake,
             lastWorkStartMs,
             workMinutes: restWorkMinutes,
             restMinutes: restRestMinutes,

@@ -9,38 +9,40 @@
     <style>
       :root {
         color-scheme: dark;
-        --bg: #111112;
-        --bg-soft: #18181a;
-        --panel: #1f1f22;
-        --panel-2: #28292c;
-        --border: #f2f4f619;
-        --text: #dfe2e5;
-        --text-2: #b0b5bb;
-        --muted: #6f747c;
+        --bg: #0f1113;
+        --bg-soft: #16181b;
+        --panel: #1c1f23;
+        --panel-2: #262a30;
+        --border: #ffffff14;
+        --text: #e6e9ed;
+        --text-2: #aeb4bc;
+        --muted: #6b7280;
         --accent: #3e9efb;
         --accent-2: #0171e3;
-        --ok: #a5f690;
-        --warn: #fbce03;
-        --danger: #ffb2b8;
-        --radius: 10px;
-        --radius-sm: 6px;
-        --sidebar: 232px;
+        --ok: #34d399;
+        --warn: #fbbf24;
+        --danger: #f87171;
+        --radius: 14px;
+        --radius-sm: 10px;
+        --rail: 64px;
+        --sheet: 260px;
+        --topbar: 52px;
       }
       html[data-theme="light"] {
         color-scheme: light;
-        --bg: #f1f4f7;
+        --bg: #f2f4f7;
         --bg-soft: #ffffff;
         --panel: #ffffff;
-        --panel-2: #f1f4f7;
-        --border: #05365919;
+        --panel-2: #eef1f5;
+        --border: #0a131714;
         --text: #0a1317;
         --text-2: #445564;
-        --muted: #a4b0bc;
+        --muted: #8a95a3;
         --accent: #0064e0;
         --accent-2: #0171e3;
-        --ok: #09441f;
-        --warn: #753f07;
-        --danger: #7b0210;
+        --ok: #16a34a;
+        --warn: #b45309;
+        --danger: #dc2626;
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
@@ -52,298 +54,599 @@
         font-size: 14px;
         line-height: 1.5;
         -webkit-font-smoothing: antialiased;
+        overflow: hidden;
       }
-      .shell {
-        display: grid;
-        grid-template-columns: var(--sidebar) minmax(0, 1fr);
-        min-height: 100vh;
+      button { font: inherit; cursor: pointer; }
+      .app {
+        display: flex;
+        height: 100vh;
+        height: 100dvh;
+        width: 100%;
+        overflow: hidden;
       }
-      aside.sidebar {
+      /* rail */
+      .rail {
+        width: var(--rail);
+        flex: none;
         background: var(--bg-soft);
         border-right: 1px solid var(--border);
-        padding: 16px 12px;
-        position: sticky;
-        top: 0;
-        height: 100vh;
-        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px 0;
+        gap: 6px;
+        z-index: 5;
       }
-      .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
-      .sidebar-brand svg { width: 28px; height: 28px; flex: none; border-radius: 6px; }
-      .sidebar-brand h1 { margin: 0; font-size: 0.95rem; font-weight: 600; }
-      .sidebar-brand p { margin: 0; color: var(--muted); font-size: 0.72rem; }
-      .sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
-      .sidebar-nav a {
-        display: block; padding: 8px 10px; border-radius: var(--radius-sm);
-        color: var(--text-2); text-decoration: none; font-size: 0.85rem;
+      .rail .avatar {
+        width: 40px; height: 40px;
+        border-radius: 50%;
+        background: var(--panel-2);
+        display: flex; align-items: center; justify-content: center;
+        margin-bottom: 6px;
+        border: 1px solid var(--border);
+        position: relative;
+      }
+      .rail .avatar svg { width: 22px; height: 22px; }
+      .rail .avatar .dot {
+        position: absolute; right: 0; bottom: 0;
+        width: 10px; height: 10px; border-radius: 50%;
+        background: var(--ok); border: 2px solid var(--bg-soft);
+      }
+      .rail .group { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+      .rail .spacer { flex: 1; }
+      .rail button.icon {
+        width: 44px; height: 44px;
+        border-radius: 12px;
+        border: none;
+        background: transparent;
+        color: var(--text-2);
+        display: flex; align-items: center; justify-content: center;
         transition: background 0.15s, color 0.15s;
       }
-      .sidebar-nav a:hover { background: var(--panel); color: var(--text); }
-      .sidebar-nav a.active { background: var(--panel-2); color: var(--text); }
-      .nav-group { color: var(--muted); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 12px 10px 4px; }
-      .sidebar-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.7rem; }
-      main.main { padding: 24px; max-width: 1200px; }
-      header.topbar {
-        display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-        padding: 0 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+      .rail button.icon:hover { background: var(--panel); color: var(--text); }
+      .rail button.icon.active { background: var(--panel-2); color: var(--text); }
+      .rail button.icon svg { width: 22px; height: 22px; }
+      .rail .bottom-group { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+      .rail .bottom-group button.icon { width: 40px; height: 40px; }
+      /* sessions sheet */
+      .sessions-sheet {
+        width: var(--sheet);
+        flex: none;
+        background: var(--panel);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
       }
-      .topbar-title { font-size: 1.1rem; font-weight: 600; }
-      .topbar-sub { color: var(--muted); font-size: 0.8rem; }
-      .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-2); }
-      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
-      .dot.on { background: var(--ok); }
-      .dot.off { background: var(--muted); }
-      .dot.err { background: var(--danger); }
-      button {
-        font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border);
-        padding: 8px 14px; border-radius: var(--radius-sm); cursor: pointer;
-        transition: background 0.15s, border-color 0.15s, color 0.15s;
-        font-size: 0.85rem; font-weight: 500;
+      .sessions-sheet.hidden { display: none; }
+      .sheet-header {
+        padding: 14px 12px 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
-      button:hover:not(:disabled) { background: var(--panel); border-color: var(--text-2); }
-      button.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
-      button.primary:hover:not(:disabled) { background: var(--text-2); color: var(--bg); }
-      button:disabled { opacity: 0.4; cursor: not-allowed; }
-      button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-      .banner { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.08); color: var(--text); display: none; font-size: 0.85rem; }
-      .banner.show { display: block; }
-      .grid { display: grid; gap: 16px; }
-      .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; background: var(--panel); min-width: 0; margin-bottom: 10px; }
-      .card h2 { margin: 0 0 8px; font-size: 0.7rem; font-weight: 500; color: var(--muted); letter-spacing: 0; text-transform: none; }
-      .metric { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-      .status-value { font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
-      .metric { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-      .status-value { font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
-      .sub { margin-top: 4px; color: var(--text-2); font-size: 0.8rem; overflow-wrap: anywhere; }
-      .bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin-top: 12px; }
-      .bar > span { display: block; height: 100%; width: 0%; background: var(--accent); transition: width 0.2s; }
-      .bar.total > span { background: var(--ok); }
-      .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-      .kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 6px 12px; font-size: 0.85rem; }
-      .kv dt { color: var(--muted); }
-      .kv dd { margin: 0; overflow-wrap: anywhere; color: var(--text); }
-      pre.note {
-        margin: 0; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-soft);
-        color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem;
-        max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5;
+      .sheet-header h2 { margin: 0; font-size: 1rem; font-weight: 600; flex: 1; }
+      .sheet-header button {
+        width: 32px; height: 32px; border-radius: 8px;
+        border: 1px solid var(--border); background: var(--panel-2);
+        color: var(--text-2); display: flex; align-items: center; justify-content: center;
       }
-      .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-      .notes-grid h3 { margin: 0 0 6px; font-size: 0.85rem; font-weight: 500; color: var(--text); }
-      .notes-grid .path { color: var(--muted); font-size: 0.7rem; margin-bottom: 6px; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .chat-log { max-height: 420px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
-      .chat-row { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-soft); font-size: 0.85rem; max-width: 100%; word-break: break-word; }
-      .chat-row.user { background: var(--panel-2); margin-left: auto; max-width: 85%; }
-      .chat-row.assistant { max-width: 90%; }
-      .chat-row.tool { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; color: var(--text-2); background: var(--bg); border: 1px solid var(--border); }
-      .chat-text { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
-      .chat-more { margin-top: 4px; font-size: 0.7rem; padding: 2px 8px; }
-      .toolcall { color: var(--text-2); font-size: 0.75rem; word-break: break-all; }
-      .tool-summary { color: var(--text); font-size: 0.8rem; word-break: break-word; }
-      .tool-details { margin-top: 4px; }
-      .tool-details summary { cursor: pointer; color: var(--muted); font-size: 0.75rem; }
-      .tool-output { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 0.7rem; margin: 4px 0 0; padding: 6px; background: var(--bg-soft); border-radius: var(--radius-sm); border: 1px solid var(--border); }
-      .chat-row.user { background: var(--panel-2); }
-      .chat-row.tool { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; color: var(--text-2); }
-      .chat-row .meta { color: var(--muted); font-size: 0.7rem; margin-bottom: 2px; }
-      .chat-row .toolcall { color: var(--text-2); }
-      .chat-row .result { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
-      .chat-input-row { display: flex; gap: 8px; margin-top: 12px; }
-      .chat-input-row input { flex: 1; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 8px 10px; border-radius: var(--radius-sm); font-size: 0.85rem; }
-      .chat-input-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-      .screen-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; min-height: 120px; display: flex; align-items: center; justify-content: center; }
+      .sheet-search {
+        padding: 0 12px 8px;
+      }
+      .sheet-search input {
+        width: 100%;
+        font: inherit; font-size: 0.85rem;
+        color: var(--text); background: var(--bg-soft);
+        border: 1px solid var(--border);
+        padding: 8px 10px; border-radius: 8px;
+      }
+      .sessions-list {
+        flex: 1; overflow: auto;
+        padding: 4px 8px;
+        display: flex; flex-direction: column; gap: 2px;
+      }
+      .session-row {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 10px; border-radius: 8px;
+        color: var(--text-2); font-size: 0.85rem;
+        cursor: pointer;
+      }
+      .session-row:hover { background: var(--panel-2); color: var(--text); }
+      .session-row.active { background: var(--panel-2); color: var(--text); }
+      .session-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+      .session-row .dot.ok { background: var(--ok); }
+      .session-row .dot.err { background: var(--danger); }
+      .session-row .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .session-row button.menu {
+        width: 24px; height: 24px; border: none; background: transparent;
+        color: var(--muted); display: flex; align-items: center; justify-content: center;
+        border-radius: 6px;
+      }
+      .session-row button.menu:hover { background: var(--panel-2); color: var(--text); }
+      .sheet-footer {
+        padding: 10px 12px;
+        border-top: 1px solid var(--border);
+      }
+      .branch-pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 10px; border-radius: 999px;
+        background: rgba(248, 113, 113, 0.12);
+        color: var(--danger);
+        font-size: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      /* main */
+      .main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .topbar {
+        height: var(--topbar);
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+      }
+      .topbar .hamburger {
+        width: 36px; height: 36px; border-radius: 50%;
+        border: 1px solid var(--border); background: var(--bg-soft);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--text);
+      }
+      .topbar .title {
+        flex: 1; font-size: 1rem; font-weight: 600;
+      }
+      .topbar .actions {
+        width: 36px; height: 36px; border-radius: 50%;
+        border: 1px solid var(--border); background: var(--bg-soft);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--text);
+      }
+      .progress-line {
+        height: 2px; background: var(--panel-2);
+      }
+      .progress-line > span {
+        display: block; height: 100%; width: 40%;
+        background: var(--accent);
+      }
+      .content {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 12px;
+        padding-bottom: 80px;
+      }
+      .view { display: none; }
+      .view.active { display: block; }
+      /* chat */
+      .chat-log {
+        display: flex; flex-direction: column; gap: 10px;
+        max-width: 760px; margin: 0 auto;
+      }
+      .msg-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 14px;
+        max-width: 100%;
+      }
+      .msg-card.user { background: var(--panel-2); margin-left: auto; max-width: 88%; }
+      .msg-card.assistant { max-width: 92%; }
+      .msg-meta {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 0.72rem; color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .msg-meta .role { font-weight: 600; color: var(--text-2); }
+      .msg-body { font-size: 0.9rem; line-height: 1.55; }
+      .msg-body h1, .msg-body h2, .msg-body h3 { margin: 8px 0 4px; line-height: 1.3; }
+      .msg-body h1 { font-size: 1.15rem; }
+      .msg-body h2 { font-size: 1.05rem; }
+      .msg-body h3 { font-size: 0.95rem; }
+      .msg-body p { margin: 6px 0; }
+      .msg-body ul, .msg-body ol { margin: 6px 0; padding-left: 20px; }
+      .msg-body li { margin: 2px 0; }
+      .msg-body pre {
+        background: var(--bg-soft); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px; overflow: auto;
+        font-size: 0.78rem; margin: 8px 0;
+      }
+      .msg-body code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.85em;
+      }
+      .msg-body :not(pre) > code {
+        background: var(--bg-soft); padding: 1px 5px; border-radius: 4px;
+        border: 1px solid var(--border);
+      }
+      .msg-body a { color: var(--accent); }
+      .msg-actions {
+        display: flex; gap: 6px; margin-top: 8px;
+        flex-wrap: wrap;
+      }
+      .msg-actions button {
+        width: 28px; height: 28px; border-radius: 6px;
+        border: none; background: transparent; color: var(--muted);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.75rem;
+      }
+      .msg-actions button:hover { background: var(--panel-2); color: var(--text); }
+      .toolcall-row {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.75rem; color: var(--text-2);
+        background: var(--bg); border: 1px solid var(--border);
+        border-radius: 8px; padding: 8px 10px; margin: 6px 0;
+      }
+      .toolcall-row summary { cursor: pointer; color: var(--muted); }
+      .toolcall-row pre {
+        max-height: 180px; overflow: auto; white-space: pre-wrap;
+        word-break: break-word; font-size: 0.7rem; margin: 6px 0 0;
+        background: var(--bg-soft); padding: 6px; border-radius: 6px;
+        border: 1px solid var(--border);
+      }
+      .failed-reply {
+        background: rgba(248, 113, 113, 0.08);
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        border-radius: var(--radius);
+        padding: 12px 14px;
+        max-width: 92%;
+      }
+      .failed-reply .fr-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+      .failed-reply .fr-icon {
+        width: 20px; height: 20px; border-radius: 50%;
+        background: var(--danger); color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.7rem; font-weight: 700; flex: none;
+      }
+      .failed-reply .fr-title { font-weight: 600; font-size: 0.9rem; }
+      .failed-reply .fr-line { font-size: 0.8rem; color: var(--text-2); margin-bottom: 8px; }
+      .failed-reply .fr-actions { display: flex; gap: 8px; }
+      .failed-reply .fr-actions button {
+        padding: 6px 12px; border-radius: 8px; font-size: 0.8rem;
+        border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      }
+      .failed-reply .fr-actions button.primary {
+        background: var(--danger); color: #fff; border-color: var(--danger);
+      }
+      /* composer */
+      .composer {
+        position: fixed; left: 0; right: 0; bottom: 0;
+        padding: 10px 12px;
+        background: linear-gradient(to top, var(--bg) 60%, transparent);
+        z-index: 6;
+      }
+      .composer-pill {
+        max-width: 760px; margin: 0 auto;
+        display: flex; align-items: center; gap: 6px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 6px 6px 8px;
+      }
+      .composer-pill button {
+        width: 34px; height: 34px; border-radius: 50%;
+        border: none; background: transparent; color: var(--text-2);
+        display: flex; align-items: center; justify-content: center;
+        flex: none;
+      }
+      .composer-pill button:hover { background: var(--panel-2); color: var(--text); }
+      .composer-pill button.send {
+        background: var(--accent); color: #fff;
+      }
+      .composer-pill button.send:hover { background: var(--accent-2); }
+      .composer-pill input {
+        flex: 1; min-width: 0;
+        font: inherit; font-size: 0.9rem;
+        color: var(--text); background: transparent;
+        border: none; outline: none;
+        padding: 6px 4px;
+      }
+      /* screen */
+      .screen-wrap {
+        background: var(--bg); border: 1px solid var(--border);
+        border-radius: var(--radius-sm); overflow: hidden;
+        min-height: 120px; display: flex; align-items: center; justify-content: center;
+      }
       .screen-wrap img { max-width: 100%; display: none; }
       .screen-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
       .screen-controls label { color: var(--muted); font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; }
-      .screen-controls input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 8px; border-radius: var(--radius-sm); font-size: 0.8rem; width: 70px; }
-      footer { margin-top: 24px; color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 16px; }
-      @media (max-width: 860px) {
-        .shell { grid-template-columns: 1fr; }
-        aside.sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
-        .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .notes-grid { grid-template-columns: 1fr; }
+      .screen-controls input {
+        font: inherit; color: var(--text); background: var(--panel-2);
+        border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px;
+        font-size: 0.8rem; width: 70px;
       }
-      @media (max-width: 640px) {
-        aside.sidebar { display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; overflow-x: auto; }
-        .sidebar-brand { border-bottom: none; padding: 0; margin: 0; flex: none; }
-        .sidebar-brand p { display: none; }
-        .sidebar-nav { flex-direction: row; gap: 4px; flex: 1; overflow-x: auto; }
-        .nav-group { display: none; }
-        .sidebar-nav a { padding: 6px 10px; white-space: nowrap; font-size: 0.8rem; }
-        .sidebar-foot { display: none; }
-        main.main { padding: 10px; }
-        .topbar { padding: 0 0 8px; margin-bottom: 10px; }
-        .grid.cols-4, .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-        .card { padding: 10px; margin-bottom: 8px; }
-        .chat-row.user { max-width: 92%; }
-        .chat-row.assistant { max-width: 100%; }
-        .screen-controls input { width: 52px; }
+      .screen-controls button {
+        padding: 6px 12px; border-radius: 8px; font-size: 0.8rem;
+        border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
       }
-      @media (max-width: 560px) {
-        main.main { padding: 16px; }
+      .screen-controls button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+      /* cards / details */
+      .card {
+        border: 1px solid var(--border); border-radius: var(--radius);
+        padding: 12px; background: var(--panel); margin-bottom: 10px;
+      }
+      .card h2 { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+      .metric { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .status-value { font-size: 0.9rem; font-weight: 600; }
+      .sub { margin-top: 4px; color: var(--text-2); font-size: 0.8rem; overflow-wrap: anywhere; }
+      .kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; font-size: 0.85rem; }
+      .kv dt { color: var(--muted); }
+      .kv dd { margin: 0; overflow-wrap: anywhere; color: var(--text); }
+      pre.note {
+        margin: 0; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+        background: var(--bg-soft); color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.75rem; max-height: 240px; overflow: auto;
+        white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5;
+      }
+      .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .notes-grid h3 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 500; color: var(--text); }
+      .notes-grid .path { color: var(--muted); font-size: 0.7rem; margin-bottom: 6px; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .grid { display: grid; gap: 10px; }
+      .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .row button {
+        padding: 8px 14px; border-radius: 8px; font-size: 0.85rem;
+        border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      }
+      .row button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+      .banner { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.08); color: var(--text); display: none; font-size: 0.85rem; }
+      .banner.show { display: block; }
+      /* menu */
+      .menu {
+        position: absolute; top: 56px; right: 12px;
+        background: var(--panel); border: 1px solid var(--border);
+        border-radius: 10px; padding: 6px; min-width: 180px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 20;
+      }
+      .menu button {
+        display: block; width: 100%; text-align: left;
+        padding: 8px 10px; border: none; background: transparent;
+        color: var(--text); font-size: 0.85rem; border-radius: 6px;
+      }
+      .menu button:hover { background: var(--panel-2); }
+      /* drawer (mobile) */
+      .backdrop {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+        z-index: 30; display: none;
+      }
+      .backdrop.show { display: block; }
+      /* responsive */
+      @media (max-width: 767px) {
+        .rail, .sessions-sheet { position: fixed; top: 0; bottom: 0; z-index: 40; transform: translateX(-100%); transition: transform 0.2s; }
+        .sessions-sheet { left: var(--rail); }
+        .rail.open, .sessions-sheet.open { transform: translateX(0); }
+        .sessions-sheet.hidden { transform: translateX(-100%); }
+        .topbar .hamburger { display: flex; }
         .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; }
-        .kv { grid-template-columns: 1fr; }
+        .notes-grid { grid-template-columns: 1fr; }
+        .composer { padding: 8px 10px; }
+        .content { padding: 10px; padding-bottom: 76px; }
+        .msg-card.user { max-width: 94%; }
+        .msg-card.assistant { max-width: 100%; }
+      }
+      @media (min-width: 768px) {
+        .topbar .hamburger { display: none; }
       }
     </style>
   </head>
   <body>
-    <div class="shell">
-      <aside class="sidebar">
-        <div class="sidebar-brand">
+    <div class="app">
+      <aside class="rail" id="rail">
+        <div class="avatar">
           <!--NIGHTCLAW_LOGO-->
-          <div>
-            <h1>NightClaw</h1>
-            <p>Control UI</p>
-          </div>
+          <span class="dot"></span>
         </div>
-        <nav class="sidebar-nav" aria-label="Sections">
-          <div class="nav-group">Chat</div>
-          <a href="#chat">Chat</a>
-          <a href="#screen">Screen</a>
-          <div class="nav-group">Overview</div>
-          <a href="#overview">Overview</a>
-          <a href="#quota">Quota</a>
-          <a href="#details">Details</a>
-          <div class="nav-group">Memory</div>
-          <a href="#notes">Notes</a>
-        </nav>
-        <div class="sidebar-foot">NightClaw 1.0.0</div>
+        <div class="group">
+          <button class="icon active" data-view="chat" data-action="sessions" title="Chat" aria-label="Chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button class="icon" data-view="screen" title="Screen" aria-label="Screen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          </button>
+          <button class="icon" data-view="overview" title="Overview" aria-label="Overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </button>
+          <button class="icon" data-view="details" title="Details" aria-label="Details">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          </button>
+          <button class="icon" data-view="notes" title="Notes" aria-label="Notes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          </button>
+        </div>
+        <div class="spacer"></div>
+        <div class="bottom-group">
+          <button class="icon" title="Search" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button class="icon" title="New chat" aria-label="New chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button class="icon" title="Home" aria-label="Home" data-view="chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </button>
+          <button class="icon" title="Inbox" aria-label="Inbox" data-view="notes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+          </button>
+          <button class="icon" id="settings-btn" title="Settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="dot" style="position:absolute;right:6px;bottom:6px;width:8px;height:8px;border-radius:50%;background:var(--ok);border:2px solid var(--bg-soft);"></span>
+          </button>
+        </div>
+      </aside>
+
+      <aside class="sessions-sheet" id="sessions-sheet">
+        <div class="sheet-header">
+          <h2>Sessions</h2>
+          <button title="Filter" aria-label="Filter">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          </button>
+          <button title="New session" aria-label="New session">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="sheet-search">
+          <input id="session-search" type="search" placeholder="Search sessions" />
+        </div>
+        <div class="sessions-list" id="sessions-list"></div>
+        <div class="sheet-footer">
+          <span class="branch-pill">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+            nightclaw
+          </span>
+        </div>
       </aside>
 
       <main class="main">
         <header class="topbar">
-          <div class="top-actions">
-            <span class="pill" id="loop-pill"><span class="dot off" id="loop-dot"></span><span id="loop-pill-text">Loop idle</span></span>
-            <button id="theme-toggle" type="button" title="Switch light or dark theme">Light theme</button>
-            <button id="refresh" type="button">Refresh</button>
-          </div>
+          <button class="hamburger" id="hamburger" aria-label="Menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="title" id="session-title">Main session</div>
+          <button class="actions" id="actions-btn" aria-label="Actions">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+          </button>
         </header>
+        <div class="progress-line"><span></span></div>
 
         <div class="banner" id="error-banner" role="alert"></div>
 
-        <section class="card" id="chat" aria-label="Chat">
-          <h2>Chat</h2>
-          <div class="chat-log" id="chat-log" aria-live="polite"></div>
-          <div class="chat-input-row">
-            <input id="chat-input" type="text" placeholder="Message to agent" />
-            <button class="primary" id="chat-send" type="button">Send</button>
-          </div>
-          <div class="sub" id="chat-status">Loop idle</div>
-        </section>
+        <div class="content">
+          <section class="view active" data-view="chat">
+            <div class="chat-log" id="chat-log" aria-live="polite"></div>
+          </section>
 
-        <section class="card" id="screen" aria-label="Screen">
-          <h2>Screen</h2>
-          <div class="screen-wrap">
-            <img id="screen-img" alt="Live screen" />
-          </div>
-          <div class="screen-controls">
-            <button id="screen-refresh" type="button">Refresh</button>
-            <label>x <input id="screen-x" type="number" value="100" /></label>
-            <label>y <input id="screen-y" type="number" value="100" /></label>
-            <button id="screen-click" type="button">Click</button>
-            <input id="screen-text" type="text" placeholder="Type text" />
-            <button id="screen-type" type="button">Type</button>
-          </div>
-          <div class="sub" id="screen-status">Loading display…</div>
-        </section>
-
-        <section class="grid cols-4" id="overview" aria-label="Overview">
-          <article class="card">
-            <h2>Session</h2>
-            <div class="metric" id="session-id">—</div>
-            <div class="sub" id="day-key">Day —</div>
-          </article>
-          <article class="card">
-            <h2>Loop</h2>
-            <div class="status-value" id="loop-state">Idle</div>
-            <div class="sub" id="loop-detail">No error</div>
-          </article>
-          <article class="card">
-            <h2>Turns</h2>
-            <div class="metric" id="turns-today">0</div>
-            <div class="sub" id="turns-total">Total 0 turns</div>
-          </article>
-          <article class="card">
-            <h2>Next wake</h2>
-            <div class="metric" id="wake-at">None</div>
-            <div class="sub" id="resting-until">Not resting</div>
-          </article>
-        </section>
-
-        <section class="grid cols-2" id="quota" aria-label="Quota">
-          <article class="card">
-            <h2>Daily quota</h2>
-            <div class="metric" id="hours-today">0.00h</div>
-            <div class="sub" id="quota-today">Target —</div>
-            <div class="bar" aria-hidden="true"><span id="bar-today"></span></div>
-          </article>
-          <article class="card">
-            <h2>Mission total</h2>
-            <div class="metric" id="hours-total">0.00h</div>
-            <div class="sub" id="quota-total">Goal —</div>
-            <div class="bar total" aria-hidden="true"><span id="bar-total"></span></div>
-          </article>
-        </section>
-
-        <section class="grid cols-2" id="details" aria-label="Details">
-          <article class="card">
-            <h2>Agent</h2>
-            <dl class="kv">
-              <dt>Last stop</dt><dd id="stop-reason">—</dd>
-              <dt>Last error</dt><dd id="last-error">—</dd>
-              <dt>Last activity</dt><dd id="last-turn">—</dd>
-              <dt>Last result</dt><dd id="last-output">—</dd>
-              <dt>Model</dt><dd id="model-info">—</dd>
-              <dt>Workspace</dt><dd id="workspace">—</dd>
-            </dl>
-          </article>
-          <article class="card">
-            <h2>Loop control</h2>
-            <div class="row">
-              <button class="primary" id="start-loop" type="button">Start loop</button>
-              <button id="stop-loop" type="button">Stop loop</button>
-              <button id="reset-view" type="button">Refresh now</button>
+          <section class="view" data-view="screen">
+            <div class="card">
+              <h2>Screen</h2>
+              <div class="screen-wrap">
+                <img id="screen-img" alt="Live screen" />
+              </div>
+              <div class="screen-controls">
+                <button id="screen-refresh" type="button">Refresh</button>
+                <label>x <input id="screen-x" type="number" value="100" /></label>
+                <label>y <input id="screen-y" type="number" value="100" /></label>
+                <button id="screen-click" type="button">Click</button>
+                <input id="screen-text" type="text" placeholder="Type text" />
+                <button id="screen-type" type="button">Type</button>
+              </div>
+              <div class="sub" id="screen-status">Loading display…</div>
             </div>
-            <dl class="kv" style="margin-top: 12px">
-              <dt>Process</dt><dd id="process-info">Not started</dd>
-              <dt>State file</dt><dd id="state-file">—</dd>
-              <dt>Stop file</dt><dd id="stop-file">—</dd>
-            </dl>
-          </article>
-        </section>
+          </section>
 
-        <section class="card" id="notes" aria-label="Notes">
-          <h2>Memory and progress</h2>
-          <div class="notes-grid">
-            <div>
-              <h3>Memory note</h3>
-              <div class="path" id="memory-file-path">—</div>
-              <pre class="note" id="memory-note">No memory notes yet.</pre>
+          <section class="view" data-view="overview">
+            <div class="grid cols-2">
+              <article class="card">
+                <h2>Session</h2>
+                <div class="metric" id="session-id">—</div>
+                <div class="sub" id="day-key">Day —</div>
+              </article>
+              <article class="card">
+                <h2>Loop</h2>
+                <div class="status-value" id="loop-state">Idle</div>
+                <div class="sub" id="loop-detail">No error</div>
+              </article>
+              <article class="card">
+                <h2>Turns</h2>
+                <div class="metric" id="turns-today">0</div>
+                <div class="sub" id="turns-total">Total 0 turns</div>
+              </article>
+              <article class="card">
+                <h2>Next wake</h2>
+                <div class="metric" id="wake-at">None</div>
+                <div class="sub" id="resting-until">Not resting</div>
+              </article>
             </div>
-            <div>
-              <h3>Progress notes</h3>
-              <div class="path" id="progress-path">—</div>
-              <pre class="note" id="progress-notes">No progress notes yet.</pre>
-            </div>
-            <div>
-              <h3>Today's notes</h3>
-              <div class="path" id="daily-path">—</div>
-              <pre class="note" id="daily-notes">No notes for today yet.</pre>
-            </div>
-            <div>
-              <h3>Decision log</h3>
-              <div class="path" id="log-path">—</div>
-              <pre class="note" id="decision-log">No log entries yet.</pre>
-            </div>
-          </div>
-        </section>
+          </section>
 
-        <footer>
-          <span>NightClaw</span>
-        </footer>
+          <section class="view" data-view="details">
+            <div class="card">
+              <h2>Agent</h2>
+              <dl class="kv">
+                <dt>Last stop</dt><dd id="stop-reason">—</dd>
+                <dt>Last error</dt><dd id="last-error">—</dd>
+                <dt>Last activity</dt><dd id="last-turn">—</dd>
+                <dt>Last result</dt><dd id="last-output">—</dd>
+                <dt>Model</dt><dd id="model-info">—</dd>
+                <dt>Workspace</dt><dd id="workspace">—</dd>
+                <dt>Hours today</dt><dd id="hours-today">0.00h</dd>
+                <dt>Hours total</dt><dd id="hours-total">0.00h</dd>
+              </dl>
+            </div>
+            <div class="card">
+              <h2>Loop control</h2>
+              <div class="row">
+                <button class="primary" id="start-loop" type="button">Start loop</button>
+                <button id="stop-loop" type="button">Stop loop</button>
+                <button id="reset-view" type="button">Refresh now</button>
+              </div>
+              <dl class="kv" style="margin-top: 12px">
+                <dt>Process</dt><dd id="process-info">Not started</dd>
+                <dt>State file</dt><dd id="state-file">—</dd>
+                <dt>Stop file</dt><dd id="stop-file">—</dd>
+              </dl>
+            </div>
+          </section>
+
+          <section class="view" data-view="notes">
+            <div class="notes-grid">
+              <div class="card">
+                <h3>Memory note</h3>
+                <div class="path" id="memory-file-path">—</div>
+                <pre class="note" id="memory-note">No memory notes yet.</pre>
+              </div>
+              <div class="card">
+                <h3>Progress notes</h3>
+                <div class="path" id="progress-path">—</div>
+                <pre class="note" id="progress-notes">No progress notes yet.</pre>
+              </div>
+              <div class="card">
+                <h3>Today's notes</h3>
+                <div class="path" id="daily-path">—</div>
+                <pre class="note" id="daily-notes">No notes for today yet.</pre>
+              </div>
+              <div class="card">
+                <h3>Decision log</h3>
+                <div class="path" id="log-path">—</div>
+                <pre class="note" id="decision-log">No log entries yet.</pre>
+              </div>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
+
+    <div class="composer" id="composer">
+      <div class="composer-pill">
+        <button id="attach-btn" title="Attach" aria-label="Attach">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <input id="chat-input" type="text" placeholder="Message main" />
+        <button id="mic-btn" title="Voice" aria-label="Voice">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+        <button class="send" id="chat-send" title="Send" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="menu" id="actions-menu" hidden>
+      <button id="menu-start">Start loop</button>
+      <button id="menu-stop">Stop loop</button>
+      <button id="menu-refresh">Refresh</button>
+      <button id="menu-theme">Switch theme</button>
+    </div>
+
+    <div class="backdrop" id="backdrop"></div>
+
     <script src="/app.js" defer></script>
   </body>
 </html>

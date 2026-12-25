@@ -354,12 +354,34 @@
     renderSessions(status);
 
     // customize page
-    setText("c-model", `${text(model.provider)} · ${text(model.model)}`);
-    setText("c-baseurl", text(model.baseUrl));
-    setText("c-workspace", text(status.workspaceDir));
+    const setKvValue = (id, value, copy) => {
+      const el = byId(id);
+      if (!el) return;
+      el.classList.toggle("truncate", !!copy);
+      if (copy) {
+        el.textContent = "";
+        const span = document.createElement("span");
+        span.className = "kv-text";
+        span.textContent = value;
+        const btn = document.createElement("button");
+        btn.className = "copy-btn";
+        btn.type = "button";
+        btn.textContent = "Copy";
+        btn.addEventListener("click", () => { try { navigator.clipboard?.writeText(value); } catch {} });
+        const line = document.createElement("div");
+        line.className = "kv-line";
+        line.append(span, btn);
+        el.append(line);
+      } else {
+        el.textContent = value;
+      }
+    };
+    setKvValue("c-model", `${text(model.provider)} · ${text(model.model)}`, false);
+    setKvValue("c-baseurl", text(model.baseUrl), true);
+    setKvValue("c-workspace", text(status.workspaceDir), true);
     const gw = status.gateway || {};
-    setText("c-gateway", `${text(gw.host)}:${text(gw.port)}`);
-    setText("c-statedir", text(status.paths?.stateDir));
+    setKvValue("c-gateway", `${text(gw.host)}:${text(gw.port)}`, false);
+    setKvValue("c-statedir", text(status.paths?.stateDir), true);
     setText("c-theme", document.documentElement.dataset.theme === "dark" ? "Switch to light" : "Switch to dark");
 
     if (currentView === "usage") renderUsage();

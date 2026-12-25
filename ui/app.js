@@ -54,7 +54,7 @@
     const token = getToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
     const response = await fetch(url, { ...options, headers, cache: "no-store" });
-    if (response.status === 401) { showLogin(); }
+    if (response.status === 401) { setToken(""); showLogin(); }
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new Error((payload && payload.error) || `Request failed: HTTP ${response.status}`);
     return payload;
@@ -168,6 +168,7 @@
   byId("menu-start")?.addEventListener("click", () => { actionsMenu.hidden = true; startLoop(); });
   byId("menu-stop")?.addEventListener("click", () => { actionsMenu.hidden = true; stopLoop(); });
   byId("menu-refresh")?.addEventListener("click", () => { actionsMenu.hidden = true; refresh(); });
+  byId("menu-lock")?.addEventListener("click", () => { actionsMenu.hidden = true; setToken(""); showLogin(); });
   byId("menu-theme")?.addEventListener("click", () => { actionsMenu.hidden = true; const next = document.documentElement.dataset.theme === "light" ? "dark" : "light"; localStorage.setItem(THEME_KEY, next); applyTheme(next); });
   byId("start-loop")?.addEventListener("click", startLoop);
   byId("stop-loop")?.addEventListener("click", stopLoop);
@@ -1121,6 +1122,90 @@
     }
     renderInstalledSkills();
   };
+  const inspectSkillPack = async () => {
+    const input = byId("skill-pack-input");
+    const value = input?.value?.trim();
+    if (!value) return;
+    const list = byId("skill-pack-list");
+    if (list) list.textContent = "Loading...";
+    try {
+      const data = await fetchJson("/api/skills/pack", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: value.includes("/") && !value.startsWith("/") ? { type: "github", repo: value } : { type: "local", path: value } }) });
+      const skills = data?.skills || [];
+      if (list) {
+        list.innerHTML = skills.map((s) => `<label style="display:block;margin:4px 0;"><input type="checkbox" class="pack-skill" value="${escapeHtml(s.name)}" checked /> ${escapeHtml(s.name)} <span class="sub">${escapeHtml(s.description || "")}</span></label>`).join("") + `<div class="row" style="margin-top:8px;"><button id="pack-install-all" type="button" class="primary">Install whole pack</button><button id="pack-install-selected" type="button">Install selected</button></div>`;
+        const install = async (all) => {
+          const selected = all ? skills.map((s) => s.name) : Array.from(list.querySelectorAll(".pack-skill:checked")).map((c) => c.value);
+          try {
+            await fetchJson("/api/skills/pack/install", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: value.includes("/") && !value.startsWith("/") ? { type: "github", repo: value } : { type: "local", path: value }, selected }) });
+            await fetchSkills();
+            if (list) list.insertAdjacentHTML("beforeend", `<div class="sub" style="color:var(--ok);">Installed.</div>`);
+          } catch (error) {
+            if (list) list.insertAdjacentHTML("beforeend", `<div class="sub" style="color:var(--danger);">${escapeHtml(error instanceof Error ? error.message : String(error))}</div>`);
+          }
+        };
+        byId("pack-install-all")?.addEventListener("click", () => install(true));
+        byId("pack-install-selected")?.addEventListener("click", () => install(false));
+      }
+    } catch (error) {
+      if (list) list.textContent = error instanceof Error ? error.message : String(error);
+    }
+  };
+  byId("skill-pack-inspect")?.addEventListener("click", inspectSkillPack);
+
+  const fetchMarketplace = async () => {
+    const list = byId("mp-list");
+    const status = byId("mp-status");
+    if (status) status.textContent = "Loading...";
+    try {
+      const params = new URLSearchParams();
+      const q = byId("mp-search")?.value?.trim();
+      const cat = byId("mp-category")?.value;
+      const src = byId("mp-source")?.value;
+      const supported = byId("mp-supported")?.checked;
+      if (q) params.set("q", q);
+      if (cat) params.set("category", cat);
+      if (src) params.set("source", src);
+      if (supported) params.set("supported", "1");
+      const data = await fetchJson(`/api/plugins/marketplace?${params.toString()}`);
+      const entries = data?.entries || [];
+      if (list) {
+        list.innerHTML = entries.map((e) => `<div class="card" style="margin-bottom:6px;"><strong>${escapeHtml(e.name)}</strong> <span class="sub">${escapeHtml(e.description || "")}</span><div class="sub">${escapeHtml(e.author || "")} · ${escapeHtml(e.category || "")} · <span class="pstatus accepted">${escapeHtml(e.sourceBadge || e.sourceType || "")}</span></div><div class="row" style="margin-top:6px;"><button class="mp-install" data-name="${escapeHtml(e.name)}" type="button" class="primary">Install</button></div></div>`).join("") || "<div class=\"sub\">No plugins.</div>";
+        list.querySelectorAll(".mp-install").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const entry = entries.find((e) => e.name === btn.getAttribute("data-name"));
+            if (!entry) return;
+            try {
+              await fetchJson("/api/plugins/marketplace/install", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: entry.installSource }) });
+              if (status) status.textContent = "Installed (disabled until enabled).";
+            } catch (error) {
+              if (status) status.textContent = error instanceof Error ? error.message : String(error);
+            }
+          });
+        });
+      }
+      // populate filters
+      const cats = [...new Set(entries.map((e) => e.category).filter(Boolean))];
+      const srcs = [...new Set(entries.map((e) => e.sourceType).filter(Boolean))];
+      const catSel = byId("mp-category");
+      const srcSel = byId("mp-source");
+      if (catSel && catSel.options.length <= 1) cats.forEach((c) => { const o = document.createElement("option"); o.value = c; o.textContent = c; catSel.append(o); });
+      if (srcSel && srcSel.options.length <= 1) srcs.forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = s; srcSel.append(o); });
+      if (status) status.textContent = `${entries.length} plugins`;
+    } catch (error) {
+      if (status) status.textContent = error instanceof Error ? error.message : String(error);
+    }
+  };
+  byId("mp-refresh")?.addEventListener("click", fetchMarketplace);
+  byId("mp-search")?.addEventListener("input", () => { clearTimeout(window.__mpTimer); window.__mpTimer = setTimeout(fetchMarketplace, 300); });
+  byId("mp-category")?.addEventListener("change", fetchMarketplace);
+  byId("mp-source")?.addEventListener("change", fetchMarketplace);
+  byId("mp-supported")?.addEventListener("change", fetchMarketplace);
+  byId("mp-add")?.addEventListener("click", async () => {
+    const url = byId("mp-url")?.value?.trim();
+    if (!url) return;
+    try { await fetchJson("/api/plugins/marketplace/add", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) }); fetchMarketplace(); } catch (error) { showError(error); }
+  });
+
   const renderSkillResults = () => {
     const list = byId("skill-results");
     if (!list) return;
@@ -1158,13 +1243,14 @@
       list.appendChild(row);
     }
   };
+  let skillSearchTimer = 0;
   const searchSkills = async () => {
     const status = byId("skill-search-status");
     const q = byId("skill-search")?.value?.trim() || "";
     if (status) status.textContent = "Searching…";
     try {
       const data = await fetchJson(`/api/skills/search?q=${encodeURIComponent(q)}`);
-      skillResults = Array.isArray(data?.results) ? data.results : [];
+      skillResults = Array.isArray(data?.results) ? data.results : skillResults;
       if (status) {
         const errors = Array.isArray(data?.errors) ? data.errors : [];
         status.textContent = errors.length ? errors.join("; ") : `${skillResults.length} results.`;
@@ -1173,6 +1259,10 @@
     } catch (error) {
       if (status) status.textContent = error instanceof Error ? error.message : String(error);
     }
+  };
+  const debouncedSkillSearch = () => {
+    clearTimeout(skillSearchTimer);
+    skillSearchTimer = setTimeout(() => searchSkills(), 300);
   };
   const renderCustomize = () => {
     renderPlugins();
@@ -1241,6 +1331,7 @@
     }
   });
   byId("skill-search-btn")?.addEventListener("click", () => searchSkills());
+  byId("skill-search")?.addEventListener("input", debouncedSkillSearch);
   byId("skill-search")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); searchSkills(); } });
   document.querySelectorAll("#skill-chips button").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1303,7 +1394,16 @@
   // (kept hidden by default)
 
   // polling
-  refresh();
+  const boot = async () => {
+    try {
+      const status = await fetchJson("/api/auth/status");
+      if (status && status.authenticated) { hideLogin(); refresh(); }
+      else showLogin();
+    } catch {
+      showLogin();
+    }
+  };
+  boot();
   setInterval(() => { if (document.visibilityState !== "hidden") refresh(); }, 5000);
   setInterval(() => { if (document.visibilityState !== "hidden" && currentView === "chat") fetchChat(); }, 4000);
   setInterval(() => { if (document.visibilityState !== "hidden" && currentView === "screen") refreshScreen(); }, 1000);

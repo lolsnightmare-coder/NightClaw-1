@@ -55,6 +55,11 @@ export const DEFAULT_CONFIG = {
   gateway: {
     host: "127.0.0.1",
     port: 18789,
+    token: "",
+    requireAuthForLocal: false,
+    approveAll: false,
+    alwaysAllow: [],
+    approvalTimeoutMs: 30000,
   },
   memory: {
     dir: "",
@@ -283,6 +288,11 @@ export function normalizeConfig(raw, context) {
       1,
       65535,
     ),
+    token: String(merged.gateway.token ?? "").trim(),
+    requireAuthForLocal: merged.gateway.requireAuthForLocal === true,
+    approveAll: merged.gateway.approveAll === true,
+    alwaysAllow: Array.isArray(merged.gateway.alwaysAllow) ? merged.gateway.alwaysAllow.map(String) : [],
+    approvalTimeoutMs: numberOr(merged.gateway.approvalTimeoutMs, DEFAULT_CONFIG.gateway.approvalTimeoutMs, 1000, 600000),
   };
 
   const memoryDir = String(merged.memory.dir || "").trim();

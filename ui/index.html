@@ -440,6 +440,25 @@
       <button id="readonly-close" aria-label="Close">✕</button>
     </div>
 
+    <div id="login-overlay" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;max-width:360px;width:100%;">
+        <h2 style="margin:0 0 10px;">Unlock NightClaw</h2>
+        <p class="sub" style="margin-bottom:10px;">Paste your gateway token to continue.</p>
+        <input id="login-token" type="password" class="search-field" placeholder="Gateway token" style="margin-bottom:10px;" />
+        <button id="login-btn" class="primary" type="button" style="width:100%;">Unlock</button>
+        <div id="login-error" class="sub" style="color:var(--danger);margin-top:8px;"></div>
+      </div>
+    </div>
+    <div id="approval-card" class="hidden" style="position:fixed;bottom:16px;left:16px;right:16px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;z-index:90;max-width:420px;margin:0 auto;">
+      <div style="font-weight:600;margin-bottom:6px;">Approval needed</div>
+      <div id="approval-summary" class="sub" style="margin-bottom:8px;"></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;">
+        <button id="approval-allow" type="button" class="primary">Allow once</button>
+        <button id="approval-always" type="button">Always allow this tool</button>
+        <button id="approval-all" type="button">Always approve everything</button>
+        <button id="approval-deny" type="button">Deny</button>
+      </div>
+    </div>
     <div class="app">
       <aside class="rail" id="rail">
         <button class="avatar" id="agent-menu" aria-label="Agent menu">
@@ -630,7 +649,12 @@
                 <dt>Workspace</dt><dd id="c-workspace">—</dd>
                 <dt>Gateway</dt><dd id="c-gateway">—</dd>
                 <dt>State dir</dt><dd id="c-statedir">—</dd>
+                <dt>Gateway token</dt><dd id="c-token">— <button id="c-token-copy" type="button" class="copy-btn">Copy</button> <button id="c-token-regen" type="button" class="copy-btn">Regenerate</button></dd>
               </dl>
+              <div class="row" style="margin-bottom:10px;flex-wrap:wrap;">
+                <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="c-require-auth" /> Require auth for local</label>
+                <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="c-approve-all" /> Always approve everything</label>
+              </div>
               <div class="row" style="margin-bottom:12px;">
                 <button id="c-theme" type="button">Switch theme</button>
                 <button id="c-refresh" type="button">Refresh</button>
@@ -684,6 +708,17 @@
             </div>
           </section>
 
+          <section class="view" data-view="audit">
+            <div class="card">
+              <h2>Audit log</h2>
+              <div class="row" style="margin-bottom:8px;">
+                <input class="search-field" id="audit-tool" placeholder="Tool" style="flex:1;margin:0;" />
+                <input class="search-field" id="audit-date" placeholder="Date (YYYY-MM-DD)" style="flex:1;margin:0;" />
+                <button id="audit-refresh" type="button" class="primary">Refresh</button>
+              </div>
+              <div id="audit-list"></div>
+            </div>
+          </section>
           <section class="view" data-view="memory">
             <div class="card">
               <h2>Agent</h2>

@@ -165,7 +165,7 @@ test("Control UI screen endpoint returns 503 without a display tool", async () =
   const started = await (async () => {
     const { config } = makeConfig(tmp, {
       model: { baseUrl: "http://127.0.0.1:9999/v1", apiKey: "secret", model: "qwen" },
-      gateway: { host: "127.0.0.1", port: 18789 },
+      gateway: { host: "127.0.0.1", port: 18789, approveAll: true },
       loop: { workspaceDir: path.join(tmp, "workspace"), idleMs: 10, waitForWake: false },
     });
     const paths = makeLoopPaths(tmp, config);
@@ -221,7 +221,7 @@ test("Control UI screen endpoint captures and drives the display with fake tools
   const started = await (async () => {
     const { config } = makeConfig(tmp, {
       model: { baseUrl: "http://127.0.0.1:9999/v1", apiKey: "secret", model: "qwen" },
-      gateway: { host: "127.0.0.1", port: 18789 },
+      gateway: { host: "127.0.0.1", port: 18789, approveAll: true },
       loop: { workspaceDir: path.join(tmp, "workspace"), idleMs: 10, waitForWake: false },
     });
     const paths = makeLoopPaths(tmp, config);

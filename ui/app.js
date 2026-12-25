@@ -44,8 +44,17 @@
     banner.textContent = error instanceof Error ? error.message : String(error);
     banner.classList.add("show");
   };
+  const getToken = () => localStorage.getItem("nightclaw_token") || "";
+  const setToken = (token) => { if (token) localStorage.setItem("nightclaw_token", token); else localStorage.removeItem("nightclaw_token"); };
+  const showLogin = () => { const el = byId("login-overlay"); if (el) el.classList.remove("hidden"); };
+  const hideLogin = () => { const el = byId("login-overlay"); if (el) el.classList.add("hidden"); };
   const fetchJson = async (url, options) => {
-    const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store", ...options });
+    const headers = new Headers((options && options.headers) || {});
+    headers.set("Accept", "application/json");
+    const token = getToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    const response = await fetch(url, { ...options, headers, cache: "no-store" });
+    if (response.status === 401) { showLogin(); }
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new Error((payload && payload.error) || `Request failed: HTTP ${response.status}`);
     return payload;
@@ -90,7 +99,7 @@
   const copyText = async (value) => { try { await navigator.clipboard.writeText(value); } catch { /* ignore */ } };
 
   // views
-  const views = ["chat", "screen", "usage", "customize", "memory", "people", "automations", "new-session"];
+  const views = ["chat", "screen", "usage", "customize", "memory", "people", "automations", "new-session", "audit"];
   let currentView = "chat";
   let currentPeriod = "today";
   let cachedStatus = null;
@@ -108,13 +117,14 @@
       btn.classList.toggle("active", btn.getAttribute("data-view") === view);
     });
     const title = byId("page-title");
-    const titles = { chat: "Main session", screen: "Screen", usage: "Usage", customize: "Customize", memory: "Memory", people: "People", automations: "Automations", "new-session": "New session" };
+    const titles = { chat: "Main session", screen: "Screen", usage: "Usage", customize: "Customize", memory: "Memory", people: "People", automations: "Automations", "new-session": "New session", audit: "Audit log" };
     if (title) title.textContent = titles[view] || "Main session";
     if (title) title.classList.toggle("center", view === "usage" || view === "customize" || view === "automations");
     if (view === "screen") refreshScreen();
     if (view === "usage") renderUsage();
     if (view === "customize") renderCustomize();
     if (view === "memory") { /* already rendered via status/notes */ }
+    if (view === "audit") renderAudit();
   };
 
   // drawer
@@ -567,6 +577,53 @@
       renderChat(payload);
     } catch (error) { /* keep usable */ }
   };
+
+  const pollApprovals = async () => {
+    try {
+      const data = await fetchJson("/api/approvals");
+      const list = data?.approvals || [];
+      const card = byId("approval-card");
+      if (!list.length) { card?.classList.add("hidden"); return; }
+      const a = list[0];
+      card?.classList.remove("hidden");
+      const summary = byId("approval-summary");
+      if (summary) summary.textContent = `${a.tool}: ${a.argsSummary || a.summary || ""}`;
+      const allow = byId("approval-allow");
+      const always = byId("approval-always");
+      const all = byId("approval-all");
+      const deny = byId("approval-deny");
+      const decide = async (decision) => {
+        try { await fetchJson(`/api/approvals/${encodeURIComponent(a.id)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision }) }); } catch (error) { showError(error); }
+        pollApprovals();
+      };
+      if (allow) allow.onclick = () => decide("allow");
+      if (always) always.onclick = () => decide("always");
+      if (all) all.onclick = () => decide("all");
+      if (deny) deny.onclick = () => decide("deny");
+    } catch (error) { /* ignore */ }
+  };
+  setInterval(pollApprovals, 2000);
+  pollApprovals();
+
+  const renderAudit = async () => {
+    const list = byId("audit-list");
+    if (!list) return;
+    try {
+      const tool = byId("audit-tool")?.value?.trim();
+      const date = byId("audit-date")?.value?.trim();
+      const params = new URLSearchParams();
+      if (tool) params.set("tool", tool);
+      if (date) params.set("date", date);
+      const data = await fetchJson(`/api/audit?${params.toString()}`);
+      const entries = data?.entries || [];
+      list.innerHTML = entries.map((e) => `<div class="card" style="margin-bottom:6px;font-size:0.8rem;"><strong>${escapeHtml(e.tool)}</strong> <span class="sub">${escapeHtml(e.time || "")}</span><div>${escapeHtml(e.argsSummary || "")}</div><div class="sub">status: ${escapeHtml(e.status || "")} · approved: ${e.approved ? "yes" : "no"}</div></div>`).join("") || "<div class=\"sub\">No entries.</div>";
+    } catch (error) {
+      list.textContent = error instanceof Error ? error.message : String(error);
+    }
+  };
+  byId("audit-refresh")?.addEventListener("click", renderAudit);
+  byId("audit-tool")?.addEventListener("change", renderAudit);
+  byId("audit-date")?.addEventListener("change", renderAudit);
 
   const refresh = async () => {
     try {
@@ -1120,13 +1177,69 @@
   const renderCustomize = () => {
     renderPlugins();
     fetchSkills();
+    loadGatewayConfig();
   };
+  const loadGatewayConfig = async () => {
+    try {
+      const data = await fetchJson("/api/config");
+      const token = data?.token || "";
+      const el = byId("c-token");
+      if (el) {
+        // keep buttons
+        const buttons = el.querySelectorAll("button");
+        el.textContent = token || "—";
+        buttons.forEach((b) => el.append(" ", b));
+      }
+      const cfg = data?.config?.gateway || {};
+      const req = byId("c-require-auth");
+      if (req) req.checked = !!cfg.requireAuthForLocal;
+      const all = byId("c-approve-all");
+      if (all) all.checked = !!cfg.approveAll;
+    } catch (error) {
+      // ignore
+    }
+  };
+  byId("c-token-copy")?.addEventListener("click", async () => {
+    const data = await fetchJson("/api/config").catch(() => null);
+    if (data?.token) { try { await navigator.clipboard.writeText(data.token); } catch {} }
+  });
+  byId("c-token-regen")?.addEventListener("click", async () => {
+    try {
+      const data = await fetchJson("/api/gateway/token/regenerate", { method: "POST" });
+      const el = byId("c-token");
+      if (el && data?.token) {
+        const buttons = el.querySelectorAll("button");
+        el.textContent = data.token;
+        buttons.forEach((b) => el.append(" ", b));
+      }
+    } catch (error) { showError(error); }
+  });
+  byId("c-require-auth")?.addEventListener("change", async (event) => {
+    try { await fetchJson("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gateway: { requireAuthForLocal: event.target.checked } }) }); }
+    catch (error) { showError(error); }
+  });
+  byId("c-approve-all")?.addEventListener("change", async (event) => {
+    try { await fetchJson("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gateway: { approveAll: event.target.checked } }) }); }
+    catch (error) { showError(error); }
+  });
   byId("c-theme")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     localStorage.setItem(THEME_KEY, next);
     applyTheme(next);
   });
   byId("c-refresh")?.addEventListener("click", () => refresh());
+  byId("login-btn")?.addEventListener("click", async () => {
+    const token = byId("login-token")?.value?.trim();
+    const err = byId("login-error");
+    try {
+      await fetchJson("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      setToken(token);
+      hideLogin();
+      refresh();
+    } catch (error) {
+      if (err) err.textContent = error instanceof Error ? error.message : String(error);
+    }
+  });
   byId("skill-search-btn")?.addEventListener("click", () => searchSkills());
   byId("skill-search")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); searchSkills(); } });
   document.querySelectorAll("#skill-chips button").forEach((btn) => {

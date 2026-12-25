@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import http from "node:http";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { localDayKey } from "./mission.js";
@@ -8,6 +9,7 @@ import { captureScreenshot, runKeyboardAction, runMouseAction } from "./desktop.
 import { readLoopState } from "./loop-state.js";
 import { summarizeQuota } from "./quota.js";
 import { readJsonFile, readTextFile, sanitizeId, tailText, writeJsonFile } from "./util.js";
+import { redactConfig } from "./config.js";
 import { createPluginManager } from "./plugins/runtime.js";
 import { createSkillManager } from "./skills/runtime.js";
 
@@ -186,6 +188,65 @@ export async function startControlUiServer(options) {
   const port = options.port ?? config.gateway.port ?? 18789;
   const now = options.now ?? Date.now;
 
+  const configPath = options.configPath ?? config.configPath ?? env.NIGHTCLAW_CONFIG_PATH ?? path.join(paths.home ?? paths.stateDir, "nightclaw.json");
+  const readRawConfig = async () => {
+    try {
+      const parsed = JSON.parse(await fs.readFile(configPath, "utf8"));
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  };
+  const writeRawConfig = async (raw) => {
+    await fs.mkdir(path.dirname(configPath), { recursive: true });
+    await fs.writeFile(configPath, `${JSON.stringify(raw, null, 2)}\n`, "utf8");
+  };
+  const ensureToken = async () => {
+    if (typeof config.gateway.token === "string" && config.gateway.token) return config.gateway.token;
+    const raw = await readRawConfig();
+    if (raw.gateway && typeof raw.gateway.token === "string" && raw.gateway.token) {
+      config.gateway.token = raw.gateway.token;
+      return config.gateway.token;
+    }
+    const token = crypto.randomBytes(24).toString("hex");
+    raw.gateway = { ...(raw.gateway || {}), token };
+    await writeRawConfig(raw);
+    config.gateway.token = token;
+    return token;
+  };
+  await ensureToken();
+  const authRequired = () => {
+    if (!config.gateway.token) return false;
+    if (config.gateway.requireAuthForLocal === true) return true;
+    if (config.gateway.requireAuthForLocal === false) {
+      // Default: require auth unless this is a localhost dev server.
+      return host !== "127.0.0.1" && host !== "localhost" && host !== "::1";
+    }
+    return true;
+  };
+  const tokenMatches = (candidate) => {
+    const expected = String(config.gateway.token || "");
+    if (!expected || typeof candidate !== "string") return false;
+    const a = Buffer.from(candidate);
+    const b = Buffer.from(expected);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  };
+  const isAuthorized = (req) => {
+    if (!authRequired()) return true;
+    const header = req.headers.authorization;
+    if (typeof header === "string" && header.toLowerCase().startsWith("bearer ")) {
+      if (tokenMatches(header.slice(7).trim())) return true;
+    }
+    const cookie = req.headers.cookie;
+    if (typeof cookie === "string") {
+      for (const part of cookie.split(";")) {
+        const [name, ...rest] = part.trim().split("=");
+        if (name === "nc_token" && tokenMatches(decodeURIComponent(rest.join("=")))) return true;
+      }
+    }
+    return false;
+  };
+
   const [indexTemplate, appJs, logoSvg, pkg] = await Promise.all([
     fs.readFile(path.join(UI_DIR, "index.html"), "utf8"),
     fs.readFile(path.join(UI_DIR, "app.js"), "utf8"),
@@ -337,11 +398,83 @@ export async function startControlUiServer(options) {
     }
   };
 
+  const pendingApprovals = new Map();
+  const auditFile = path.join(paths.stateDir, "audit.jsonl");
+  const appendAudit = async (entry) => {
+    try {
+      await fs.mkdir(paths.stateDir, { recursive: true });
+      await fs.appendFile(auditFile, `${JSON.stringify({ time: new Date(now()).toISOString(), ...entry })}\n`, "utf8");
+    } catch {
+      // Audit failures never block the action.
+    }
+  };
+  const requestApproval = (tool, summary, args) => {
+    if (config.gateway.approveAll === true) return Promise.resolve({ approved: true, bypassed: true });
+    if (Array.isArray(config.gateway.alwaysAllow) && config.gateway.alwaysAllow.includes(tool)) {
+      return Promise.resolve({ approved: true, bypassed: true });
+    }
+    const id = crypto.randomUUID();
+    const timeoutMs = Number(config.gateway.approvalTimeoutMs ?? 30000);
+    return new Promise((resolve) => {
+      const entry = { id, tool, summary, argsSummary: shortArgs(args), createdAt: now(), status: "pending", resolve };
+      const timer = setTimeout(() => {
+        if (pendingApprovals.has(id)) {
+          pendingApprovals.delete(id);
+          entry.status = "timeout";
+          appendAudit({ tool, argsSummary: entry.argsSummary, status: "timeout", approved: false });
+          resolve({ approved: false, timeout: true });
+        }
+      }, timeoutMs);
+      entry.timer = timer;
+      pendingApprovals.set(id, entry);
+    });
+  };
+  const resolveApproval = (id, decision) => {
+    const entry = pendingApprovals.get(id);
+    if (!entry) return false;
+    clearTimeout(entry.timer);
+    pendingApprovals.delete(id);
+    const tool = entry.tool;
+    let approved = false;
+    const normalized = String(decision || "").toLowerCase();
+    if (["deny", "denied", "reject"].includes(normalized)) {
+      approved = false;
+    } else if (["always", "always-allow", "always_allow"].includes(normalized)) {
+      approved = true;
+      if (!config.gateway.alwaysAllow.includes(tool)) {
+        config.gateway.alwaysAllow = [...config.gateway.alwaysAllow, tool];
+        persistGatewayPatch({ alwaysAllow: config.gateway.alwaysAllow }).catch(() => {});
+      }
+    } else if (["all", "approve-all", "approve_all", "all-approve"].includes(normalized)) {
+      approved = true;
+      config.gateway.approveAll = true;
+      persistGatewayPatch({ approveAll: true }).catch(() => {});
+    } else {
+      approved = true;
+    }
+    entry.status = approved ? "approved" : "denied";
+    appendAudit({ tool, argsSummary: entry.argsSummary, status: entry.status, approved });
+    entry.resolve({ approved, decision: normalized });
+    return true;
+  };
+  const persistGatewayPatch = async (patch) => {
+    const raw = await readRawConfig();
+    raw.gateway = { ...(raw.gateway || {}), ...patch };
+    await writeRawConfig(raw);
+    config.gateway = { ...config.gateway, ...patch };
+  };
+
   const server = http.createServer(async (req, res) => {
     try {
       const method = req.method ?? "GET";
       const url = new URL(req.url ?? "/", "http://localhost");
       const pathname = url.pathname;
+      if (pathname.startsWith("/api/") && pathname !== "/api/auth/login") {
+        if (!isAuthorized(req)) {
+          sendJson(res, 401, { error: "unauthorized" });
+          return;
+        }
+      }
 
       if (method === "GET" && (pathname === "/" || pathname === "/index.html")) {
         sendText(res, 200, "text/html; charset=utf-8", indexHtml);
@@ -389,7 +522,7 @@ export async function startControlUiServer(options) {
         return;
       }
       if (method === "POST" && chatPostPaths.has(pathname)) {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -435,7 +568,7 @@ export async function startControlUiServer(options) {
         return;
       }
       if (method === "POST" && screenClickPaths.has(pathname)) {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -447,6 +580,12 @@ export async function startControlUiServer(options) {
         const y = Number(body?.y);
         if (!Number.isFinite(x) || !Number.isFinite(y)) {
           sendJson(res, 400, { error: "x and y are required" });
+          return;
+        }
+        const approval = await requestApproval("desktop click", `click at (${Math.trunc(x)}, ${Math.trunc(y)})`, { x, y });
+        if (!approval.approved) {
+          await appendAudit({ tool: "desktop click", argsSummary: shortArgs({ x, y }), status: approval.timeout ? "timeout" : "denied", approved: false });
+          sendJson(res, 403, { error: "approval denied" });
           return;
         }
         try {
@@ -455,6 +594,7 @@ export async function startControlUiServer(options) {
             env,
             platform: process.platform,
           });
+          await appendAudit({ tool: "desktop click", argsSummary: shortArgs({ x, y }), status: "ok", approved: true });
           sendJson(res, 200, { ok: true });
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
@@ -463,7 +603,7 @@ export async function startControlUiServer(options) {
       }
       const screenMovePaths = new Set(["/api/screen/move", "/api/move"]);
       if (method === "POST" && screenMovePaths.has(pathname)) {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -477,8 +617,11 @@ export async function startControlUiServer(options) {
           sendJson(res, 400, { error: "x and y are required" });
           return;
         }
+        const approval = await requestApproval("desktop move", `move to (${Math.trunc(x)}, ${Math.trunc(y)})`, { x, y });
+        if (!approval.approved) { await appendAudit({ tool: "desktop move", argsSummary: shortArgs({ x, y }), status: approval.timeout ? "timeout" : "denied", approved: false }); sendJson(res, 403, { error: "approval denied" }); return; }
         try {
           await runMouseAction({ params: { action: "move", x: Math.trunc(x), y: Math.trunc(y) }, env, platform: process.platform });
+          await appendAudit({ tool: "desktop move", argsSummary: shortArgs({ x, y }), status: "ok", approved: true });
           sendJson(res, 200, { ok: true });
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
@@ -487,7 +630,7 @@ export async function startControlUiServer(options) {
       }
       const screenDragPaths = new Set(["/api/screen/drag", "/api/drag"]);
       if (method === "POST" && screenDragPaths.has(pathname)) {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -505,8 +648,11 @@ export async function startControlUiServer(options) {
           sendJson(res, 400, { error: "from and to coordinates are required" });
           return;
         }
+        const approval = await requestApproval("desktop drag", `drag from (${Math.trunc(fromX)}, ${Math.trunc(fromY)}) to (${Math.trunc(toX)}, ${Math.trunc(toY)})`, { fromX, fromY, toX, toY });
+        if (!approval.approved) { await appendAudit({ tool: "desktop drag", argsSummary: shortArgs({ fromX, fromY, toX, toY }), status: approval.timeout ? "timeout" : "denied", approved: false }); sendJson(res, 403, { error: "approval denied" }); return; }
         try {
           await runMouseAction({ params: { action: "drag", from: { x: Math.trunc(fromX), y: Math.trunc(fromY) }, to: { x: Math.trunc(toX), y: Math.trunc(toY) } }, env, platform: process.platform });
+          await appendAudit({ tool: "desktop drag", argsSummary: shortArgs({ fromX, fromY, toX, toY }), status: "ok", approved: true });
           sendJson(res, 200, { ok: true });
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
@@ -515,7 +661,7 @@ export async function startControlUiServer(options) {
       }
       const screenDoubleClickPaths = new Set(["/api/screen/double-click", "/api/double-click"]);
       if (method === "POST" && screenDoubleClickPaths.has(pathname)) {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -529,8 +675,11 @@ export async function startControlUiServer(options) {
           sendJson(res, 400, { error: "x and y are required" });
           return;
         }
+        const approval = await requestApproval("desktop double_click", `double click at (${Math.trunc(x)}, ${Math.trunc(y)})`, { x, y });
+        if (!approval.approved) { await appendAudit({ tool: "desktop double_click", argsSummary: shortArgs({ x, y }), status: approval.timeout ? "timeout" : "denied", approved: false }); sendJson(res, 403, { error: "approval denied" }); return; }
         try {
           await runMouseAction({ params: { action: "double_click", x: Math.trunc(x), y: Math.trunc(y) }, env, platform: process.platform });
+          await appendAudit({ tool: "desktop double_click", argsSummary: shortArgs({ x, y }), status: "ok", approved: true });
           sendJson(res, 200, { ok: true });
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
@@ -538,7 +687,7 @@ export async function startControlUiServer(options) {
         return;
       }
       if (method === "POST" && screenTypePaths.has(pathname)) {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -551,12 +700,15 @@ export async function startControlUiServer(options) {
           sendJson(res, 400, { error: "text is required" });
           return;
         }
+        const approval = await requestApproval("desktop type", `type: ${text.slice(0, 80)}`, { text });
+        if (!approval.approved) { await appendAudit({ tool: "desktop type", argsSummary: shortArgs({ text }), status: approval.timeout ? "timeout" : "denied", approved: false }); sendJson(res, 403, { error: "approval denied" }); return; }
         try {
           await runKeyboardAction({
             params: { action: "type", text },
             env,
             platform: process.platform,
           });
+          await appendAudit({ tool: "desktop type", argsSummary: shortArgs({ text }), status: "ok", approved: true });
           sendJson(res, 200, { ok: true });
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
@@ -585,7 +737,7 @@ export async function startControlUiServer(options) {
         return;
       }
       if (method === "POST" && pathname === "/api/plugins/install") {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -593,10 +745,18 @@ export async function startControlUiServer(options) {
           sendJson(res, 400, { error: "invalid JSON body" });
           return;
         }
+        const summary = body?.url ? `install plugin from ${body.url}` : `install plugin from ${body?.path || ""}`;
+        const approval = await requestApproval("plugin install", summary, body || {});
+        if (!approval.approved) {
+          await appendAudit({ tool: "plugin install", argsSummary: shortArgs(body || {}), status: approval.timeout ? "timeout" : "denied", approved: false });
+          sendJson(res, 403, { error: "approval denied" });
+          return;
+        }
         try {
           const plugin = body?.url
             ? await plugins.installFromGit(String(body.url))
             : await plugins.installFromPath(String(body?.path || ""));
+          await appendAudit({ tool: "plugin install", argsSummary: shortArgs(body || {}), status: "ok", approved: true });
           sendJson(res, 200, { ok: true, plugin: plugins.list().find((p) => p.id === plugin.id) });
         } catch (error) {
           sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
@@ -650,7 +810,7 @@ export async function startControlUiServer(options) {
         return;
       }
       if (method === "POST" && pathname === "/api/skills/install") {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -667,7 +827,7 @@ export async function startControlUiServer(options) {
         return;
       }
       if (method === "POST" && pathname === "/api/skills/create") {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -684,7 +844,7 @@ export async function startControlUiServer(options) {
         return;
       }
       if (method === "POST" && pathname === "/api/skills/toggle") {
-        let body = {};
+        let body = /** @type {any} */ ({});
         try {
           const raw = await readRequestBody(req);
           body = raw.trim() ? JSON.parse(raw) : {};
@@ -708,6 +868,93 @@ export async function startControlUiServer(options) {
         } catch (error) {
           sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
         }
+        return;
+      }
+
+      // auth
+      if (method === "POST" && pathname === "/api/auth/login") {
+        let body = /** @type {any} */ ({});
+        try { const raw = await readRequestBody(req); body = raw.trim() ? JSON.parse(raw) : {}; } catch { sendJson(res, 400, { error: "invalid JSON body" }); return; }
+        const candidate = String(body?.token ?? body?.password ?? "");
+        if (!tokenMatches(candidate)) { sendJson(res, 401, { error: "invalid token" }); return; }
+        res.setHeader("Set-Cookie", `nc_token=${encodeURIComponent(candidate)}; Path=/; HttpOnly; SameSite=Strict`);
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+      if (method === "GET" && pathname === "/api/auth/status") {
+        sendJson(res, 200, { authenticated: isAuthorized(req), authRequired: authRequired() });
+        return;
+      }
+      if (method === "GET" && pathname === "/api/config") {
+        sendJson(res, 200, { config: redactConfig(config), token: config.gateway.token });
+        return;
+      }
+      if (method === "POST" && pathname === "/api/config") {
+        let body = /** @type {any} */ ({});
+        try { const raw = await readRequestBody(req); body = raw.trim() ? JSON.parse(raw) : {}; } catch { sendJson(res, 400, { error: "invalid JSON body" }); return; }
+        const patch = {};
+        if (body && typeof body === "object") {
+          if (typeof body.requireAuthForLocal === "boolean") patch.requireAuthForLocal = body.requireAuthForLocal;
+          if (typeof body.approveAll === "boolean") patch.approveAll = body.approveAll;
+          if (Array.isArray(body.alwaysAllow)) patch.alwaysAllow = body.alwaysAllow.map(String);
+          if (typeof body.approvalTimeoutMs === "number") patch.approvalTimeoutMs = body.approvalTimeoutMs;
+          const gwBody = body && typeof body === "object" && "gateway" in body ? body.gateway : undefined;
+          if (gwBody && typeof gwBody === "object") {
+            if (typeof gwBody.requireAuthForLocal === "boolean") patch.requireAuthForLocal = gwBody.requireAuthForLocal;
+            if (typeof gwBody.approveAll === "boolean") patch.approveAll = gwBody.approveAll;
+            if (Array.isArray(gwBody.alwaysAllow)) patch.alwaysAllow = gwBody.alwaysAllow.map(String);
+            if (typeof gwBody.approvalTimeoutMs === "number") patch.approvalTimeoutMs = gwBody.approvalTimeoutMs;
+          }
+        }
+        await persistGatewayPatch(patch);
+        sendJson(res, 200, { ok: true, config: redactConfig(config) });
+        return;
+      }
+      if (method === "POST" && pathname === "/api/gateway/token/regenerate") {
+        const token = crypto.randomBytes(24).toString("hex");
+        await persistGatewayPatch({ token });
+        sendJson(res, 200, { token });
+        return;
+      }
+      // approvals
+      if (method === "GET" && (pathname === "/api/approvals" || pathname === "/api/approvals/pending")) {
+        sendJson(res, 200, { approvals: Array.from(pendingApprovals.values()).map((e) => ({ id: e.id, tool: e.tool, summary: e.summary, argsSummary: e.argsSummary, createdAt: e.createdAt })) });
+        return;
+      }
+      const approvalMatch = pathname.match(/^\/api\/approvals\/([^/]+)$/);
+      if (method === "POST" && approvalMatch) {
+        let body = /** @type {any} */ ({});
+        try { const raw = await readRequestBody(req); body = raw.trim() ? JSON.parse(raw) : {}; } catch { sendJson(res, 400, { error: "invalid JSON body" }); return; }
+        const id = decodeURIComponent(approvalMatch[1]);
+        const decision = body?.decision ?? body?.action ?? body?.choice ?? "allow";
+        const ok = resolveApproval(id, decision);
+        if (!ok) { sendJson(res, 404, { error: "approval not found" }); return; }
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+      const approvalActionMatch = pathname.match(/^\/api\/approvals\/([^/]+)\/(allow|allow-once|allow_once|always|always-allow|always_allow|all|approve-all|approve_all|deny)$/);
+      if (method === "POST" && approvalActionMatch) {
+        const id = decodeURIComponent(approvalActionMatch[1]);
+        const action = approvalActionMatch[2];
+        const ok = resolveApproval(id, action);
+        if (!ok) { sendJson(res, 404, { error: "approval not found" }); return; }
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+      // audit
+      if (method === "GET" && pathname === "/api/audit") {
+        let entries = [];
+        try {
+          const text = await fs.readFile(auditFile, "utf8");
+          entries = text.trim().split(/\n/).filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
+        } catch {
+          entries = [];
+        }
+        const toolFilter = url.searchParams.get("tool");
+        const dateFilter = url.searchParams.get("date");
+        if (toolFilter) entries = entries.filter((e) => e.tool === toolFilter);
+        if (dateFilter) entries = entries.filter((e) => String(e.time || "").startsWith(dateFilter));
+        sendJson(res, 200, { entries });
         return;
       }
 

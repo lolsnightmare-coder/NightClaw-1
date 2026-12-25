@@ -159,6 +159,112 @@ test("Control UI serves dark mode by default with the NightClaw logo and status 
   }
 });
 
+test("Control UI screen endpoint returns 503 without a display tool", async () => {
+  const tmp = await makeTempDir();
+  const fake = fakeSpawn();
+  const started = await (async () => {
+    const { config } = makeConfig(tmp, {
+      model: { baseUrl: "http://127.0.0.1:9999/v1", apiKey: "secret", model: "qwen" },
+      gateway: { host: "127.0.0.1", port: 18789 },
+      loop: { workspaceDir: path.join(tmp, "workspace"), idleMs: 10, waitForWake: false },
+    });
+    const paths = makeLoopPaths(tmp, config);
+    const server = await startControlUiServer({
+      config,
+      paths,
+      env: { PATH: "" },
+      port: 0,
+      now: () => new Date(2026, 11, 25, 11, 0, 0).getTime(),
+      spawnLoop: fake.spawnLoop,
+      configPath: path.join(tmp, ".nightclaw", "nightclaw.json"),
+    });
+    return { server, config, paths };
+  })();
+  try {
+    const { server } = started;
+    const base = server.url;
+    const res = await fetch(`${base}/api/screen`);
+    assert.equal(res.status, 503);
+    const body = await res.json();
+    assert.ok(body.error);
+    const clickRes = await fetch(`${base}/api/screen/click`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ x: 1, y: 2 }),
+    });
+    assert.equal(clickRes.status, 500);
+  } finally {
+    await started.server.close();
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Control UI screen endpoint captures and drives the display with fake tools", async () => {
+  const tmp = await makeTempDir();
+  const fake = fakeSpawn();
+  const binDir = path.join(tmp, "bin");
+  const logFile = path.join(tmp, "fake.log");
+  await fs.mkdir(binDir, { recursive: true });
+  const script = [
+    "#!/bin/sh",
+    'name="${0##*/}"',
+    `printf '%s %s\\n' "$name" "$*" >> "${logFile}"`,
+    'for last in "$@"; do :; done',
+    'if [ "$name" = "scrot" ]; then printf "fake-png" > "$last"; fi',
+    "exit 0",
+  ].join("\n");
+  for (const name of ["xdotool", "scrot"]) {
+    const file = path.join(binDir, name);
+    await fs.writeFile(file, script, "utf8");
+    await fs.chmod(file, 0o755);
+  }
+  const started = await (async () => {
+    const { config } = makeConfig(tmp, {
+      model: { baseUrl: "http://127.0.0.1:9999/v1", apiKey: "secret", model: "qwen" },
+      gateway: { host: "127.0.0.1", port: 18789 },
+      loop: { workspaceDir: path.join(tmp, "workspace"), idleMs: 10, waitForWake: false },
+    });
+    const paths = makeLoopPaths(tmp, config);
+    const server = await startControlUiServer({
+      config,
+      paths,
+      env: { PATH: binDir },
+      port: 0,
+      now: () => new Date(2026, 11, 25, 11, 0, 0).getTime(),
+      spawnLoop: fake.spawnLoop,
+      configPath: path.join(tmp, ".nightclaw", "nightclaw.json"),
+    });
+    return { server, config, paths };
+  })();
+  try {
+    const { server } = started;
+    const base = server.url;
+    const res = await fetch(`${base}/api/screen`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type") ?? "", /image\/png/);
+    assert.equal(await res.text(), "fake-png");
+
+    const clickRes = await fetch(`${base}/api/screen/click`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ x: 10, y: 20 }),
+    });
+    assert.equal(clickRes.status, 200);
+    assert.equal((await clickRes.json()).ok, true);
+
+    const typeRes = await fetch(`${base}/api/screen/type`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ text: "hi" }),
+    });
+    assert.equal(typeRes.status, 200);
+    assert.equal((await typeRes.json()).ok, true);
+  } finally {
+    await started.server.close();
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("Control UI chat endpoint returns transcript and queues input", async () => {
   const tmp = await makeTempDir();
   const fake = fakeSpawn();

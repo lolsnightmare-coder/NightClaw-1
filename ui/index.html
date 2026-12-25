@@ -9,38 +9,38 @@
     <style>
       :root {
         color-scheme: dark;
-        --bg: #0b1118;
-        --bg-soft: #111a24;
-        --panel: #141f2c;
-        --panel-2: #1a2736;
-        --border: rgba(148, 163, 184, 0.10);
-        --text: #e7edf5;
-        --text-2: #a9b4c2;
-        --muted: #6b7684;
-        --accent: #4fd1e0;
-        --accent-2: #6b9fff;
-        --ok: #4ade80;
-        --warn: #fbbf24;
-        --danger: #f87171;
-        --radius: 12px;
-        --radius-sm: 8px;
-        --sidebar: 220px;
+        --bg: #111112;
+        --bg-soft: #18181a;
+        --panel: #1f1f22;
+        --panel-2: #28292c;
+        --border: #f2f4f619;
+        --text: #dfe2e5;
+        --text-2: #b0b5bb;
+        --muted: #6f747c;
+        --accent: #3e9efb;
+        --accent-2: #0171e3;
+        --ok: #a5f690;
+        --warn: #fbce03;
+        --danger: #ffb2b8;
+        --radius: 10px;
+        --radius-sm: 6px;
+        --sidebar: 232px;
       }
       html[data-theme="light"] {
         color-scheme: light;
-        --bg: #f4f7fb;
+        --bg: #f1f4f7;
         --bg-soft: #ffffff;
         --panel: #ffffff;
-        --panel-2: #f0f4fa;
-        --border: rgba(15, 23, 42, 0.10);
-        --text: #0f172a;
-        --text-2: #475569;
-        --muted: #64748b;
-        --accent: #0891b2;
-        --accent-2: #2563eb;
-        --ok: #16a34a;
-        --warn: #b45309;
-        --danger: #dc2626;
+        --panel-2: #f1f4f7;
+        --border: #05365919;
+        --text: #0a1317;
+        --text-2: #445564;
+        --muted: #a4b0bc;
+        --accent: #0064e0;
+        --accent-2: #0171e3;
+        --ok: #09441f;
+        --warn: #753f07;
+        --danger: #7b0210;
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
@@ -79,6 +79,7 @@
       }
       .sidebar-nav a:hover { background: var(--panel); color: var(--text); }
       .sidebar-nav a.active { background: var(--panel-2); color: var(--text); }
+      .nav-group { color: var(--muted); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 12px 10px 4px; }
       .sidebar-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.7rem; }
       main.main { padding: 24px; max-width: 1200px; }
       header.topbar {
@@ -173,12 +174,15 @@
             <p>Control UI</p>
           </div>
         </div>
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="Sections">
+          <div class="nav-group">Chat</div>
           <a href="#chat">Chat</a>
           <a href="#screen">Screen</a>
+          <div class="nav-group">Overview</div>
           <a href="#overview">Overview</a>
           <a href="#quota">Quota</a>
           <a href="#details">Details</a>
+          <div class="nav-group">Memory</div>
           <a href="#notes">Notes</a>
         </nav>
         <div class="sidebar-foot" id="version">—</div>

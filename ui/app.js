@@ -250,6 +250,15 @@
   byId("refresh")?.addEventListener("click", () => {
     refresh();
   });
+
+  const updateNav = () => {
+    const hash = (location.hash || "#chat").toLowerCase();
+    document.querySelectorAll(".sidebar-nav a").forEach((link) => {
+      link.classList.toggle("active", link.getAttribute("href") === hash);
+    });
+  };
+  window.addEventListener("hashchange", updateNav);
+  updateNav();
   byId("reset-view")?.addEventListener("click", () => {
     refresh();
   });

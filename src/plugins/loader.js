@@ -38,6 +38,60 @@ export async function detectPluginFormat(folder) {
   return null;
 }
 
+export const SUPPORTED_OPENCLAW_FEATURES = new Set(["registerTool", "registerCommand", "registerHook", "api.logger"]);
+
+const OPENCLAW_PROP_MAP = {
+  on: "registerHook",
+  hooks: "registerHook",
+  registerHook: "registerHook",
+  registerTool: "registerTool",
+  registerCommand: "registerCommand",
+  registerProvider: "registerProvider",
+  registerHttpRoute: "registerHttpRoute",
+  registerWebhook: "registerWebhook",
+  registerService: "registerService",
+  registerCli: "registerCli",
+  logger: "api.logger",
+  pluginConfig: "api.pluginConfig",
+  config: "secrets/config read",
+  secrets: "secrets/config read",
+  workspace: "workspace path access",
+  workspaceDir: "workspace path access",
+  workspacePath: "workspace path access",
+};
+
+/**
+ * Static-scan an OpenClaw plugin source for the features it uses.
+ * @param {string} source
+ * @returns {{ used: string[], supported: string[], unsupported: string[] }}
+ */
+export function scanOpenClawFeatures(source) {
+  const used = new Set();
+  const text = String(source || "");
+  const importRegex = /(?:import\s+(?:[^'"\n]*?\s+from\s+)?['"]([^'"]+)['"]|require\s*\(\s*['"]([^'"]+)['"]\s*\))/g;
+  let match;
+  while ((match = importRegex.exec(text))) {
+    const mod = match[1] || match[2];
+    if (mod === "openclaw" || String(mod).startsWith("openclaw/")) {
+      used.add("openclaw import");
+    }
+  }
+  const apiRegex = /\bapi\.([A-Za-z0-9_]+)/g;
+  while ((match = apiRegex.exec(text))) {
+    const prop = match[1];
+    const feature = Object.prototype.hasOwnProperty.call(OPENCLAW_PROP_MAP, prop)
+      ? OPENCLAW_PROP_MAP[prop]
+      : prop.startsWith("register")
+        ? prop
+        : `api.${prop}`;
+    used.add(feature);
+  }
+  const usedList = Array.from(used);
+  const supported = usedList.filter((feature) => SUPPORTED_OPENCLAW_FEATURES.has(feature));
+  const unsupported = usedList.filter((feature) => !SUPPORTED_OPENCLAW_FEATURES.has(feature));
+  return { used: usedList, supported, unsupported };
+}
+
 const SUPPORTED_PERMISSIONS = new Set(["tools", "net", "fs"]);
 const SUPPORTED_KINDS = new Set(["tool", "command", "provider", "ui"]);
 const OPENCLAW_ONLY_APIS = [

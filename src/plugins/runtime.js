@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { validateManifest, compatibilityCheck, loadPluginModule, detectPluginFormat } from "./loader.js";
+import { validateManifest, compatibilityCheck, loadPluginModule, detectPluginFormat, scanOpenClawFeatures } from "./loader.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -396,7 +396,15 @@ function makeApi(plugin, recordCrashFn) {
     onTurnStart(cb) { if (typeof cb === "function") hooks.onTurnStart.push(cb); },
     onMessage(cb) { if (typeof cb === "function") hooks.onMessage.push(cb); },
     onToolCall(cb) { if (typeof cb === "function") hooks.onToolCall.push(cb); },
-    onTurnEnd(cb) { if (typeof cb === "function") hooks.onTurnEnd.push(cb); },
+          onTurnEnd(cb) { if (typeof cb === "function") hooks.onTurnEnd.push(cb); },
+      registerHook(event, cb) {
+        if (typeof cb !== "function") throw new Error("hook callback is required");
+        const name = String(event || "").toLowerCase();
+        if (name.includes("tool")) hooks.onToolCall.push(cb);
+        else if (name.includes("message")) hooks.onMessage.push(cb);
+        else if (name.includes("end")) hooks.onTurnEnd.push(cb);
+        else hooks.onTurnStart.push(cb);
+      },
   };
   plugin.instance = { tools, commands, hooks };
   return api;
@@ -453,7 +461,7 @@ export function createPluginManager(options) {
       return { ok: false, reason: "unknown plugin format", format: null, manifest: null, data: null };
     }
 
-    if (format === "nightclaw" || format === "openclaw") {
+    if (format === "nightclaw") {
       let manifest;
       try {
         manifest = JSON.parse(await fs.readFile(path.join(sourcePath, "nightclaw-plugin.json"), "utf8"));
@@ -472,15 +480,63 @@ export function createPluginManager(options) {
       } catch {
         return { ok: false, reason: "missing entry", format, manifest, data: null };
       }
-      if (format === "openclaw") {
-        let source = "";
-        try { source = await fs.readFile(entryPath, "utf8"); } catch { source = ""; }
-        const compat = compatibilityCheck(manifest, source);
-        if (!compat.ok) {
-          return { ok: false, reason: compat.reason, format, manifest, data: null };
+      return { ok: true, reason: "", format, manifest, data: null };
+    }
+
+    if (format === "openclaw") {
+      let rawManifest = await readJsonIfExists(path.join(sourcePath, "openclaw.plugin.json"));
+      if (!rawManifest) {
+        const pkg = await readJsonIfExists(path.join(sourcePath, "package.json"));
+        if (pkg && typeof pkg === "object" && pkg.openclaw) {
+          rawManifest = { ...(pkg.openclaw || {}), name: pkg.name, version: pkg.version, main: pkg.main || pkg.module };
         }
       }
-      return { ok: true, reason: "", format, manifest, data: null };
+      if (!rawManifest) {
+        const nc = await readJsonIfExists(path.join(sourcePath, "nightclaw-plugin.json"));
+        if (nc && typeof nc === "object" && nc.engines && nc.engines.openclaw) {
+          rawManifest = nc;
+        }
+      }
+      if (!rawManifest || typeof rawManifest !== "object" || Array.isArray(rawManifest)) {
+        return { ok: false, reason: "openclaw manifest not found", format, manifest: null, data: null };
+      }
+
+      let manifest;
+      if (rawManifest.apiVersion === "nightclaw-1") {
+        const validation = validateManifest(rawManifest, sourcePath);
+        if (!validation.ok) return { ok: false, reason: validation.reason, format, manifest: validation.manifest, data: null };
+        manifest = validation.manifest;
+      } else {
+        const id = sanitizeId(rawManifest.id || rawManifest.name || path.basename(sourcePath));
+        const entry = rawManifest.entry || rawManifest.main || rawManifest.module || "index.js";
+        manifest = {
+          id,
+          name: String(rawManifest.name || id),
+          version: String(rawManifest.version || "0.0.0"),
+          apiVersion: "openclaw",
+          kind: String(rawManifest.kind || "plugin"),
+          entry,
+          permissions: rawManifest.permissions || { tools: [], net: false, fs: false },
+          engines: { openclaw: rawManifest.engines?.openclaw || "*" },
+        };
+        const entryPathCheck = path.resolve(sourcePath, manifest.entry);
+        const rel = path.relative(sourcePath, entryPathCheck);
+        if (rel.startsWith("..") || path.isAbsolute(rel)) {
+          return { ok: false, reason: "entry path is outside the plugin folder", format, manifest, data: null };
+        }
+      }
+
+      const entryPath = path.resolve(sourcePath, manifest.entry);
+      try { await fs.access(entryPath); } catch {
+        return { ok: false, reason: "missing entry", format, manifest, data: null };
+      }
+      const source = await fs.readFile(entryPath, "utf8").catch(() => "");
+      const scan = scanOpenClawFeatures(source);
+      if (scan.unsupported.length > 0) {
+        const list = scan.unsupported.join(" and ");
+        return { ok: false, reason: `uses ${list}, not supported here`, format, manifest, data: null };
+      }
+      return { ok: true, reason: "", format, manifest, data: { features: scan.used } };
     }
 
     const manifestPath = path.join(sourcePath, format === "claude" ? ".claude-plugin" : ".codex-plugin", "plugin.json");
@@ -511,13 +567,15 @@ export function createPluginManager(options) {
   }
 
   async function loadNightclawPlugin(plugin, normalized) {
-    const validation = validateManifest(plugin.manifest, plugin.dir);
-    if (!validation.ok) {
-      plugin.status = "rejected";
-      plugin.reason = validation.reason;
-      return;
+    if (plugin.manifest?.apiVersion !== "openclaw") {
+      const validation = validateManifest(plugin.manifest, plugin.dir);
+      if (!validation.ok) {
+        plugin.status = "rejected";
+        plugin.reason = validation.reason;
+        return;
+      }
+      plugin.manifest = validation.manifest;
     }
-    plugin.manifest = validation.manifest;
     const entryPath = path.resolve(plugin.dir, plugin.manifest.entry);
     try {
       await fs.access(entryPath);
@@ -632,6 +690,8 @@ export function createPluginManager(options) {
     if (!plugin.agents) plugin.agents = [];
     if (!plugin.hooks) plugin.hooks = {};
     if (!plugin.mcpServers) plugin.mcpServers = {};
+    if (normalized.data?.features) plugin.features = normalized.data.features;
+    if (!Array.isArray(plugin.features)) plugin.features = [];
 
     if (plugin.format === "nightclaw" || plugin.format === "openclaw") {
       await loadNightclawPlugin(plugin, normalized);
@@ -689,6 +749,7 @@ export function createPluginManager(options) {
         hooks: {},
         mcpServers: {},
         mcpClients: [],
+        features: [],
       };
       plugins.set(id, plugin);
       await loadOne(plugin);
@@ -725,6 +786,7 @@ export function createPluginManager(options) {
       hooks: normalized.data?.hooks || {},
       mcpServers: normalized.data?.mcpServers || {},
       mcpClients: [],
+      features: normalized.data?.features || [],
     };
     plugins.set(id, plugin);
     await writeState();
@@ -768,6 +830,7 @@ export function createPluginManager(options) {
       hooks: {},
       mcpServers: {},
       mcpClients: [],
+      features: [],
       check: null,
     };
     plugins.set(id, plugin);
@@ -808,6 +871,7 @@ export function createPluginManager(options) {
       available: plugin.available,
       permissions: plugin.manifest?.permissions || {},
       tools: plugin.instance ? Array.from(plugin.instance.tools.keys()) : [],
+      features: Array.isArray(plugin.features) ? plugin.features : [],
       commands: Array.isArray(plugin.commands) ? plugin.commands.map((c) => c.name) : (plugin.instance ? Array.from(plugin.instance.commands.keys()) : []),
       skills: Array.isArray(plugin.skills) ? plugin.skills.map((s) => s.name) : [],
       agents: Array.isArray(plugin.agents) ? plugin.agents.map((a) => a.name) : [],

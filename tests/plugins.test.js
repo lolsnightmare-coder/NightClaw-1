@@ -72,7 +72,7 @@ test("plugin manager accepts simple plugins and rejects OpenClaw-only plugins", 
     }),
     "index.js": "const openclaw = require('openclaw'); module.exports = (api) => {};",
   });
-  await assert.rejects(() => manager.installFromPath(badDir), /OpenClaw runtime/);
+  await assert.rejects(() => manager.installFromPath(badDir), /not supported here/);
 
   const list = manager.list();
   assert.ok(list.some((p) => p.id === "good" && p.status === "accepted"));
@@ -248,7 +248,7 @@ test("openclaw internals plugin is rejected", async () => {
     }),
     "index.js": "const openclaw = require('openclaw'); module.exports = (api) => {};",
   });
-  await assert.rejects(() => manager.installFromPath(dir), /OpenClaw runtime/);
+  await assert.rejects(() => manager.installFromPath(dir), /not supported here/);
 });
 
 test("unknown plugin format is rejected", async () => {
@@ -259,4 +259,50 @@ test("unknown plugin format is rejected", async () => {
 
   const dir = await makePluginDir({ "README.md": "not a plugin" });
   await assert.rejects(() => manager.installFromPath(dir), /unknown plugin format/);
+});
+
+test("openclaw full-support plugin is accepted with features", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-plugins-"));
+  const pluginsDir = path.join(tmp, "plugins");
+  const manager = createPluginManager({ pluginsDir, env: process.env, now: () => Date.now() });
+  await manager.init();
+
+  const dir = await makePluginDir({
+    "openclaw.plugin.json": JSON.stringify({ id: "oc-full", name: "OC Full", version: "1.0.0", main: "index.js" }),
+    "index.js": "module.exports = (api) => { api.registerTool({ name: 'octool2', description: 'oc', handler: async () => 'ok' }); api.registerCommand({ name: 'occmd', description: 'cmd', handler: async () => 'ok' }); api.registerHook('turn:start', () => {}); api.logger.info('hi'); };",
+  });
+  const installed = await manager.installFromPath(dir);
+  assert.equal(installed.format, "openclaw");
+  await manager.enable(installed.id);
+  const plugin = manager.list().find((p) => p.id === "oc-full");
+  assert.ok(plugin);
+  assert.equal(plugin.status, "accepted");
+  assert.ok(plugin.features.includes("registerTool"));
+  assert.ok(plugin.features.includes("api.logger"));
+});
+
+test("openclaw partial-support plugin is rejected with missing feature", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-plugins-"));
+  const pluginsDir = path.join(tmp, "plugins");
+  const manager = createPluginManager({ pluginsDir, env: process.env, now: () => Date.now() });
+  await manager.init();
+
+  const dir = await makePluginDir({
+    "openclaw.plugin.json": JSON.stringify({ id: "oc-partial", name: "OC Partial", version: "1.0.0", main: "index.js" }),
+    "index.js": "module.exports = (api) => { api.registerTool({ name: 'octool3', description: 'oc', handler: async () => 'ok' }); api.registerHttpRoute({ path: '/x', handler: async () => {} }); };",
+  });
+  await assert.rejects(() => manager.installFromPath(dir), /registerHttpRoute/);
+});
+
+test("openclaw plugin with unknown import is rejected", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-plugins-"));
+  const pluginsDir = path.join(tmp, "plugins");
+  const manager = createPluginManager({ pluginsDir, env: process.env, now: () => Date.now() });
+  await manager.init();
+
+  const dir = await makePluginDir({
+    "openclaw.plugin.json": JSON.stringify({ id: "oc-import", name: "OC Import", version: "1.0.0", main: "index.js" }),
+    "index.js": "const x = require('openclaw/internal'); module.exports = (api) => { api.registerTool({ name: 'octool4', description: 'oc', handler: async () => 'ok' }); };",
+  });
+  await assert.rejects(() => manager.installFromPath(dir), /openclaw import/);
 });

@@ -930,6 +930,7 @@
         if (Array.isArray(p.commands) && p.commands.length) caps.push(`commands: ${p.commands.join(", ")}`);
         if (Array.isArray(p.skills) && p.skills.length) caps.push(`skills: ${p.skills.join(", ")}`);
         if (Array.isArray(p.agents) && p.agents.length) caps.push(`agents: ${p.agents.join(", ")}`);
+        if (Array.isArray(p.features) && p.features.length) caps.push(`features: ${p.features.join(", ")}`);
         row.innerHTML = `
           <span class="pname">${escapeHtml(p.name || p.id)}</span>
           <span class="pmeta">v${escapeHtml(p.version || "")} · ${escapeHtml(p.origin || p.format || "")}</span>

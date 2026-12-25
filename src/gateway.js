@@ -455,6 +455,82 @@ export async function startControlUiServer(options) {
         }
         return;
       }
+      const screenMovePaths = new Set(["/api/screen/move", "/api/move"]);
+      if (method === "POST" && screenMovePaths.has(pathname)) {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        const x = Number(body?.x);
+        const y = Number(body?.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          sendJson(res, 400, { error: "x and y are required" });
+          return;
+        }
+        try {
+          await runMouseAction({ params: { action: "move", x: Math.trunc(x), y: Math.trunc(y) }, env, platform: process.platform });
+          sendJson(res, 200, { ok: true });
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      const screenDragPaths = new Set(["/api/screen/drag", "/api/drag"]);
+      if (method === "POST" && screenDragPaths.has(pathname)) {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        const from = body?.from && typeof body.from === "object" ? body.from : { x: body?.x1 ?? body?.fromX, y: body?.y1 ?? body?.fromY };
+        const to = body?.to && typeof body.to === "object" ? body.to : { x: body?.x2 ?? body?.toX ?? body?.x, y: body?.y2 ?? body?.toY ?? body?.y };
+        const fromX = Number(from?.x);
+        const fromY = Number(from?.y);
+        const toX = Number(to?.x);
+        const toY = Number(to?.y);
+        if (![fromX, fromY, toX, toY].every(Number.isFinite)) {
+          sendJson(res, 400, { error: "from and to coordinates are required" });
+          return;
+        }
+        try {
+          await runMouseAction({ params: { action: "drag", from: { x: Math.trunc(fromX), y: Math.trunc(fromY) }, to: { x: Math.trunc(toX), y: Math.trunc(toY) } }, env, platform: process.platform });
+          sendJson(res, 200, { ok: true });
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      const screenDoubleClickPaths = new Set(["/api/screen/double-click", "/api/double-click"]);
+      if (method === "POST" && screenDoubleClickPaths.has(pathname)) {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        const x = Number(body?.x);
+        const y = Number(body?.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          sendJson(res, 400, { error: "x and y are required" });
+          return;
+        }
+        try {
+          await runMouseAction({ params: { action: "double_click", x: Math.trunc(x), y: Math.trunc(y) }, env, platform: process.platform });
+          sendJson(res, 200, { ok: true });
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
       if (method === "POST" && screenTypePaths.has(pathname)) {
         let body = {};
         try {

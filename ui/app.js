@@ -90,7 +90,7 @@
   const copyText = async (value) => { try { await navigator.clipboard.writeText(value); } catch { /* ignore */ } };
 
   // views
-  const views = ["chat", "screen", "usage", "customize", "memory"];
+  const views = ["chat", "screen", "usage", "customize", "memory", "people", "automations", "new-session"];
   let currentView = "chat";
   let currentPeriod = "today";
   let cachedStatus = null;
@@ -108,7 +108,7 @@
       btn.classList.toggle("active", btn.getAttribute("data-view") === view);
     });
     const title = byId("page-title");
-    const titles = { chat: "Main session", screen: "Screen", usage: "Usage", customize: "Customize", memory: "Memory" };
+    const titles = { chat: "Main session", screen: "Screen", usage: "Usage", customize: "Customize", memory: "Memory", people: "People", automations: "Automations", "new-session": "New session" };
     if (title) title.textContent = titles[view] || "Main session";
     if (title) title.classList.toggle("center", view === "usage" || view === "customize");
     if (view === "screen") refreshScreen();
@@ -120,10 +120,13 @@
   // drawer
   const openDrawer = () => { byId("rail")?.classList.add("open"); byId("sessions-sheet")?.classList.add("open"); byId("backdrop")?.classList.add("show"); };
   const closeDrawer = () => { byId("rail")?.classList.remove("open"); byId("sessions-sheet")?.classList.remove("open"); byId("backdrop")?.classList.remove("show"); };
+  const openOverlay = (id) => { const el = byId(id); if (el) el.classList.add("show"); };
+  const closeOverlay = (id) => { const el = byId(id); if (el) el.classList.remove("show"); };
+  const closeAllOverlays = () => { document.querySelectorAll(".overlay.show").forEach((el) => el.classList.remove("show")); };
   byId("hamburger")?.addEventListener("click", () => {
     if (byId("rail")?.classList.contains("open")) closeDrawer(); else openDrawer();
   });
-  byId("backdrop")?.addEventListener("click", closeDrawer);
+  byId("backdrop")?.addEventListener("click", () => { closeDrawer(); closeAllOverlays(); });
   document.querySelectorAll(".rail button.icon").forEach((btn) => {
     btn.addEventListener("click", () => {
       const view = btn.getAttribute("data-view");
@@ -162,6 +165,15 @@
   byId("theme-toggle")?.addEventListener("click", () => { const next = document.documentElement.dataset.theme === "light" ? "dark" : "light"; localStorage.setItem(THEME_KEY, next); applyTheme(next); });
   byId("readonly-close")?.addEventListener("click", () => { const b = byId("readonly-banner"); if (b) b.style.display = "none"; });
   byId("split-btn")?.addEventListener("click", () => { byId("sessions-sheet")?.classList.toggle("hidden"); });
+  byId("agent-menu")?.addEventListener("click", () => openOverlay("app-menu"));
+  byId("search-btn")?.addEventListener("click", () => openOverlay("search-palette"));
+  byId("new-session-btn")?.addEventListener("click", () => { showView("new-session"); if (window.matchMedia("(max-width: 767px)").matches) closeDrawer(); });
+  byId("menu-pages")?.addEventListener("click", () => { actionsMenu.hidden = true; openOverlay("pages-popup"); });
+  byId("promo-close")?.addEventListener("click", () => { const card = byId("promo-card"); if (card) card.style.display = "none"; });
+  byId("screen-advanced-toggle")?.addEventListener("click", () => { const el = byId("screen-advanced"); if (el) el.hidden = !el.hidden; });
+  document.querySelectorAll(".overlay").forEach((overlay) => {
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("show"); });
+  });
 
   // sessions
   const renderSessions = (status) => {
@@ -448,29 +460,130 @@
   byId("chat-input")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); sendChat(); } });
 
   // screen
+  const screenStage = byId("screen-stage");
+  const screenImg = byId("screen-img");
+  let screenLastTap = 0;
+  let screenTapPoint = null;
+  let screenPendingSingle = null;
+  let screenDragStart = null;
+  let screenDragMoved = false;
+
+  const screenCoords = (event) => {
+    const rect = screenImg.getBoundingClientRect();
+    const scaleX = screenImg.naturalWidth ? screenImg.naturalWidth / rect.width : 1;
+    const scaleY = screenImg.naturalHeight ? screenImg.naturalHeight / rect.height : 1;
+    let x = Math.round((event.clientX - rect.left) * scaleX);
+    let y = Math.round((event.clientY - rect.top) * scaleY);
+    if (screenImg.naturalWidth) x = Math.max(0, Math.min(screenImg.naturalWidth - 1, x));
+    if (screenImg.naturalHeight) y = Math.max(0, Math.min(screenImg.naturalHeight - 1, y));
+    return { x, y };
+  };
+  const screenRipple = (x, y) => {
+    const layer = byId("screen-ripples");
+    if (!layer || !screenImg.naturalWidth) return;
+    const rect = screenImg.getBoundingClientRect();
+    const rx = (x / (screenImg.naturalWidth || 1)) * rect.width;
+    const ry = (y / (screenImg.naturalHeight || 1)) * rect.height;
+    const dot = document.createElement("span");
+    dot.className = "screen-ripple";
+    dot.style.left = rx + "px";
+    dot.style.top = ry + "px";
+    layer.appendChild(dot);
+    setTimeout(() => dot.remove(), 520);
+  };
+  const setScreenLoading = (value) => { const el = byId("screen-loading"); if (el) el.hidden = !value; };
+  const sendScreenClick = async (x, y, doubleTap) => {
+    setScreenLoading(true);
+    try {
+      if (doubleTap) {
+        await fetchJson("/api/screen/click", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ x, y }) });
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        await fetchJson("/api/screen/click", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ x, y }) });
+      } else {
+        await fetchJson("/api/screen/click", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ x, y }) });
+      }
+      screenTapPoint = { x, y };
+      const xInput = byId("screen-x"); const yInput = byId("screen-y");
+      if (xInput) xInput.value = String(x);
+      if (yInput) yInput.value = String(y);
+      screenRipple(x, y);
+      refreshScreen();
+    } catch (error) { showError(error); }
+    finally { setScreenLoading(false); }
+  };
   const refreshScreen = () => {
-    const img = byId("screen-img");
+    const img = screenImg;
     const status = byId("screen-status");
     if (!img) return;
     img.onload = () => { img.style.display = "block"; if (status) status.textContent = "Display captured"; };
     img.onerror = () => { img.style.display = "none"; if (status) status.textContent = "No display available"; };
-    img.src = `/api/screen?ts=${Date.now()}`;
+    img.src = "/api/screen?ts=" + Date.now();
   };
+  if (screenStage) {
+    screenStage.addEventListener("pointerdown", (event) => {
+      if (event.target !== screenImg) return;
+      screenDragStart = screenCoords(event);
+      screenDragMoved = false;
+      screenStage.setPointerCapture?.(event.pointerId);
+    });
+    screenStage.addEventListener("pointermove", (event) => {
+      if (!screenDragStart) return;
+      const point = screenCoords(event);
+      if (Math.abs(point.x - screenDragStart.x) > 6 || Math.abs(point.y - screenDragStart.y) > 6) screenDragMoved = true;
+      if (screenDragMoved) {
+        // keep the cursor target updated while dragging
+        screenTapPoint = point;
+      }
+    });
+    screenStage.addEventListener("pointerup", async (event) => {
+      if (!screenDragStart) return;
+      const start = screenDragStart;
+      const end = screenCoords(event);
+      const wasDrag = screenDragMoved;
+      screenDragStart = null;
+      screenDragMoved = false;
+      if (wasDrag) {
+        setScreenLoading(true);
+        try {
+          await fetchJson("/api/screen/drag", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ from: start, to: end }) });
+          screenTapPoint = end;
+          screenRipple(end.x, end.y);
+          refreshScreen();
+        } catch (error) { showError(error); }
+        finally { setScreenLoading(false); }
+        return;
+      }
+      const now = Date.now();
+      const isDouble = now - screenLastTap < 320;
+      screenLastTap = isDouble ? 0 : now;
+      if (screenPendingSingle) { clearTimeout(screenPendingSingle); screenPendingSingle = null; }
+      if (isDouble) {
+        await sendScreenClick(end.x, end.y, true);
+      } else {
+        screenPendingSingle = setTimeout(() => { screenPendingSingle = null; sendScreenClick(end.x, end.y, false); }, 260);
+      }
+    });
+  }
   byId("screen-refresh")?.addEventListener("click", refreshScreen);
   byId("screen-click")?.addEventListener("click", async () => {
     const x = Number(byId("screen-x")?.value);
     const y = Number(byId("screen-y")?.value);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    try { await fetchJson("/api/screen/click", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ x, y }) }); refreshScreen(); }
-    catch (error) { showError(error); }
+    await sendScreenClick(x, y, false);
   });
   byId("screen-type")?.addEventListener("click", async () => {
     const value = byId("screen-text")?.value?.trim();
     if (!value) return;
-    try { await fetchJson("/api/screen/type", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) }); const input = byId("screen-text"); if (input) input.value = ""; refreshScreen(); }
-    catch (error) { showError(error); }
+    try {
+      if (screenTapPoint) {
+        await fetchJson("/api/screen/click", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ x: screenTapPoint.x, y: screenTapPoint.y }) });
+      }
+      await fetchJson("/api/screen/type", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) });
+      const input = byId("screen-text"); if (input) input.value = "";
+      refreshScreen();
+    } catch (error) { showError(error); }
   });
-
+  byId("screen-text")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); byId("screen-type")?.click(); } });
   // usage rendering
   const renderUsage = () => {
     if (!cachedStatus) return;

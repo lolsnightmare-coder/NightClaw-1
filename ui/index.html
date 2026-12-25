@@ -225,7 +225,7 @@
         color: #fff; display: flex; align-items: center; justify-content: center;
         font-size: 0.7rem; font-weight: 700; flex: none;
       }
-      .failed-reply .fr-title { font-weight: 600; font-size: 0.9rem; }
+      .failed-reply .fr-title { font-weight: 600; font-size: 0.9rem; color: var(--danger); }
       .failed-reply .fr-line { font-size: 0.8rem; color: var(--text-2); margin-bottom: 8px; }
       .failed-reply .fr-actions { display: flex; gap: 8px; }
       .failed-reply .fr-actions button { padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
@@ -239,16 +239,32 @@
       .composer-pill button { width: 34px; height: 34px; border-radius: 50%; border: none; background: transparent; color: var(--text-2); display: flex; align-items: center; justify-content: center; flex: none; }
       .composer-pill button:hover { background: var(--panel-2); color: var(--text); }
       .composer-pill button.send { background: var(--accent); color: #fff; }
-      .composer-pill button.send:hover { background: var(--accent-2); }
+      .composer-pill button.send:disabled { background: var(--panel-2); color: var(--muted); }
       .composer-pill input { flex: 1; min-width: 0; font: inherit; font-size: 0.9rem; color: var(--text); background: transparent; border: none; outline: none; padding: 6px 4px; }
 
-      .screen-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; min-height: 120px; display: flex; align-items: center; justify-content: center; }
-      .screen-wrap img { max-width: 100%; display: none; }
-      .screen-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-      .screen-controls label { color: var(--muted); font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; }
-      .screen-controls input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; font-size: 0.8rem; width: 70px; }
-      .screen-controls button { padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
-      .screen-controls button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+      .screen-remote { max-width: 920px; margin: 0 auto; }
+      .screen-stage {
+        position: relative; width: 100%; background: var(--bg-soft); border: 1px solid var(--border);
+        border-radius: var(--radius); overflow: hidden; min-height: 180px; cursor: pointer;
+      }
+      .screen-stage img { width: 100%; height: auto; display: block; pointer-events: none; }
+      .screen-ripple-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+      .screen-ripple {
+        position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff;
+        transform: translate(-50%, -50%) scale(0); animation: screenRipple .5s ease-out forwards;
+      }
+      @keyframes screenRipple { to { transform: translate(-50%, -50%) scale(3); opacity: 0; } }
+      .screen-loading {
+        position: absolute; top: 8px; right: 8px; background: var(--panel); border: 1px solid var(--border);
+        border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; color: var(--text-2);
+      }
+      .screen-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+      .screen-toolbar input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; flex: 1; min-width: 120px; }
+      .screen-toolbar button { padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+      .screen-toolbar button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+      .screen-advanced { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+      .screen-advanced label { color: var(--muted); font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; }
+      .screen-advanced input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; font-size: 0.8rem; width: 70px; }
 
       .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; background: var(--panel); margin-bottom: 10px; }
       .card h2 { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
@@ -273,7 +289,6 @@
       .banner { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.08); color: var(--text); display: none; font-size: 0.85rem; }
       .banner.show { display: block; }
 
-      /* usage */
       .period-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: var(--panel-2); padding: 4px; border-radius: 999px; margin-bottom: 12px; }
       .period-tabs button { border: none; background: transparent; color: var(--text-2); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; }
       .period-tabs button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
@@ -294,10 +309,7 @@
       .mini-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
       .mini-table th, .mini-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
       .mini-table th { color: var(--muted); font-weight: 500; }
-      .sort-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-      .sort-row select { font: inherit; font-size: 0.8rem; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; }
 
-      /* customize */
       .search-field { width: 100%; font: inherit; font-size: 0.9rem; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; }
       .chips { display: flex; gap: 8px; margin-bottom: 16px; }
       .chips button { border: 1px solid var(--border); background: var(--panel); color: var(--text-2); padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; }
@@ -313,6 +325,58 @@
 
       .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 30; display: none; }
       .backdrop.show { display: block; }
+
+      .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; }
+      .overlay.show { display: flex; }
+      .modal { width: min(420px, 92vw); max-height: 80vh; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+      .modal h3 { margin: 0 0 10px; font-size: 1rem; }
+      .overlay-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 8px; cursor: pointer; }
+      .overlay-row:hover { background: var(--panel-2); }
+      .overlay-row .icon { width: 24px; height: 24px; color: var(--text-2); display: flex; align-items: center; justify-content: center; }
+      .overlay-row .label { flex: 1; }
+      .overlay-row .pin { color: var(--muted); }
+      .search-input { width: 100%; font: inherit; font-size: 0.9rem; color: var(--text); background: var(--bg-soft); border: 1px solid var(--border); padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; }
+      .section-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin: 8px 0 4px; }
+      .bottom-tabs { display: flex; gap: 8px; margin-top: 10px; }
+      .bottom-tabs button { flex: 1; padding: 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+      .bottom-tabs button.active { background: var(--panel); }
+
+      .people-row { display: flex; align-items: center; gap: 8px; padding: 8px 4px; font-size: 0.85rem; }
+      .people-row .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+      .people-row .name { flex: 1; }
+      .people-row .count { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 0.8rem; }
+      .group-heading { font-size: 0.75rem; color: var(--muted); margin: 8px 0 4px; }
+      .activity-row { display: flex; align-items: center; gap: 8px; padding: 8px 4px; color: var(--text-2); font-size: 0.85rem; }
+      .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(52,211,153,0.2); }
+
+      .automations-center { text-align: center; padding: 40px 16px; }
+      .automations-center svg { width: 40px; height: 40px; margin-bottom: 10px; color: var(--warn); }
+      .automations-center h1 { margin: 0 0 6px; font-size: 1.2rem; }
+      .automations-center p { color: var(--text-2); margin: 0 0 16px; }
+      .pill { border: none; padding: 10px 18px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; }
+      .pill.primary { background: var(--danger); color: #fff; }
+      .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+      .tabs button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+
+      .new-session { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0; }
+      .agent-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+      .agent-avatar svg { width: 40px; height: 40px; }
+      .name-chip { padding: 4px 12px; border-radius: 999px; background: var(--panel-2); font-size: 0.8rem; }
+      .composer-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+      .composer-row button { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--panel-2); color: var(--text-2); display: flex; align-items: center; justify-content: center; }
+      .composer-row button.send { background: var(--accent); color: #fff; }
+      .composer-row select { font: inherit; font-size: 0.8rem; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; }
+
+      .promo-card { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-soft); }
+      .promo-card .img { height: 90px; background: linear-gradient(135deg, #ff7a59, #f43f5e); position: relative; }
+      .promo-card .close { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(0,0,0,0.5); color: #fff; }
+      .promo-card .body { padding: 10px; }
+      .promo-card h4 { margin: 0 0 4px; }
+      .promo-card p { margin: 0 0 8px; color: var(--text-2); font-size: 0.8rem; }
+      .promo-card button { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+
+      .app-menu-card .owner { font-weight: 600; padding: 6px 8px; }
+      .app-menu-card .footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; }
 
       @media (max-width: 767px) {
         .rail, .sessions-sheet { position: fixed; top: 0; bottom: 0; z-index: 40; transform: translateX(-100%); transition: transform 0.2s; }
@@ -350,10 +414,10 @@
           <button class="icon active" data-view="chat" data-action="sessions" title="Sessions" aria-label="Sessions">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           </button>
-          <button class="icon" title="People" aria-label="People">
+          <button class="icon" data-view="people" title="People" aria-label="People">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </button>
-          <button class="icon" title="Automations" aria-label="Automations">
+          <button class="icon" data-view="automations" title="Automations" aria-label="Automations">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
           <button class="icon" data-view="customize" title="Customize" aria-label="Customize">
@@ -368,10 +432,10 @@
         </div>
         <div class="spacer"></div>
         <div class="bottom-group">
-          <button class="icon" title="Search" aria-label="Search">
+          <button class="icon" id="search-btn" title="Search" aria-label="Search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </button>
-          <button class="icon" title="New session" aria-label="New session">
+          <button class="icon" id="new-session-btn" title="New session" aria-label="New session">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
           <button class="icon" data-view="chat" title="Home" aria-label="Home">
@@ -407,6 +471,16 @@
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
             nightclaw-fixes-2026-12-23
           </span>
+          <div class="promo-card" id="promo-card">
+            <div class="img">
+              <button class="close" id="promo-close" aria-label="Close">✕</button>
+            </div>
+            <div class="body">
+              <h4>Join us</h4>
+              <p>There is a place for you in the future of AI. Join the community on Discord.</p>
+              <button>Join Discord</button>
+            </div>
+          </div>
         </div>
       </aside>
 
@@ -434,16 +508,22 @@
           </section>
 
           <section class="view" data-view="screen">
-            <div class="card">
-              <h2>Screen</h2>
-              <div class="screen-wrap"><img id="screen-img" alt="Live screen" /></div>
-              <div class="screen-controls">
+            <div class="screen-remote">
+              <div class="screen-stage" id="screen-stage">
+                <img id="screen-img" alt="Live screen" />
+                <div class="screen-ripple-layer" id="screen-ripples"></div>
+                <div class="screen-loading" id="screen-loading" hidden>Clicking…</div>
+              </div>
+              <div class="screen-toolbar">
                 <button id="screen-refresh" type="button">Refresh</button>
+                <button id="screen-advanced-toggle" type="button">Advanced</button>
+                <input id="screen-text" type="text" placeholder="Type text" />
+                <button id="screen-type" type="button">Type</button>
+              </div>
+              <div class="screen-advanced" id="screen-advanced" hidden>
                 <label>x <input id="screen-x" type="number" value="100" /></label>
                 <label>y <input id="screen-y" type="number" value="100" /></label>
                 <button id="screen-click" type="button">Click</button>
-                <input id="screen-text" type="text" placeholder="Type text" />
-                <button id="screen-type" type="button">Type</button>
               </div>
               <div class="sub" id="screen-status">Loading display…</div>
             </div>
@@ -588,6 +668,86 @@
               </div>
             </div>
           </section>
+
+          <section class="view" data-view="people">
+            <div class="card">
+              <div class="sheet-header" style="padding:0 0 8px;">
+                <h2 style="font-size:1rem;">People</h2>
+                <button title="Filter" aria-label="Filter">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+                </button>
+              </div>
+              <div class="activity-row">
+                <span class="pulse"></span>
+                <span>Activity</span>
+              </div>
+              <div class="group-heading">Online</div>
+              <div class="people-row">
+                <span class="avatar">G</span>
+                <span class="name">Shared owner</span>
+                <button class="menu" title="Menu">…</button>
+                <span class="count">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  81
+                </span>
+              </div>
+              <div style="margin-top:10px;">
+                <span class="branch-pill">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+                  nightclaw-fixes-2026-12-23
+                </span>
+              </div>
+              <div class="promo-card" style="margin-top:12px;">
+                <div class="img"><button class="close" aria-label="Close">✕</button></div>
+                <div class="body">
+                  <h4>Join us</h4>
+                  <p>There is a place for you in the future of AI. Join the community on Discord.</p>
+                  <button>Join Discord</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" data-view="automations">
+            <div class="automations-center">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <h1>Automations</h1>
+              <p>Run recurring tasks and workflows.</p>
+              <button class="pill primary">+ New automation</button>
+            </div>
+            <div class="card">
+              <div class="sheet-header" style="padding:0 0 8px;">
+                <h2 style="font-size:1rem;">Automations</h2>
+                <button title="Filter" aria-label="Filter">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+                </button>
+                <button title="New automation" aria-label="New automation">+</button>
+              </div>
+              <div class="tabs">
+                <button class="active">All runs</button>
+                <button>Paused</button>
+              </div>
+              <div class="sub">No automations yet.</div>
+            </div>
+          </section>
+
+          <section class="view" data-view="new-session">
+            <div class="new-session">
+              <div class="agent-avatar">
+                <!--NIGHTCLAW_LOGO-->
+              </div>
+              <span class="name-chip">main</span>
+              <div class="composer-pill" style="max-width:520px;">
+                <button title="Attach">+</button>
+                <input placeholder="Message main" />
+                <button title="Shield">🛡</button>
+                <select><option>LFM2.5</option></select>
+                <select><option>effort</option></select>
+                <button title="Voice">🎤</button>
+                <button class="send" title="Send">↑</button>
+              </div>
+            </div>
+          </section>
         </div>
       </main>
     </div>
@@ -612,9 +772,52 @@
       <button id="menu-stop">Stop loop</button>
       <button id="menu-refresh">Refresh</button>
       <button id="menu-theme">Switch theme</button>
+      <button id="menu-pages">Pages</button>
     </div>
 
     <div class="backdrop" id="backdrop"></div>
+
+    <div class="overlay" id="pages-popup">
+      <div class="modal">
+        <h3>Pages</h3>
+        <div class="overlay-row"><span class="icon">⊞</span><span class="label">Customize</span><span class="pin">📌</span></div>
+        <div class="overlay-row"><span class="icon">⏱</span><span class="label">Usage</span><span class="pin">📌</span></div>
+        <div class="overlay-row"><span class="icon">▦</span><span class="label">Dashboard</span></div>
+        <div class="overlay-row"><span class="icon">◯</span><span class="label">Portal</span></div>
+        <div class="overlay-row"><span class="icon">🎥</span><span class="label">Meetings</span></div>
+        <div class="overlay-row"><span class="icon">▨</span><span class="label">System</span></div>
+        <div class="overlay-row"><span class="icon"> </span><span class="label">Workboard</span></div>
+                <div class="overlay-row"><span class="icon">⚙</span><span class="label">Automations</span><span class="pin">📌</span></div>
+
+        <div class="overlay" id="search-palette">
+          <div class="modal">
+            <input class="search-input" placeholder="Search..." />
+            <div class="section-head"><span>Navigation</span><span>11</span></div>
+            <div class="overlay-row"><span class="icon">+</span><span class="label">+ New session</span></div>
+            <div class="overlay-row"><span class="icon"> </span><span class="label">Sessions</span></div>
+            <div class="overlay-row"><span class="icon"> </span><span class="label">Meetings</span><span class="sub">Meeting notes and transcripts for this Gateway.</span></div>
+            <div class="overlay-row"><span class="icon"> </span><span class="label">Automations</span></div>
+            <div class="overlay-row"><span class="icon">⚡</span><span class="label">Skills</span></div>
+            <div class="overlay-row"><span class="icon"> </span><span class="label">Plugins</span></div>
+            <div class="bottom-tabs">
+              <button class="active">Search</button>
+              <button>Write</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay" id="app-menu">
+          <div class="modal app-menu-card">
+            <div class="owner">Owner</div>
+            <div class="overlay-row"><span class="icon">⬇</span><span class="label">Download app</span></div>
+            <div class="overlay-row"><span class="icon">⚙</span><span class="label">Settings</span></div>
+            <div class="overlay-row"><span class="icon">↻</span><span class="label">Update</span></div>
+            <div class="overlay-row"><span class="icon">⏱</span><span class="label">Usage</span></div>
+            <div class="overlay-row"><span class="icon">▨</span><span class="label">System status</span></div>
+            <div class="overlay-row"><span class="icon">?</span><span class="label">Help</span></div>
+            <div class="footer"><span>gateway id</span><span>  </span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+          </div>
+        </div>
 
     <script src="/app.js" defer></script>
   </body>

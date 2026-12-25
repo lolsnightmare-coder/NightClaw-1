@@ -26,12 +26,22 @@ function parseFrontmatter(text) {
   return { meta, body: String(text || "").slice(match[0].length) };
 }
 
+function firstNonHeadingLine(body) {
+  for (const line of String(body || "").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (trimmed.startsWith("#")) continue;
+    return trimmed;
+  }
+  return "";
+}
+
 function validateSkillMarkdown(text) {
   const parsed = parseFrontmatter(text);
   const name = String(parsed.meta.name || "").trim();
-  const description = String(parsed.meta.description || "").trim();
+  let description = String(parsed.meta.description || "").trim();
+  if (!description) description = firstNonHeadingLine(parsed.body);
   if (!name) return { ok: false, reason: "SKILL.md is missing a name in frontmatter", parsed };
-  if (!description) return { ok: false, reason: "SKILL.md is missing a description in frontmatter", parsed };
   return { ok: true, reason: "", name, description, body: parsed.body.trim(), meta: parsed.meta };
 }
 
@@ -183,57 +193,54 @@ export function createSkillManager(options) {
     return skills.get(name);
   }
 
+  async function downloadGitHubRepo(repo, dest) {
+    const refs = ["main", "master"];
+    let lastError = null;
+    for (const ref of refs) {
+      const url = `https://github.com/${repo}/archive/refs/heads/${ref}.tar.gz`;
+      try {
+        const res = await fetchImpl(url);
+        if (!res.ok) { lastError = new Error(`GitHub tarball ${res.status}`); continue; }
+        const buffer = Buffer.from(await res.arrayBuffer());
+        const tarball = path.join(dest, "repo.tar.gz");
+        await fs.writeFile(tarball, buffer);
+        await execFileAsync("tar", ["-xzf", tarball, "-C", dest]);
+        const entries = await readDirEntries(dest);
+        const extracted = entries.find((e) => e.isDirectory() && e.name.startsWith(repo.split("/").pop() || ""));
+        return extracted ? path.join(dest, extracted.name) : dest;
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+      }
+    }
+    throw lastError || new Error("failed to download GitHub repo");
+  }
+
   async function installSkillsSh(source) {
     const repo = String(source.repo || source.source || "").trim();
     const skill = String(source.skill || source.name || "").trim();
     if (!repo || !skill) throw new Error("repo and skill are required");
-    const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "nc-skills-home-"));
-    try {
-      await execFileAsync("npx", ["-y", "skills", "add", repo, "--skill", skill, "-g", "-y", "--no-telemetry"], {
-        env: { ...process.env, HOME: tempHome },
-        timeout: 180000,
-      });
-    } catch (error) {
-      await fs.rm(tempHome, { recursive: true, force: true }).catch(() => {});
-      throw new Error(`skills.sh install failed: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    const installedDir = path.join(tempHome, ".agents", "skills", skill);
-    let skillFile;
-    try {
-      skillFile = await findSkillMarkdown(installedDir);
-    } catch {
-      skillFile = await findSkillMarkdown(tempHome);
-    }
-    const installed = await installLocal(skillFile, "skills.sh", { type: "skills.sh", repo, skill });
-    // fix origin
-    const record = skills.get(installed.name);
-    if (record) {
-      record.origin = "skills.sh";
-      record.source = { type: "skills.sh", repo, skill };
-    }
-    await writeIndex();
-    await fs.rm(tempHome, { recursive: true, force: true }).catch(() => {});
-    return skills.get(installed.name);
+    // Resolve to GitHub and install from tarball, not the skills installer.
+    return installGitHub({ repo, name: skill, origin: "skills.sh" });
   }
 
   async function installGitHub(source) {
     const repo = String(source.repo || "").trim();
     if (!repo) throw new Error("repo is required");
     const temp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-skill-gh-"));
+    let root;
     try {
-      await execFileAsync("git", ["clone", "--depth", "1", `https://github.com/${repo}.git`, temp], { timeout: 120000 });
+      root = await downloadGitHubRepo(repo, temp);
     } catch (error) {
       await fs.rm(temp, { recursive: true, force: true }).catch(() => {});
-      throw new Error(`git clone failed: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(error instanceof Error ? error.message : String(error));
     }
     let skillFile;
     try {
       if (source.path) {
-        skillFile = path.join(temp, source.path);
+        skillFile = path.join(root, source.path);
         await fs.access(skillFile);
       } else if (source.name) {
-        // find skill markdown whose name matches
-        const all = await findAllSkillMarkdown(temp);
+        const all = await findAllSkillMarkdown(root);
         let found = null;
         for (const file of all) {
           const text = await readTextIfExists(file);
@@ -244,22 +251,49 @@ export function createSkillManager(options) {
         if (!found) throw new Error("SKILL.md not found");
         skillFile = found;
       } else {
-        skillFile = await findSkillMarkdown(temp);
+        skillFile = await findSkillMarkdown(root);
       }
     } catch (error) {
       await fs.rm(temp, { recursive: true, force: true }).catch(() => {});
       throw new Error(error instanceof Error ? error.message : String(error));
     }
     const parent = path.dirname(skillFile);
-    const installed = await installLocal(parent, "github", { type: "github", repo, path: source.path || path.relative(temp, skillFile) });
+    const origin = source.origin || "github";
+    const installed = await installLocal(parent, origin, { type: "github", repo, path: source.path || path.relative(root, skillFile) });
     const record = skills.get(installed.name);
     if (record) {
-      record.origin = "github";
-      record.source = { type: "github", repo, path: source.path || path.relative(temp, skillFile) };
+      record.origin = origin;
+      record.source = { type: "github", repo, path: source.path || path.relative(root, skillFile) };
     }
     await writeIndex();
     await fs.rm(temp, { recursive: true, force: true }).catch(() => {});
     return skills.get(installed.name);
+  }
+
+  async function listPackSkills(source) {
+    const repo = String(source.repo || source.source || source).trim();
+    if (!repo) throw new Error("repo is required");
+    const temp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-skill-pack-"));
+    try {
+      const root = await downloadGitHubRepo(repo, temp);
+      const files = await findAllSkillMarkdown(root);
+      const results = [];
+      for (const file of files) {
+        const text = await readTextIfExists(file);
+        const parsed = text ? validateSkillMarkdown(text) : { ok: false };
+        if (!parsed.ok) continue;
+        results.push({
+          name: parsed.name,
+          description: parsed.description,
+          path: path.relative(root, file),
+          folder: path.dirname(path.relative(root, file)),
+        });
+      }
+      return { repo, root, skills: results, temp };
+    } catch (error) {
+      await fs.rm(temp, { recursive: true, force: true }).catch(() => {});
+      throw error;
+    }
   }
 
   async function findAllSkillMarkdown(root, depth = 0) {
@@ -431,12 +465,35 @@ export function createSkillManager(options) {
     }
   }
 
+  const searchCacheFile = path.join(skillsDir, ".search-cache.json");
+  const searchCache = new Map();
+  async function readSearchCache() {
+    try { return JSON.parse(await fs.readFile(searchCacheFile, "utf8")); } catch { return {}; }
+  }
+  async function writeSearchCache(cache) {
+    try { await fs.mkdir(skillsDir, { recursive: true }); await fs.writeFile(searchCacheFile, JSON.stringify(cache), "utf8"); } catch {}
+  }
+  const SEARCH_TTL = 10 * 60 * 1000;
+
   async function search(query) {
     const q = String(query || "").trim();
+    const cacheKey = q.toLowerCase();
+    const nowMs = now();
+    // memory cache
+    const mem = searchCache.get(cacheKey);
+    if (mem && nowMs - mem.time < SEARCH_TTL) {
+      return { results: mem.results, errors: mem.errors, cached: true };
+    }
+    // disk cache
+    const disk = await readSearchCache();
+    if (disk[cacheKey] && nowMs - disk[cacheKey].time < SEARCH_TTL) {
+      searchCache.set(cacheKey, disk[cacheKey]);
+      return { results: disk[cacheKey].results, errors: disk[cacheKey].errors, cached: true };
+    }
+
     const allResults = [];
     const errors = [];
 
-    // installed skills
     const installedMatches = list().filter((skill) => {
       if (!q) return true;
       return skill.name.toLowerCase().includes(q.toLowerCase()) || skill.description.toLowerCase().includes(q.toLowerCase());
@@ -454,15 +511,12 @@ export function createSkillManager(options) {
       });
     }
 
-    const skillsSh = await searchSkillsSh(q);
-    allResults.push(...skillsSh.results);
-    errors.push(...skillsSh.errors);
+    const [skillsSh, github] = await Promise.allSettled([searchSkillsSh(q), searchGitHub(q)]);
+    if (skillsSh.status === "fulfilled") { allResults.push(...skillsSh.value.results); errors.push(...skillsSh.value.errors); }
+    else errors.push(String(skillsSh.reason));
+    if (github.status === "fulfilled") { allResults.push(...github.value.results); errors.push(...github.value.errors); }
+    else errors.push(String(github.reason));
 
-    const github = await searchGitHub(q);
-    allResults.push(...github.results);
-    errors.push(...github.errors);
-
-    // dedupe by name+source
     const seen = new Set();
     const deduped = allResults.filter((r) => {
       const key = `${r.source}:${r.name}`;
@@ -471,7 +525,39 @@ export function createSkillManager(options) {
       return true;
     });
 
+    const entry = { time: nowMs, results: deduped, errors };
+    searchCache.set(cacheKey, entry);
+    disk[cacheKey] = entry;
+    await writeSearchCache(disk);
     return { results: deduped, errors };
+  }
+
+  async function installPack(source, selected) {
+    if (source && typeof source === "object" && (source.selected || source.skills)) {
+      selected = source.selected || selected;
+      source = source.source || source.repo || source.path || source;
+    }
+    const info = await listPackSkills(source);
+    const selectedSet = Array.isArray(selected) ? new Set(selected) : null;
+    const installed = [];
+    try {
+      for (const skill of info.skills) {
+        if (selectedSet && !selectedSet.has(skill.name)) continue;
+        const skillFile = path.join(info.root, skill.path);
+        const parent = path.dirname(skillFile);
+        const result = await installLocal(parent, "github", { type: "github", repo: info.repo, path: skill.path });
+        const record = skills.get(result.name);
+        if (record) {
+          record.origin = "github";
+          record.source = { type: "github", repo: info.repo, path: skill.path };
+        }
+        installed.push(skills.get(result.name));
+      }
+      await writeIndex();
+    } finally {
+      await fs.rm(info.temp, { recursive: true, force: true }).catch(() => {});
+    }
+    return installed;
   }
 
   async function readSkill(name) {
@@ -486,6 +572,13 @@ export function createSkillManager(options) {
     list,
     create,
     install,
+    installPack,
+    installSelected: installPack,
+    installPackSkills: installPack,
+    listPackSkills,
+    inspectPack: listPackSkills,
+    listPack: listPackSkills,
+    inspectSkillPack: listPackSkills,
     toggle,
     remove,
     search,

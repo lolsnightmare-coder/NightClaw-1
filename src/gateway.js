@@ -2,6 +2,9 @@ import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import http from "node:http";
 import crypto from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const execFileAsync = promisify(execFile);
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { localDayKey } from "./mission.js";
@@ -464,6 +467,109 @@ export async function startControlUiServer(options) {
     config.gateway = { ...config.gateway, ...patch };
   };
 
+  const marketplaceCacheFile = path.join(paths.stateDir, "plugin-marketplace-cache.json");
+  const marketplaceExtraFile = path.join(paths.stateDir, "plugin-marketplaces.json");
+  const MARKETPLACE_TTL = 30 * 60 * 1000;
+  let marketplaceCache = /** @type {any} */ ({ time: 0, catalogs: [] });
+  async function readMarketplaceExtra() {
+    try { const parsed = JSON.parse(await fs.readFile(marketplaceExtraFile, "utf8")); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+  }
+  async function writeMarketplaceExtra(urls) {
+    await fs.mkdir(paths.stateDir, { recursive: true });
+    await fs.writeFile(marketplaceExtraFile, JSON.stringify(urls, null, 2), "utf8");
+  }
+  function deriveRepoFromUrl(url) {
+    const m = String(url || "").match(/github\.com\/([^/]+\/[^/]+)/);
+    return m ? m[1].replace(/\.git$/, "") : "";
+  }
+  function normalizeClaudeEntries(entries, sourceName) {
+    const out = [];
+    for (const e of entries || []) {
+      if (!e || typeof e !== "object") continue;
+      const src = e.source && typeof e.source === "object" ? e.source : (typeof e.source === "string" ? { url: e.source } : {});
+      const repo = deriveRepoFromUrl(src.url || src.repo || "");
+      out.push({
+        name: String(e.name || ""),
+        description: String(e.description || e.shortDescription || ""),
+        author: (e.author && (e.author.name || e.author)) || "",
+        category: String(e.category || ""),
+        sourceType: sourceName,
+        sourceBadge: sourceName,
+        compatible: true,
+        installSource: src.source === "url" ? { type: "url", url: src.url } : { type: "git-subdir", url: src.url || (repo ? `https://github.com/${repo}.git` : ""), path: src.path || "", repo },
+      });
+    }
+    return out;
+  }
+  function normalizeCodexEntries(entries, sourceName) {
+    const out = [];
+    for (const e of entries || []) {
+      if (!e || typeof e !== "object") continue;
+      const src = e.source && typeof e.source === "object" ? e.source : {};
+      const iface = e.interface && typeof e.interface === "object" ? e.interface : {};
+      const repo = deriveRepoFromUrl(src.url || "") || "openai/plugins";
+      const pathValue = src.path || "";
+      out.push({
+        name: String(e.name || ""),
+        description: String(iface.shortDescription || iface.longDescription || e.description || ""),
+        author: "OpenAI",
+        category: String(e.category || ""),
+        sourceType: sourceName,
+        sourceBadge: sourceName,
+        compatible: true,
+        installSource: { type: "git-subdir", url: src.url || `https://github.com/${repo}.git`, path: pathValue, repo },
+      });
+    }
+    return out;
+  }
+  async function fetchCatalog(url, kind) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const entries = Array.isArray(json?.plugins) ? json.plugins : (Array.isArray(json) ? json : []);
+      const normalized = kind === "claude" ? normalizeClaudeEntries(entries, kind) : normalizeCodexEntries(entries, kind);
+      return { entries: normalized, error: null };
+    } catch (error) {
+      return { entries: [], error: String(error) };
+    }
+  }
+  async function loadMarketplaceCatalogs(extraUrls = []) {
+    const nowMs = now();
+    if (marketplaceCache.catalogs.length && nowMs - marketplaceCache.time < MARKETPLACE_TTL && extraUrls.length === 0) {
+      return marketplaceCache;
+    }
+    // disk cache
+    try {
+      const disk = JSON.parse(await fs.readFile(marketplaceCacheFile, "utf8"));
+      if (disk && nowMs - disk.time < MARKETPLACE_TTL && extraUrls.length === 0) {
+        marketplaceCache = disk;
+        return disk;
+      }
+    } catch {}
+
+    /** @type {any[]} */
+    const catalogs = [];
+    const urls = [
+      { url: "https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/.claude-plugin/marketplace.json", kind: "claude", label: "Anthropic" },
+      { url: "https://raw.githubusercontent.com/openai/plugins/main/.agents/plugins/marketplace.json", kind: "codex", label: "OpenAI" },
+    ];
+    for (const e of extraUrls) {
+      urls.push({ url: e, kind: e.includes("marketplace.json") ? (e.includes(".claude-plugin") ? "claude" : "codex") : "claude", label: "Custom" });
+    }
+    const results = await Promise.allSettled(urls.map((u) => fetchCatalog(u.url, u.kind).then((r) => ({ ...r, label: u.label, url: u.url }))));
+    for (const r of results) {
+      if (r.status !== "fulfilled") continue;
+      const catalog = /** @type {any} */ (r.value);
+      const entries = Array.isArray(catalog) ? catalog : (catalog.entries || []);
+      // @ts-ignore
+      catalogs.push({ label: catalog.label, url: catalog.url, entries, error: catalog.error });
+    }
+    marketplaceCache = { time: nowMs, catalogs };
+    try { await fs.mkdir(paths.stateDir, { recursive: true }); await fs.writeFile(marketplaceCacheFile, JSON.stringify(marketplaceCache), "utf8"); } catch {}
+    return marketplaceCache;
+  }
+
   const server = http.createServer(async (req, res) => {
     try {
       const method = req.method ?? "GET";
@@ -826,6 +932,41 @@ export async function startControlUiServer(options) {
         }
         return;
       }
+      if (method === "POST" && pathname === "/api/skills/pack") {
+        let body = /** @type {any} */ ({});
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        try {
+          const info = await skills.listPackSkills(body?.source ?? body);
+          // drop temp root before returning
+          sendJson(res, 200, { repo: info.repo, skills: info.skills });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      if (method === "POST" && pathname === "/api/skills/pack/install") {
+        let body = /** @type {any} */ ({});
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        try {
+          const installed = await skills.installPack(body?.source ?? body, body?.selected);
+          sendJson(res, 200, { ok: true, skills: installed.map((s) => skills.list().find((x) => x.name === s.name)) });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
       if (method === "POST" && pathname === "/api/skills/create") {
         let body = /** @type {any} */ ({});
         try {
@@ -941,6 +1082,83 @@ export async function startControlUiServer(options) {
         sendJson(res, 200, { ok: true });
         return;
       }
+      // plugin marketplace
+      if (method === "GET" && pathname === "/api/plugins/marketplace") {
+        const extra = await readMarketplaceExtra();
+        const cache = await loadMarketplaceCatalogs(extra);
+        const q = String(url.searchParams.get("q") || "").toLowerCase();
+        const category = url.searchParams.get("category") || "";
+        const source = url.searchParams.get("source") || "";
+        const supportedOnly = url.searchParams.get("supported") === "1" || url.searchParams.get("supported") === "true";
+        const allEntries = [];
+        for (const catalog of cache.catalogs || []) {
+          for (const entry of catalog.entries || []) {
+            if (q && !`${entry.name} ${entry.description}`.toLowerCase().includes(q)) continue;
+            if (category && entry.category !== category) continue;
+            if (source && entry.sourceType !== source) continue;
+            if (supportedOnly && !entry.compatible) continue;
+            allEntries.push(entry);
+          }
+        }
+        sendJson(res, 200, { catalogs: cache.catalogs, entries: allEntries });
+        return;
+      }
+      if (method === "POST" && pathname === "/api/plugins/marketplace/add") {
+        let body = /** @type {any} */ ({});
+        try { const raw = await readRequestBody(req); body = raw.trim() ? JSON.parse(raw) : {}; } catch { sendJson(res, 400, { error: "invalid JSON body" }); return; }
+        const urlValue = String(body?.url || "").trim();
+        if (!urlValue) { sendJson(res, 400, { error: "url is required" }); return; }
+        const extra = await readMarketplaceExtra();
+        if (!extra.includes(urlValue)) { extra.push(urlValue); await writeMarketplaceExtra(extra); }
+        marketplaceCache = { time: 0, catalogs: [] };
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+      if (method === "POST" && pathname === "/api/plugins/marketplace/install") {
+        let body = /** @type {any} */ ({});
+        try { const raw = await readRequestBody(req); body = raw.trim() ? JSON.parse(raw) : {}; } catch { sendJson(res, 400, { error: "invalid JSON body" }); return; }
+        const source = body?.source || body || {};
+        // approval
+        const approval = await requestApproval("plugin install", `install plugin ${source.name || ""}`, source);
+        if (!approval.approved) { sendJson(res, 403, { error: "approval denied" }); return; }
+        const repo = source.repo || deriveRepoFromUrl(source.url);
+        const subpath = source.path || "";
+        if (!repo) { sendJson(res, 400, { error: "repo is required" }); return; }
+        const temp = await fs.mkdtemp(path.join(paths.stateDir, "nc-plugin-mp-"));
+        try {
+          // download tarball
+          const refs = ["main", "master"];
+          let root = "";
+          let downloaded = false;
+          for (const ref of refs) {
+            const url = `https://github.com/${repo}/archive/refs/heads/${ref}.tar.gz`;
+            try {
+              const res = await fetch(url);
+              if (!res.ok) continue;
+              const buffer = Buffer.from(await res.arrayBuffer());
+              const tarball = path.join(temp, "repo.tar.gz");
+              await fs.writeFile(tarball, buffer);
+              await execFileAsync("tar", ["-xzf", tarball, "-C", temp]);
+              const entries = await fs.readdir(temp, { withFileTypes: true });
+              const extracted = entries.find((e) => e.isDirectory());
+              if (extracted) { root = path.join(temp, extracted.name); downloaded = true; break; }
+            } catch {}
+          }
+          if (!downloaded) throw new Error("failed to download plugin");
+          const pluginPath = subpath ? path.join(root, subpath) : root;
+          await fs.access(pluginPath);
+          const plugin = await plugins.installFromPath(pluginPath);
+          // default disabled
+          await plugins.disable(plugin.id).catch(() => {});
+          sendJson(res, 200, { ok: true, plugin: plugins.list().find((p) => p.id === plugin.id) });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        } finally {
+          await fs.rm(temp, { recursive: true, force: true }).catch(() => {});
+        }
+        return;
+      }
+
       // audit
       if (method === "GET" && pathname === "/api/audit") {
         let entries = [];

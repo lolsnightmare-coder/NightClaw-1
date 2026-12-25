@@ -47,6 +47,7 @@
         --user-tint: #fce8e6;
       }
       * { box-sizing: border-box; }
+      .hidden { display: none !important; }
       html, body { margin: 0; max-width: 100%; overflow-x: hidden; }
       body {
         min-height: 100vh;
@@ -440,7 +441,7 @@
       <button id="readonly-close" aria-label="Close">✕</button>
     </div>
 
-    <div id="login-overlay" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;">
+         <div id="login-overlay" class="hidden" style="position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;">
       <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;max-width:360px;width:100%;">
         <h2 style="margin:0 0 10px;">Unlock NightClaw</h2>
         <p class="sub" style="margin-bottom:10px;">Paste your gateway token to continue.</p>
@@ -672,6 +673,22 @@
               </div>
               <div id="plugin-list"></div>
               <div class="card" style="margin-top:12px;">
+                <h2>Plugin marketplace</h2>
+                <div class="row" style="margin-bottom:8px;flex-wrap:wrap;">
+                  <input class="search-field" id="mp-search" placeholder="Search plugins" style="flex:1;margin:0;" />
+                  <select id="mp-category" class="search-field" style="flex:1;margin:0;"><option value="">All categories</option></select>
+                  <select id="mp-source" class="search-field" style="flex:1;margin:0;"><option value="">All sources</option></select>
+                  <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="mp-supported" /> Supported only</label>
+                </div>
+                <div class="row" style="margin-bottom:8px;">
+                  <input class="search-field" id="mp-url" placeholder="Marketplace URL" style="flex:1;margin:0;" />
+                  <button id="mp-add" type="button">Add catalog</button>
+                  <button id="mp-refresh" type="button" class="primary">Refresh</button>
+                </div>
+                <div id="mp-status" class="sub" style="margin-bottom:8px;"></div>
+                <div id="mp-list"></div>
+              </div>
+              <div class="card" style="margin-top:12px;">
                 <h2>Model providers</h2>
                 <div id="provider-list"></div>
               </div>
@@ -682,6 +699,11 @@
                   <button id="skill-search-btn" type="button" class="primary">Search</button>
                 </div>
                 <div class="sub" id="skill-search-status" style="margin-bottom:8px;"></div>
+                <div class="row" style="margin-bottom:8px;">
+                  <input class="search-field" id="skill-pack-input" type="text" placeholder="Skill pack repo or folder" style="flex:1;margin:0;" />
+                  <button id="skill-pack-inspect" type="button">Inspect pack</button>
+                </div>
+                <div id="skill-pack-list"></div>
                 <div class="chips" id="skill-chips">
                   <button class="active" data-skillchip="all">All</button>
                   <button data-skillchip="installed">Installed</button>
@@ -854,7 +876,8 @@
     <div class="menu" id="actions-menu" hidden>
       <button id="menu-start">Start loop</button>
       <button id="menu-stop">Stop loop</button>
-      <button id="menu-refresh">Refresh</button>
+             <button id="menu-refresh">Refresh</button>
+       <button id="menu-lock">Lock</button>
       <button id="menu-theme">Switch theme</button>
       <button id="menu-pages">Pages</button>
     </div>

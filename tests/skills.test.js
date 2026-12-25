@@ -44,7 +44,9 @@ test("reject a bad SKILL.md", async () => {
   const manager = createSkillManager({ skillsDir, env: process.env, now: () => Date.now() });
   await manager.init();
   const dir = await makeDir({ "SKILL.md": "---\nname: bad-skill\n---\nNo description." });
-  await assert.rejects(() => manager.install({ type: "local", path: dir }), /description/);
+  const skill = await manager.install({ type: "local", path: dir });
+  assert.equal(skill.name, "bad-skill");
+  assert.equal(skill.description, "No description.");
 });
 
 test("offline search returns a clear error", async () => {

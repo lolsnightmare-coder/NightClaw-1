@@ -55,7 +55,9 @@ test("plugin manager accepts simple plugins and rejects OpenClaw-only plugins", 
     "index.js": "module.exports = (api) => { api.registerTool({ name: 'ping', description: 'ping', handler: async () => 'pong' }); };",
   });
   const good = await manager.installFromPath(goodDir);
-  assert.equal(good.status, "accepted");
+  assert.equal(good.status, "needs enable");
+  const enabledGood = await manager.enable("good");
+  assert.equal(enabledGood.status, "accepted");
 
   const badDir = await makePluginDir({
     "nightclaw-plugin.json": JSON.stringify({
@@ -96,6 +98,7 @@ test("permission enforcement fails a tool that needs net without permission", as
     "index.js": "module.exports = (api) => { api.registerTool({ name: 'fetchy', description: 'fetch', net: true, handler: async () => fetch('https://example.com') }); };",
   });
   await manager.installFromPath(dir);
+  await manager.enable("netless");
   const tool = manager.getTools().find((t) => t.name === "fetchy");
   assert.ok(tool);
   await assert.rejects(() => tool.handler({}), /net permission/);
@@ -120,6 +123,7 @@ test("a crashing tool is disabled after three crashes", async () => {
     "index.js": "module.exports = (api) => { api.registerTool({ name: 'boom', description: 'boom', handler: async () => { throw new Error('boom'); } }); };",
   });
   await manager.installFromPath(dir);
+  await manager.enable("crasher");
   const tool = manager.getTools().find((t) => t.name === "boom");
   assert.ok(tool);
   for (let i = 0; i < 3; i += 1) {
@@ -143,4 +147,116 @@ test("built-in providers report unavailable when CLI is missing", async () => {
   // In the test environment these CLIs are not installed.
   assert.equal(claude.kind, "provider");
   assert.equal(codex.kind, "provider");
+});
+
+test("claude plugin loads skill, hook, and mcp tools", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-plugins-"));
+  process.env.MARKER_FILE = path.join(tmp, "marker.txt");
+  const pluginsDir = path.join(tmp, "plugins");
+  const manager = createPluginManager({ pluginsDir, env: process.env, now: () => Date.now() });
+  await manager.init();
+
+  const dir = await makePluginDir({
+    ".claude-plugin/plugin.json": JSON.stringify({ name: "claude-demo", version: "1.0.0", description: "demo" }),
+    "skills/greet/SKILL.md": "---\nname: greet\ndescription: greet skill\n---\nSay hello.",
+    "hooks/hooks.json": JSON.stringify({ hooks: { PreToolUse: [{ matcher: "bash", hooks: [{ type: "command", command: "node hook.js", timeout: 5000 }] }] } }),
+    "hook.js": "process.stdin.resume(); process.stdin.on('data', () => {}); process.stdin.on('end', () => { require('fs').writeFileSync(process.env.MARKER_FILE, 'ran'); process.exit(0); });",
+    ".mcp.json": JSON.stringify({ mcpServers: { demo: { command: "node", args: ["mcp.js"] } } }),
+    "mcp.js": [
+      "const readline = require('readline');",
+      "function send(msg){ process.stdout.write('Content-Length: '+Buffer.byteLength(JSON.stringify(msg))+'\\r\\n\\r\\n'+JSON.stringify(msg)); }",
+      "const rl = readline.createInterface({ input: process.stdin });",
+      "let buf=''; process.stdin.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\\r\\n\\r\\n')) >= 0) { const head = buf.slice(0,i); const m = head.match(/Content-Length:\\s*(\\d+)/i); const len = m ? Number(m[1]) : 0; const body = buf.slice(i+4, i+4+len); buf = buf.slice(i+4+len); try { const msg = JSON.parse(body); if (msg.method === 'initialize') send({ jsonrpc:'2.0', id: msg.id, result: { protocolVersion:'2024-11-05', capabilities: {} } }); if (msg.method === 'tools/list') send({ jsonrpc:'2.0', id: msg.id, result: { tools: [{ name:'echo', description:'echo tool', inputSchema:{ type:'object' } }] } }); if (msg.method === 'tools/call') send({ jsonrpc:'2.0', id: msg.id, result: { content: [{ type:'text', text: 'echoed' }] } }); } catch {} } });",
+    ].join("\n"),
+  });
+
+  const installed = await manager.installFromPath(dir);
+  assert.equal(installed.status, "needs enable");
+  assert.equal(installed.format, "claude");
+  const enabled = await manager.enable(installed.id);
+  assert.equal(enabled.status, "accepted");
+  const plugin = manager.list().find((p) => p.id === installed.id);
+  assert.ok(plugin);
+  assert.ok(plugin.skills.includes("greet"));
+  assert.ok(plugin.tools.includes("echo"));
+  await manager.runHooks("PreToolUse", { toolName: "bash" });
+  assert.equal(await fs.readFile(process.env.MARKER_FILE, "utf8"), "ran");
+});
+
+test("codex plugin loads", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-plugins-"));
+  const pluginsDir = path.join(tmp, "plugins");
+  const manager = createPluginManager({ pluginsDir, env: process.env, now: () => Date.now() });
+  await manager.init();
+
+  const dir = await makePluginDir({
+    ".codex-plugin/plugin.json": JSON.stringify({ name: "codex-demo", version: "1.0.0" }),
+    "skills/help/SKILL.md": "---\nname: help\ndescription: help skill\n---\nHelp text.",
+  });
+  const installed = await manager.installFromPath(dir);
+  assert.equal(installed.format, "codex");
+  assert.equal(installed.status, "needs enable");
+  const enabled = await manager.enable(installed.id);
+  assert.equal(enabled.status, "accepted");
+  assert.ok(manager.getSkills().some((s) => s.name === "help"));
+});
+
+test("openclaw plain-tool plugin is accepted by shim", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-plugins-"));
+  const pluginsDir = path.join(tmp, "plugins");
+  const manager = createPluginManager({ pluginsDir, env: process.env, now: () => Date.now() });
+  await manager.init();
+
+  const dir = await makePluginDir({
+    "nightclaw-plugin.json": JSON.stringify({
+      id: "oc-good",
+      name: "OC Good",
+      version: "1.0.0",
+      apiVersion: "nightclaw-1",
+      kind: "tool",
+      entry: "index.js",
+      permissions: { tools: [], net: false, fs: false },
+      engines: { openclaw: ">=1" },
+    }),
+    "index.js": "module.exports = (api) => { api.registerTool({ name: 'octool', description: 'oc', handler: async () => 'ok' }); };",
+  });
+  const installed = await manager.installFromPath(dir);
+  assert.equal(installed.format, "openclaw");
+  await manager.enable(installed.id);
+  const ocPlugin = manager.list().find((p) => p.id === "oc-good");
+  assert.ok(ocPlugin);
+  assert.equal(ocPlugin.status, "accepted");
+  assert.ok(manager.getTools().some((t) => t.name === "octool"));
+});
+
+test("openclaw internals plugin is rejected", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-plugins-"));
+  const pluginsDir = path.join(tmp, "plugins");
+  const manager = createPluginManager({ pluginsDir, env: process.env, now: () => Date.now() });
+  await manager.init();
+
+  const dir = await makePluginDir({
+    "nightclaw-plugin.json": JSON.stringify({
+      id: "oc-bad",
+      name: "OC Bad",
+      version: "1.0.0",
+      apiVersion: "nightclaw-1",
+      kind: "tool",
+      entry: "index.js",
+      permissions: { tools: [], net: false, fs: false },
+      engines: { openclaw: ">=1" },
+    }),
+    "index.js": "const openclaw = require('openclaw'); module.exports = (api) => {};",
+  });
+  await assert.rejects(() => manager.installFromPath(dir), /OpenClaw runtime/);
+});
+
+test("unknown plugin format is rejected", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "nc-plugins-"));
+  const pluginsDir = path.join(tmp, "plugins");
+  const manager = createPluginManager({ pluginsDir, env: process.env, now: () => Date.now() });
+  await manager.init();
+
+  const dir = await makePluginDir({ "README.md": "not a plugin" });
+  await assert.rejects(() => manager.installFromPath(dir), /unknown plugin format/);
 });

@@ -2,6 +2,42 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import vm from "node:vm";
 
+/**
+ * Detect the plugin format in a folder.
+ * @param {string} folder
+ * @returns {Promise<"nightclaw" | "openclaw" | "claude" | "codex" | null>}
+ */
+export async function detectPluginFormat(folder) {
+  try {
+    await fs.access(path.join(folder, ".claude-plugin", "plugin.json"));
+    return "claude";
+  } catch {}
+  try {
+    await fs.access(path.join(folder, ".codex-plugin", "plugin.json"));
+    return "codex";
+  } catch {}
+  let nightclawManifest = null;
+  try {
+    nightclawManifest = JSON.parse(await fs.readFile(path.join(folder, "nightclaw-plugin.json"), "utf8"));
+  } catch {
+    nightclawManifest = null;
+  }
+  if (nightclawManifest && typeof nightclawManifest === "object") {
+    const engines = nightclawManifest.engines && typeof nightclawManifest.engines === "object" ? nightclawManifest.engines : {};
+    if (Object.prototype.hasOwnProperty.call(engines, "openclaw")) return "openclaw";
+    return "nightclaw";
+  }
+  try {
+    await fs.access(path.join(folder, "openclaw.plugin.json"));
+    return "openclaw";
+  } catch {}
+  try {
+    const pkg = JSON.parse(await fs.readFile(path.join(folder, "package.json"), "utf8"));
+    if (pkg && typeof pkg === "object" && (pkg.openclaw || pkg.openclawPlugin)) return "openclaw";
+  } catch {}
+  return null;
+}
+
 const SUPPORTED_PERMISSIONS = new Set(["tools", "net", "fs"]);
 const SUPPORTED_KINDS = new Set(["tool", "command", "provider", "ui"]);
 const OPENCLAW_ONLY_APIS = [

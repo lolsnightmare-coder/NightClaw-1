@@ -925,11 +925,17 @@
       for (const p of filtered) {
         const row = document.createElement("div");
         row.className = "plugin-row";
+        const caps = [];
+        if (Array.isArray(p.tools) && p.tools.length) caps.push(`tools: ${p.tools.join(", ")}`);
+        if (Array.isArray(p.commands) && p.commands.length) caps.push(`commands: ${p.commands.join(", ")}`);
+        if (Array.isArray(p.skills) && p.skills.length) caps.push(`skills: ${p.skills.join(", ")}`);
+        if (Array.isArray(p.agents) && p.agents.length) caps.push(`agents: ${p.agents.join(", ")}`);
         row.innerHTML = `
           <span class="pname">${escapeHtml(p.name || p.id)}</span>
-          <span class="pmeta">v${escapeHtml(p.version || "")} · ${escapeHtml(p.kind || "")}</span>
+          <span class="pmeta">v${escapeHtml(p.version || "")} · ${escapeHtml(p.origin || p.format || "")}</span>
           <span class="pstatus ${escapeHtml(p.status || "")}">${escapeHtml(p.status || "")}</span>
           <div class="pactions"></div>
+          ${caps.length ? `<div class="preason">${escapeHtml(caps.join(" · "))}</div>` : ""}
           ${p.reason ? `<div class="preason">${escapeHtml(p.reason)}</div>` : ""}
         `;
         const actions = row.querySelector(".pactions");
@@ -970,12 +976,11 @@
       for (const p of providerPlugins) {
         const row = document.createElement("div");
         row.className = "plugin-row";
-        const available = p.available === true;
         row.innerHTML = `
           <span class="pname">${escapeHtml(p.name || p.id)}</span>
           <span class="pmeta">${escapeHtml(p.id)}</span>
-          <span class="pstatus ${available ? "accepted" : "failed"}">${available ? "available" : "unavailable"}</span>
-          ${p.reason ? `<div class="preason">${escapeHtml(p.reason)}</div>` : ""}
+          <span class="pstatus accepted">detected on box, not used yet</span>
+          <div class="preason">${escapeHtml(p.reason || "detected on box, not used yet")}</div>
         `;
         providers.appendChild(row);
       }

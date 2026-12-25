@@ -232,7 +232,7 @@ describe("public session document", () => {
     });
     const frame = pending.querySelector(".app-frame")!;
     expect(frame.getAttribute("aria-hidden")).toBe("true");
-    expect(frame.textContent).toBe("");
+    expect(frame.textContent).toBe("NightClaw");
     expect(frame.querySelectorAll("a, button, [tabindex]")).toHaveLength(0);
     const status = pending.querySelector('[role="status"]')!;
     expect(status.querySelector("svg")?.closest('[aria-hidden="true"]')).toBeTruthy();
@@ -332,7 +332,7 @@ describe("public session document", () => {
     expect(html).toContain("Visible response");
     expect(html).toContain(token);
     expect(html).toContain(operatorSecret);
-    expect(html).toContain(`<title>Shared ${token} ${operatorSecret} · OpenClaw</title>`);
+    expect(html).toContain(`<title>Shared ${token} ${operatorSecret} · NightClaw</title>`);
   });
 
   it("groups tool work between every assistant message with bounded unmasked summaries", () => {

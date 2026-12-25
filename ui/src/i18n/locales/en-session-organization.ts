@@ -46,11 +46,11 @@ const enSessionOrganization = {
     deleteAllArchived: "Delete all archived…",
     deleteAllArchivedTitle: "Delete {count} archived sessions?",
     deleteArchivedListMissing:
-      "OpenClaw couldn’t load the list of archived sessions, so it didn’t delete any. To try again, choose Delete all archived in Filters.",
+      "NightClaw couldn’t load the list of archived sessions, so it didn’t delete any. To try again, choose Delete all archived in Filters.",
     deleteArchivedListStalled:
-      "OpenClaw couldn’t load the next page of archived sessions, so it didn’t delete any. To try again, choose Delete all archived in Filters.",
+      "NightClaw couldn’t load the next page of archived sessions, so it didn’t delete any. To try again, choose Delete all archived in Filters.",
     deleteArchivedListIncomplete:
-      "OpenClaw couldn’t list every archived session, so it didn’t delete any. To try again, choose Delete all archived in Filters.",
+      "NightClaw couldn’t list every archived session, so it didn’t delete any. To try again, choose Delete all archived in Filters.",
     archivedOnlyTooltip: sharedSessions.archivedOnlyTooltip,
     minutesPlaceholder: "min",
     searchPlaceholder: "Search sessions…",
@@ -166,7 +166,7 @@ const enSessionOrganization = {
     lifecycleIdentityRequired: sharedSessions.lifecycleIdentityRequired,
     stopCloudWorkerConfirmAction: sharedSessions.stopCloudWorkerConfirmAction,
     stopCloudWorkerStale:
-      "The connection changed, so OpenClaw didn’t send the stop request for “{session}”. Try again if the stop option is still available.",
+      "The connection changed, so NightClaw didn’t send the stop request for “{session}”. Try again if the stop option is still available.",
     archiveSessionTitle: "Also archive nested sessions?",
     archiveSessionNestedOne:
       "“{session}” has 1 directly nested session. If you archive only this session, that nested session moves to the top level.",
@@ -181,7 +181,7 @@ const enSessionOrganization = {
     archiveGroupSessionOther: "{count} sessions",
     archiveGroupEmpty: "There are no unarchived sessions in this group.",
     archiveGroupListFailed:
-      "OpenClaw couldn’t load every session in this group, so it didn’t archive any. Choose Archive all again.",
+      "NightClaw couldn’t load every session in this group, so it didn’t archive any. Choose Archive all again.",
     automationPauseArchiveOne: "This session’s automations will pause.",
     automationPauseArchiveOther:
       "Automations are bound to {count} of these conversations. Archiving a conversation pauses its automations.",
@@ -202,7 +202,7 @@ const enSessionOrganization = {
     archiveRunningSessionConfirm:
       "Active work in this session stops. Other sessions aren’t archived.",
     archiveTreeChanged:
-      "OpenClaw couldn’t verify which sessions to archive. This attempt didn’t archive any. Open the menu and try again.",
+      "NightClaw couldn’t verify which sessions to archive. This attempt didn’t archive any. Open the menu and try again.",
     sessionMovedToTopLevel: "Session moved to top level",
     moveFrom: "From",
     moveServerCloud: "Server & cloud",
@@ -223,7 +223,7 @@ const enSessionOrganization = {
     moveSessionTitle: sharedSessions.moveSessionTitle,
     moveSessionDescription: "Choose where “{session}” should continue.",
     moveSessionNoReplayWarning:
-      "OpenClaw safely reconciles the current workspace before moving. Active work is never replayed.",
+      "NightClaw safely reconciles the current workspace before moving. Active work is never replayed.",
     moveSessionActiveRunWarning:
       "The active reply will be interrupted. Partial output is not replayed on the destination.",
     moveSessionAction: "Move session",
@@ -324,7 +324,7 @@ const enSessionOrganization = {
     copyPath: "Copy path",
     copyBranch: "Copy branch name",
     confirmDeleteCheckout: "Snapshot and delete this worktree?",
-    confirmDeleteBody: "OpenClaw saves a safety snapshot first.",
+    confirmDeleteBody: "NightClaw saves a safety snapshot first.",
     confirmForceDeleteTitle: "Delete without a snapshot?",
     confirmForceDelete: "Snapshot failed: {error}\n\nUncommitted changes are lost.",
   },

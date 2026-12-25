@@ -51,7 +51,7 @@ const enTemplates = {
     checkingSetup: "Checking setup with the Gateway…",
     setupRunning: "Setup is still running. This chat will update when it finishes.",
     setupUnconfirmed:
-      "OpenClaw couldn’t confirm whether setup finished. Select Check setup status to look for the result without running setup again.",
+      "NightClaw couldn’t confirm whether setup finished. Select Check setup status to look for the result without running setup again.",
     setupRecoveryRequired:
       "{name} was saved. The Gateway is restarting to finish adding it. When it reconnects, select Retry setup.",
     addFailed: "Couldn’t add the agent. Try again.",

@@ -19,12 +19,12 @@ export function transcriptWorkerMemoryErrorMessage(
   }
   switch (method) {
     case "sessions.search":
-      return "OpenClaw reached its memory limit while searching chats. Try more specific keywords or search fewer chats.";
+      return "NightClaw reached its memory limit while searching chats. Try more specific keywords or search fewer chats.";
     case "sessions.usage":
     case "usage.cost":
-      return "OpenClaw reached its memory limit while reading usage. Narrow the date range and try again.";
+      return "NightClaw reached its memory limit while reading usage. Narrow the date range and try again.";
     default:
-      return "OpenClaw reached its memory limit while reading chat history. Try a smaller history window if available.";
+      return "NightClaw reached its memory limit while reading chat history. Try a smaller history window if available.";
   }
 }
 

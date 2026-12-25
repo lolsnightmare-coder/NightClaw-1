@@ -48,14 +48,14 @@ export function serveControlUiShareDocument(
   const canonical = escapeHtml(`${origin}${url.pathname}${suffix}`);
   const image = escapeHtml(`${origin}${basePath}/share/card.png`);
   const video = escapeHtml(`${origin}${basePath}/share/preview-v1.mp4`);
-  const imageAlt = "OpenClaw lobster and creative ideas: Your ideas. In motion.";
-  const title = session.namespace === "dashboard" ? "OpenClaw dashboard" : "OpenClaw session";
+  const imageAlt = "NightClaw and creative ideas: Your ideas. In motion.";
+  const title = session.namespace === "dashboard" ? "NightClaw dashboard" : "NightClaw session";
   const description = "Open this shared link in OpenClaw. Access to the session is required.";
   const body = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><meta name="robots" content="noindex, nofollow">
-<meta property="og:type" content="website"><meta property="og:site_name" content="OpenClaw">
+<meta property="og:type" content="website"><meta property="og:site_name" content="NightClaw">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${image}">
 <meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -80,7 +80,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:5px}
 <source src="${video}" type="video/mp4">
 Your browser does not support video. The still preview is shown above.
 </video></details>
-<h1>${title}</h1><p>${description}</p><a href="${target}">Open ${title === "OpenClaw dashboard" ? "dashboard" : "session"}</a>
+<h1>${title}</h1><p>${description}</p><a href="${target}">Open ${title === "NightClaw dashboard" ? "dashboard" : "session"}</a>
 </main></body></html>`;
   res.statusCode = 200;
   res.setHeader("Content-Type", "text/html; charset=utf-8");

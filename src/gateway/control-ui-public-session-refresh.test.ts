@@ -272,7 +272,7 @@ it("replaces surrounding rows and page content without detaching a kept widget",
   expect(f.document.querySelector(".transcript")!.textContent).toContain("new tail");
   expect(f.document.querySelector(".transcript")!.textContent).not.toContain("old");
   expect(f.document.querySelector(".article-head h1")!.textContent).toBe("Earlier conversation");
-  expect(f.document.title).toBe("Earlier conversation · OpenClaw");
+  expect(f.document.title).toBe("Earlier conversation · NightClaw");
   await vi.advanceTimersByTimeAsync(60000);
   expect(f.fetch).toHaveBeenCalledTimes(1);
 });
@@ -326,7 +326,7 @@ it("jitters conditional reads, retains ETag manually, and catches up only when v
   expect(f.fetch).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1500);
   expect(f.fetch).toHaveBeenCalledTimes(1);
-  expect(f.document.title).toBe("updated · OpenClaw");
+  expect(f.document.title).toBe("updated · NightClaw");
   expect(f.document.querySelector(".article-head h1")?.textContent).toBe("updated");
   expect(
     [...f.document.querySelectorAll("[data-public-title]")].map((node) => node.textContent),
@@ -353,7 +353,7 @@ it("replaces a revoked publication with the generic login page and stops polling
   const f = fixture();
   f.fetch.mockResolvedValue(f.response(404, "revoked"));
   await vi.advanceTimersByTimeAsync(16500);
-  expect(f.document.title).toBe("Conversation unavailable · OpenClaw");
+  expect(f.document.title).toBe("Conversation unavailable · NightClaw");
   expect(f.document.querySelector("[data-entry-pending]")).toBeNull();
   await vi.advanceTimersByTimeAsync(60000);
   expect(f.fetch).toHaveBeenCalledTimes(1);
@@ -367,7 +367,7 @@ it("does not publish a read that settles after the tab becomes hidden", async ()
   pending.resolve(f.response(200));
   await vi.advanceTimersByTimeAsync(0);
   expect(f.replaceWith).not.toHaveBeenCalled();
-  expect(f.document.title).toBe("Shared · OpenClaw");
+  expect(f.document.title).toBe("Shared · NightClaw");
 });
 it("honors Retry-After without replacing the readable transcript", async () => {
   const f = fixture();
@@ -379,7 +379,7 @@ it("honors Retry-After without replacing the readable transcript", async () => {
   f.visibility(false);
   await vi.advanceTimersByTimeAsync(60000);
   expect(f.fetch).toHaveBeenCalledTimes(1);
-  expect(f.document.title).toBe("Shared · OpenClaw");
+  expect(f.document.title).toBe("Shared · NightClaw");
   expect(f.document.querySelector("[data-public-delayed]")).not.toBeNull();
   await vi.advanceTimersByTimeAsync(1500);
   expect(f.fetch).toHaveBeenCalledTimes(2);
@@ -452,7 +452,7 @@ it("retains readable content and visibly recovers from a failed update", async (
   );
   f.event("online");
   await vi.advanceTimersByTimeAsync(0);
-  expect(f.document.title).toBe("updated · OpenClaw");
+  expect(f.document.title).toBe("updated · NightClaw");
 });
 it("catches up on reconnect without overlapping requests, and keeps older pages still", async () => {
   const f = fixture();

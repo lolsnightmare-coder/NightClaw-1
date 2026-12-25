@@ -5,9 +5,9 @@ const catalog = {
   chat: {
     composer: {
       realtimeTalkCancellationRejected:
-        "Talk ended because OpenClaw couldn’t confirm that the voice reply had stopped.",
+        "Talk ended because NightClaw couldn’t confirm that the voice reply had stopped.",
       realtimeTalkMissingTurnIdentity:
-        "Talk ended because OpenClaw couldn’t tell which reply the audio belonged to.",
+        "Talk ended because NightClaw couldn’t tell which reply the audio belonged to.",
       realtimeTalkRelayUnresponsive:
         "Talk ended because the Gateway has not acknowledged microphone audio for 30 seconds. Check the connection and start Talk again.",
     },

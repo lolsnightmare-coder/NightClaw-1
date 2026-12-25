@@ -49,8 +49,8 @@ async function captureBanner() {
 
 describe("formatCliBannerLine", () => {
   it.each([
-    ["off", "🦞 OpenClaw 2026.3.7 (abc1234)"],
-    ["default", "🦞 OpenClaw 2026.3.7 (abc1234) — All your chats, one OpenClaw."],
+    ["off", "🦞 NightClaw 2026.3.7 (abc1234)"],
+    ["default", "🦞 NightClaw 2026.3.7 (abc1234) — All your chats, one NightClaw."],
   ] as const)("formats %s tagline mode", (mode, expected) => {
     expect(formatBanner({ mode })).toBe(expected);
   });
@@ -61,12 +61,12 @@ describe("formatCliBannerLine", () => {
       env: { ...bannerOptions.env, OPENCLAW_TAGLINE_INDEX: index },
     });
     expect(line).toContain(firstTagline);
-    expect(line).not.toContain("All your chats, one OpenClaw.");
+    expect(line).not.toContain("All your chats, one NightClaw.");
   });
 
   it("drops decorative emoji for generic Linux terminals", () => {
     Object.defineProperty(process, "platform", { configurable: true, value: "linux" });
-    expect(formatBanner()).toBe("OpenClaw 2026.3.7 (abc1234)");
+    expect(formatBanner()).toBe("NightClaw 2026.3.7 (abc1234)");
   });
 });
 

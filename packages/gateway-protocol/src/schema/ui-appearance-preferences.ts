@@ -9,7 +9,7 @@ import { UI_APPEARANCE_TYPEFACE_VALUES } from "./ui-appearance-typefaces.js";
 export { normalizeTabIconPreference, type TabIconPreference } from "./tab-icon.js";
 export const UI_PREFERENCE_DEFAULTS = {
   theme: "claw",
-  themeMode: "system",
+  themeMode: "dark",
   chatShowThinking: true,
   chatShowToolCalls: true,
   chatPersistCommentary: true,

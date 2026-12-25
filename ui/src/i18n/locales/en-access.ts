@@ -31,13 +31,13 @@ const enAccess = {
     sandboxInherited: "Sandbox follows agent settings",
     sandboxNotReady: "Required sandbox unavailable",
     sandboxNeeded: "The {role} role needs a sandbox.",
-    sandboxEngineUnavailable: "OpenClaw can’t check this role’s sandbox with {engine}.",
+    sandboxEngineUnavailable: "NightClaw can’t check this role’s sandbox with {engine}.",
     sandboxImageMissing: "The image this role needs to start its sandbox is missing.",
-    sandboxAskBody: "OpenClaw can set this up for you.",
-    sandboxAsk: "Ask OpenClaw to set it up",
+    sandboxAskBody: "NightClaw can set this up for you.",
+    sandboxAsk: "Ask NightClaw to set it up",
     sandboxAsked:
-      "OpenClaw is working on this in the chat beside this page. When it's done, check again to invite people with this role.",
-    sandboxAskFailed: "Couldn't start a chat with OpenClaw. Try again.",
+      "NightClaw is working on this in the chat beside this page. When it's done, check again to invite people with this role.",
+    sandboxAskFailed: "Couldn't start a chat with NightClaw. Try again.",
     sandboxCheckAgain: "Check again",
     codeModeOff: "Guests can't use Code Mode with {agent} yet",
     codeModeOffBody:
@@ -60,7 +60,7 @@ const enAccess = {
     codeModeSwitchQuickjsUnavailable:
       "The sandboxed runner isn't available on this Gateway, so nothing changed.",
     codeModeSwitchCheckFailed:
-      "OpenClaw couldn't check QuickJS before saving, so nothing was saved. Try again.",
+      "NightClaw couldn't check QuickJS before saving, so nothing was saved. Try again.",
     codeModeSwitchAgentsChanged:
       "These agents changed since this page loaded. Close this and check again before switching.",
     noRoles:

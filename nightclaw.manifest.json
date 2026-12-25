@@ -39,15 +39,20 @@
     "appcast-arm64.xml",
     "appcast-x86_64.xml",
     "appcast.xml",
+    "apps/.i18n",
     "contributing",
     "deploy",
+    "docs/.i18n",
     "docs/channels",
     "docs/providers",
     "docs/releases",
+    "extensions/memory-core/browser/i18n/.i18n",
     "extensions/openclaw-id-access",
+    "extensions/workboard/browser/i18n/.i18n",
     "fly.toml",
     "qa",
-    "render.yaml"
+    "render.yaml",
+    "ui/src/i18n/.i18n"
   ],
   "generatedPaths": [
     "dist",

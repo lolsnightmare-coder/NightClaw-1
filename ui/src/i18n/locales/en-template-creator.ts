@@ -85,7 +85,7 @@ const enTemplateCreator = {
     unpublished: "Unpublished",
     pending: "Pending",
     statusDelayed:
-      "OpenClaw couldn’t check your submission’s status. It’ll check again while this review is open.",
+      "NightClaw couldn’t check your submission’s status. It’ll check again while this review is open.",
     viewSubmission: "View submission",
     copyLink: "Copy link",
     byCreator: "by {creator}",
@@ -98,13 +98,13 @@ const enTemplateCreator = {
       "This attempt didn’t publish the Template. Select Retry to prepare the draft again.",
     unconfirmed: "Unconfirmed",
     unconfirmedHint:
-      "OpenClaw couldn’t verify what happened to your submission on ClawHub. Select Check status before trying to publish again.",
+      "NightClaw couldn’t verify what happened to your submission on ClawHub. Select Check status before trying to publish again.",
     checkingStatus: "Checking status",
     checking: "Checking…",
     checkingHint: "Looking up the original submission.",
     checkStatus: "Check status",
     registryFailed: "ClawHub marked this submission as {reason}.",
-    invalidTarget: "OpenClaw can’t open this Template review in this session.",
+    invalidTarget: "NightClaw can’t open this Template review in this session.",
     clawHub: "ClawHub",
     signIn: "Sign in",
     signInExplanation: "Sign in to ClawHub",
@@ -118,7 +118,7 @@ const enTemplateCreator = {
     reopen: "Review template package",
     openingChat: "Opening the agent’s main session…",
     sendFailed:
-      "OpenClaw created a private draft but couldn’t confirm the request to start creating the Template. Select Retry to request a new draft.",
+      "NightClaw created a private draft but couldn’t confirm the request to start creating the Template. Select Retry to request a new draft.",
   },
 } satisfies TranslationMap;
 

@@ -45,7 +45,7 @@ export async function copySessionMarkdown<TRouteId extends string>(
   );
   const assistantName =
     context.agents.state.agentsList?.agents.find((agent) => agent.id === agentId)?.name ??
-    "OpenClaw";
+    "NightClaw";
   const markdown = buildChatMarkdown(messages, assistantName);
   if (!markdown) {
     throw new Error(t("chat.commandResults.emptyExport"));

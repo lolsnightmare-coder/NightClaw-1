@@ -65,7 +65,7 @@ export function handleCliUncaughtException(
     defaultRuntime.writeJson(formatCliJsonFailure(error));
   }
   for (const line of formatCliFailureLines({
-    title: "OpenClaw hit an unexpected runtime error.",
+    title: "NightClaw hit an unexpected runtime error.",
     error,
     argv,
   })) {
@@ -273,7 +273,7 @@ export function formatCliFailureLines(options: FormatCliFailureOptions): string[
     const error = options.error;
     return [
       error.kind === "timeout"
-        ? "OpenClaw took too long to respond."
+        ? "NightClaw took too long to respond."
         : error.requestDispatched
           ? "Lost the connection to OpenClaw."
           : "Couldn't connect to OpenClaw.",

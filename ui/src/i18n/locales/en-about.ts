@@ -15,7 +15,7 @@ const enAbout = {
     linkDiscord: "Discord",
     linkX: "X (Twitter)",
     linkChangelog: "Changelog",
-    license: "© 2026 OpenClaw Foundation — MIT License.",
+    license: "© 2026 NightClaw Foundation — MIT License.",
     artifactTitle: "Web app",
     artifactDetails: shared.artifactDetails,
     version: "Version",

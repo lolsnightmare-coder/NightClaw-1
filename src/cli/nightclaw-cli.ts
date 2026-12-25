@@ -1,8 +1,17 @@
+import { spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { Command } from "commander";
+import {
+  createNightclawAgentLoopPaths,
+  extractNightclawMission,
+  readNightclawAgentLoopState,
+  resolveNightclawAgentLoopStateDir,
+  runNightclawAgentLoop,
+  type NightclawAgentLoopEvent,
+} from "../infra/nightclaw-agent-loop.js";
 import { loadConfig } from "../config/config.js";
 import { createNightclawCheckpoint, readNightclawCheckpoint, resolveNightclawResume, writeNightclawCheckpoint } from "../infra/nightclaw-checkpoint.js";
 import { runDreamingPass, type DreamingFact, type DreamingCard } from "../infra/nightclaw-dreaming.js";
@@ -102,6 +111,104 @@ async function collectHygieneInput(ownerEnabledCleanup: boolean): Promise<SelfHy
     }
   }
   return { processes, tempFiles, logs, now, ownerEnabledCleanup };
+}
+
+type AgentTurnProcessResult = {
+  output: string;
+  exitCode: number | null;
+  timedOut: boolean;
+  error?: string;
+};
+
+function runNightclawAgentTurnProcess(params: {
+  entryPath: string;
+  sessionId: string;
+  message: string;
+  timeoutMs: number;
+  thinking: string;
+  agent?: string;
+}): Promise<AgentTurnProcessResult> {
+  return new Promise((resolve) => {
+    const args = [
+      params.entryPath,
+      "agent",
+      "--session-id",
+      params.sessionId,
+      "--thinking",
+      params.thinking,
+      "--message",
+      params.message,
+    ];
+    if (params.agent) {
+      args.push("--agent", params.agent);
+    }
+    const child = spawn(process.execPath, args, {
+      stdio: ["ignore", "pipe", "pipe"],
+      env: process.env,
+    });
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    let settled = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        child.kill("SIGTERM");
+      } catch {}
+      setTimeout(() => {
+        try {
+          child.kill("SIGKILL");
+        } catch {}
+      }, 5_000).unref();
+    }, params.timeoutMs);
+    const finish = (result: AgentTurnProcessResult) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+    child.stdout.on("data", (chunk: Buffer | string) => {
+      stdout += String(chunk);
+    });
+    child.stderr.on("data", (chunk: Buffer | string) => {
+      stderr += String(chunk);
+    });
+    child.on("error", (error) => {
+      finish({ output: stdout.trim(), exitCode: null, timedOut, error: error.message });
+    });
+    child.on("close", (code) => {
+      const output = stdout.trim() || stderr.trim();
+      finish({
+        output,
+        exitCode: code,
+        timedOut,
+        ...(timedOut
+          ? { error: `turn timed out after ${params.timeoutMs}ms` }
+          : code !== 0
+            ? { error: stderr.trim() || `agent turn exited with code ${code}` }
+            : {}),
+      });
+    });
+  });
+}
+
+function formatNightclawLoopEvent(event: NightclawAgentLoopEvent): string {
+  switch (event.type) {
+    case "turn-start":
+      return `[loop] turn ${event.turn} start session=${event.sessionId}`;
+    case "turn-complete":
+      return `[loop] turn ${event.turn} done marker=${event.marker ?? "-"} ${event.output}`;
+    case "turn-error":
+      return `[loop] turn ${event.turn} error (${event.timedOut ? "timeout" : "failed"}): ${event.error}; retry in ${event.retryInMs}ms`;
+    case "day-reset":
+      return `[loop] day reset ${event.previousDayKey} -> ${event.dayKey} session=${event.sessionId}`;
+    case "stop":
+      return `[loop] stop reason=${event.reason}${event.wakeAt ? ` wake=${new Date(event.wakeAt).toISOString()}` : ""}`;
+    case "idle":
+      return `[loop] idle ${event.sleepMs}ms`;
+  }
 }
 
 async function printRemoteStatus(json: boolean): Promise<void> {
@@ -732,5 +839,162 @@ export function registerNightclawCli(program: Command): void {
         verify: async () => ({ stateOk: true }),
       });
       console.log(options.json === true ? JSON.stringify(result) : `canResume=${result.canResume} status=${result.checkpoint.status}`);
+    });
+
+  const loop = nightclaw
+    .command("loop")
+    .description("Run NightClaw's own persistent agent work loop (Cupid mission runner)");
+
+  loop
+    .command("run")
+    .description("Run the persistent agent loop with one steady session per day")
+    .option("--mission-file <file>", "Mission file (default AGENTS.md)", "AGENTS.md")
+    .option("--state-dir <dir>", "Loop state directory")
+    .option("--log <file>", "Decision log file")
+    .option("--stop-file <file>", "Stop file path")
+    .option("--session-prefix <prefix>", "Session id prefix", "nightclaw-loop")
+    .option("--turn-timeout <seconds>", "Per-turn timeout in seconds", "900")
+    .option("--idle-ms <milliseconds>", "Idle delay between turns", "2000")
+    .option("--max-turns <count>", "Maximum turns before stopping (0 = unlimited)", "0")
+    .option("--once", "Run one turn and stop")
+    .option("--thinking <level>", "Agent thinking level", "off")
+    .option("--agent <id>", "Agent id")
+    .option("--entry <file>", "NightClaw CLI entry file", "openclaw.mjs")
+    .option("--json", "Print the final state as JSON")
+    .action(async (options: {
+      missionFile: string;
+      stateDir?: string;
+      log?: string;
+      stopFile?: string;
+      sessionPrefix: string;
+      turnTimeout: string;
+      idleMs: string;
+      maxTurns: string;
+      once?: boolean;
+      thinking: string;
+      agent?: string;
+      entry: string;
+      json?: boolean;
+    }) => {
+      const missionFile = path.resolve(options.missionFile);
+      let raw: string;
+      try {
+        raw = await fs.readFile(missionFile, "utf8");
+      } catch (error) {
+        console.error(`Cannot read mission file ${missionFile}: ${String(error)}`);
+        process.exitCode = 1;
+        return;
+      }
+      const mission = extractNightclawMission(raw);
+      if (!mission) {
+        console.error(`No mission prompt found in ${missionFile}`);
+        process.exitCode = 1;
+        return;
+      }
+      const stateDir = options.stateDir
+        ? path.resolve(options.stateDir)
+        : resolveNightclawAgentLoopStateDir();
+      const paths = createNightclawAgentLoopPaths(stateDir);
+      const logFile = options.log ? path.resolve(options.log) : paths.logFile;
+      const stopFile = options.stopFile ? path.resolve(options.stopFile) : paths.stopFile;
+      const entryPath = path.resolve(options.entry);
+      const controller = new AbortController();
+      const onSignal = () => controller.abort();
+      process.once("SIGINT", onSignal);
+      process.once("SIGTERM", onSignal);
+      try {
+        const result = await runNightclawAgentLoop({
+          mission,
+          stateFile: paths.stateFile,
+          logFile,
+          memoryFile: paths.memoryFile,
+          stopFile,
+          sessionPrefix: options.sessionPrefix,
+          turnTimeoutMs: Number(options.turnTimeout) * 1000,
+          idleMs: Number(options.idleMs),
+          maxTurns: Number(options.maxTurns),
+          once: options.once === true,
+          signal: controller.signal,
+          runTurn: (request) =>
+            runNightclawAgentTurnProcess({
+              entryPath,
+              sessionId: request.sessionId,
+              message: request.message,
+              timeoutMs: request.timeoutMs,
+              thinking: options.thinking,
+              ...(options.agent ? { agent: options.agent } : {}),
+            }),
+          onEvent: (event) => {
+            if (options.json !== true) {
+              console.log(formatNightclawLoopEvent(event));
+            }
+          },
+        });
+        if (options.json === true) {
+          console.log(JSON.stringify(result, null, 2));
+        } else {
+          console.log(
+            `NightClaw loop stopped: ${result.reason} session=${result.sessionId} turns=${result.turnsRun}` +
+              (result.state.wakeAt
+                ? ` wake=${new Date(result.state.wakeAt).toISOString()}`
+                : ""),
+          );
+        }
+      } finally {
+        process.removeListener("SIGINT", onSignal);
+        process.removeListener("SIGTERM", onSignal);
+      }
+    });
+
+  loop
+    .command("status")
+    .description("Show the persistent agent loop state")
+    .option("--state-dir <dir>", "Loop state directory")
+    .option("--json", "Print JSON")
+    .action(async (options: { stateDir?: string; json?: boolean }) => {
+      const stateDir = options.stateDir
+        ? path.resolve(options.stateDir)
+        : resolveNightclawAgentLoopStateDir();
+      const paths = createNightclawAgentLoopPaths(stateDir);
+      const state = await readNightclawAgentLoopState(paths.stateFile);
+      const payload = {
+        stateDir,
+        stateFile: paths.stateFile,
+        logFile: paths.logFile,
+        memoryFile: paths.memoryFile,
+        stopFile: paths.stopFile,
+        state,
+      };
+      if (options.json === true) {
+        console.log(JSON.stringify(payload));
+        return;
+      }
+      if (!state) {
+        console.log(`No NightClaw loop state yet at ${paths.stateFile}`);
+        return;
+      }
+      console.log(
+        [
+          `state=${paths.stateFile}`,
+          `day=${state.dayKey} session=${state.sessionId}`,
+          `turnsToday=${state.turnsToday} turnsTotal=${state.turnsTotal}`,
+          `lastStop=${state.stopReason ?? "none"}`,
+          `wakeAt=${state.wakeAt ? new Date(state.wakeAt).toISOString() : "none"}`,
+          `lastError=${state.lastError ?? "none"}`,
+        ].join("\n"),
+      );
+    });
+
+  loop
+    .command("reset")
+    .description("Remove the saved loop state so the next run starts a new day thread")
+    .option("--state-dir <dir>", "Loop state directory")
+    .action(async (options: { stateDir?: string }) => {
+      const stateDir = options.stateDir
+        ? path.resolve(options.stateDir)
+        : resolveNightclawAgentLoopStateDir();
+      const paths = createNightclawAgentLoopPaths(stateDir);
+      await fs.rm(paths.stateFile, { force: true });
+      console.log(`Removed ${paths.stateFile}`);
     });
 }

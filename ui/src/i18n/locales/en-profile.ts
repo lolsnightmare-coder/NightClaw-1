@@ -43,23 +43,23 @@ const enProfile = {
       reconnect: "Reconnect to manage your channel accounts.",
     },
     openclawId: {
-      title: "OpenClaw ID",
+      title: "NightClaw ID",
       notLinked: "Not linked",
       notLinkedHelp:
-        "Link connects your OpenClaw ID when it uses the same verified email as this sign-in. Otherwise an owner invites it to your profile.",
+        "Link connects your NightClaw ID when it uses the same verified email as this sign-in. Otherwise an owner invites it to your profile.",
       unavailable: "Link over a personal sign-in, such as Tailscale",
-      loadFailed: "Couldn’t load your OpenClaw ID link.",
-      link: "Link OpenClaw ID",
+      loadFailed: "Couldn’t load your NightClaw ID link.",
+      link: "Link NightClaw ID",
       linkShort: "Link",
       unlink: "Unlink",
       ownerOf: "{email} · Owner of {claw}",
       linkedElsewhere:
-        "This OpenClaw ID is already linked to another profile. Unlink it from that profile first. If both profiles belong to you, an admin can merge them instead.",
+        "This NightClaw ID is already linked to another profile. Unlink it from that profile first. If both profiles belong to you, an admin can merge them instead.",
       approvalRequired:
-        "You can link this OpenClaw ID yourself only if its verified email matches the email you signed in with. Otherwise, ask a Claw owner to invite it to your profile and approve your request in People.",
+        "You can link this NightClaw ID yourself only if its verified email matches the email you signed in with. Otherwise, ask a Claw owner to invite it to your profile and approve your request in People.",
       profileLinked:
-        "This profile already has an OpenClaw ID. To link another, use Unlink in Settings → Profile to remove this profile’s existing OpenClaw ID links.",
-      failed: "Couldn’t update the OpenClaw ID link. Try again.",
+        "This profile already has an NightClaw ID. To link another, use Unlink in Settings → Profile to remove this profile’s existing NightClaw ID links.",
+      failed: "Couldn’t update the NightClaw ID link. Try again.",
     },
     access: {
       title: "Your access",
@@ -100,7 +100,7 @@ const enProfile = {
       chooseAvatar: identity.chooseAvatar,
       processingAvatar: "Processing…",
       displayName: identity.displayName,
-      displayNameDescription: "Shown to other people using OpenClaw.",
+      displayNameDescription: "Shown to other people using NightClaw.",
       linkedEmails: identity.linkedEmails,
       linkedEmailsDescription:
         "Used for sign-in and profile linking. Commit credit can use a different address.",
@@ -130,11 +130,11 @@ const enProfile = {
         "Ask your administrator to supply co-author details through your sign-in proxy, or use supported GitHub sign-in.",
       ownerGitCoauthorDescription:
         "Requires GitHub-backed sign-in through Cloudflare Access or Tailscale Serve.",
-      prAttribution: "Add OpenClaw attribution to pull requests",
+      prAttribution: "Add NightClaw attribution to pull requests",
       prAttributionShort: "Appends this link to new pull requests:",
       prAttributionDescription:
         "Appends this link to new pull requests. Off by default and separate from Git co-author credit. Does not add work-session links.",
-      prAttributionLink: "🦞 Made with OpenClaw",
+      prAttributionLink: "🦞 Made with NightClaw",
       avatarErrors: {
         invalid: "Couldn’t process that image. Try another image.",
         sourceTooLarge: "Choose an image that is 10 MB or smaller.",

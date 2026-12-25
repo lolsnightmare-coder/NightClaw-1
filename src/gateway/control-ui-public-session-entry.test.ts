@@ -86,7 +86,7 @@ const entry =
 
 function expectUnavailable(f: ReturnType<typeof openReader>) {
   expect(f.document.querySelector("main")!.hasAttribute("data-entry-pending")).toBe(false);
-  expect(f.document.title).toBe("Conversation unavailable · OpenClaw");
+  expect(f.document.title).toBe("Conversation unavailable · NightClaw");
   expect(f.loginVisibility()).toBe("visible");
   const login = f.document.querySelector(".entry-actions > #session-login")!;
   expect(login?.classList.contains("primary")).toBe(true);

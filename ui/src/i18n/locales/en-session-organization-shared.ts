@@ -50,7 +50,7 @@ const enSessionOrganizationShared = {
   },
   worktrees: {
     title: "Managed worktrees",
-    subtitle: "Isolated repository checkouts owned by OpenClaw.",
+    subtitle: "Isolated repository checkouts owned by NightClaw.",
   },
 } satisfies TranslationMap;
 

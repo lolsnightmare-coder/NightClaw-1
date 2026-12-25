@@ -5,7 +5,7 @@ import { OpenClawSchema } from "./zod-schema.js";
 
 const scalarDefaults = {
   theme: "claw",
-  themeMode: "system",
+  themeMode: "dark",
   chatShowThinking: true,
   chatShowToolCalls: true,
   chatPersistCommentary: true,

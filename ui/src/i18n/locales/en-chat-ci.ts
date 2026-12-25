@@ -35,7 +35,7 @@ const enChatCi = {
       automationSaveFailed:
         "Couldn’t confirm the change. Select Try again to reload the automation settings without repeating the change.",
       automationScheduleDisabled:
-        "OpenClaw turned off this automation because it couldn’t schedule the next run. Scheduling errors: {count}.",
+        "NightClaw turned off this automation because it couldn’t schedule the next run. Scheduling errors: {count}.",
       automationFailureDisabled: "Automatically disabled after {count} failed replies.",
       automationLastError: "Couldn’t complete this automation: {error}",
       automationRetry: "Try again",

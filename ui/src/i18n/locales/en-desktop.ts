@@ -32,7 +32,7 @@ const enDesktop = {
     empty: "No desktop sources yet.",
     sourceUnavailable: "This desktop is unavailable. Try again when the device is ready.",
     hostDesktopOff:
-      "Desktop access is off on the computer running OpenClaw. This panel connects to that computer, not the device running your browser.",
+      "Desktop access is off on the computer running NightClaw. This panel connects to that computer, not the device running your browser.",
     hostDesktopEnableHint:
       "Enable it to view and control the screen of the machine running your Gateway.",
     hostScreenSharingSetupHint:

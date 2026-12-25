@@ -54,7 +54,7 @@ beforeEach(() => i18n.setLocale("en"));
 it("renders the identity, links, license, and Clawd's active wave", () => {
   const { container, query, props, update } = render({ clawdWaving: true });
   const identity = query(".about-identity");
-  expect(identity?.querySelector(".about-identity__name")?.textContent).toBe("OpenClaw");
+  expect(identity?.querySelector(".about-identity__name")?.textContent).toBe("NightClaw");
   expect(identity?.querySelector(".about-identity__clawd svg")).not.toBeNull();
 
   const clawd = identity?.querySelector<HTMLButtonElement>(".about-identity__clawd");

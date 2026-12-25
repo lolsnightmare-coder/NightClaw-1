@@ -32,9 +32,9 @@ const catalog = {
     addNamed: "Add {name}",
     requirements: "Requirements",
     missingFiles: "Missing files",
-    missingFileNotice: "Line {line} of {file} refers to {target}, which OpenClaw can’t find.",
+    missingFileNotice: "Line {line} of {file} refers to {target}, which NightClaw can’t find.",
     moreMissingFilesNotice:
-      "Line {line} of {file} refers to {target}, which OpenClaw can’t find. Other unresolved references: {count}",
+      "Line {line} of {file} refers to {target}, which NightClaw can’t find. Other unresolved references: {count}",
     fixInChat: "Fix in chat",
     fixMissingFilesRequest:
       "My {name} skill ({path}) refers to files that aren't there. Point each reference to a file that exists, or remove it.",
@@ -48,7 +48,7 @@ const catalog = {
     platformsLabel: "Platforms",
     notFound: "Skill not found.",
     openDetails: "Open {name} details",
-    invalidLink: "OpenClaw can’t verify this skill’s link to ClawHub.",
+    invalidLink: "NightClaw can’t verify this skill’s link to ClawHub.",
     skillCard: "Skill card",
     reason: "Reason: {reasons}",
     disabled: "Disabled",

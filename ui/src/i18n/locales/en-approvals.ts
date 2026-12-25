@@ -61,7 +61,7 @@ const enApprovals = {
     },
   },
   approvalPage: {
-    brandName: "OpenClaw",
+    brandName: "NightClaw",
     eyebrow: "Admin approval",
     loadingTitle: "Loading approval…",
     loadingDescription: "Checking the current approval state with the Gateway.",
@@ -69,7 +69,7 @@ const enApprovals = {
     accessRequiredDescription: "You don’t have permission to view approvals. Required scope:",
     unavailableTitle: "Couldn’t load approval",
     unavailableDescription:
-      "Check the approval link and your access. Choose Open OpenClaw to go to chat.",
+      "Check the approval link and your access. Choose Open NightClaw to go to chat.",
     connectionErrorTitle: "Disconnected",
     connectionErrorDescription: "Reconnect to review this approval and record a decision.",
     evidenceUnavailableTitle: "Complete request unavailable",
@@ -114,7 +114,7 @@ const enApprovals = {
     actionsLabel: "Approval decisions",
     resolvingDecision: "Recording {decision}…",
     safeToClose: "You can close this page.",
-    openControlUi: "Open OpenClaw",
+    openControlUi: "Open NightClaw",
   },
   standingGrants: {
     title: "Standing grants",

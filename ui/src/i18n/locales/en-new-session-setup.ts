@@ -19,7 +19,7 @@ const enNewSessionSetup = {
     deviceFolderUnavailable:
       "This device can’t use an existing folder right now. Check its connection and session hosting, or choose another workspace.",
     deviceFolderRuntimeUnsupported:
-      "This model can’t work in an existing device folder. Choose an OpenClaw model or another workspace; your folder path is kept.",
+      "This model can’t work in an existing device folder. Choose an NightClaw model or another workspace; your folder path is kept.",
     deviceFolderPathRequired:
       "Enter an absolute path to an existing folder on the selected device.",
     deviceFolderAttachmentsUnsupported:
@@ -34,11 +34,11 @@ const enNewSessionSetup = {
     cloudProfileRuntimeUnsupported:
       "The {runtime} runtime can’t use this cloud device. Choose a compatible cloud device or run on this computer.",
     cloudProfileWorkerInferenceUnsupported:
-      "This cloud device runs models on the worker, which OpenClaw sessions no longer support. Ask an operator to switch it to Gateway inference, or choose another destination if one is available.",
+      "This cloud device runs models on the worker, which NightClaw sessions no longer support. Ask an operator to switch it to Gateway inference, or choose another destination if one is available.",
     deviceRuntimeUnsupported: "This harness doesn’t support paired devices.",
     placementStartFailed: runtime.placementStartFailed,
     placementCreateFailed:
-      "OpenClaw couldn’t prepare to start this session on a device. Your draft is still available.",
+      "NightClaw couldn’t prepare to start this session on a device. Your draft is still available.",
     placementStillStarting: runtime.placementStillStarting,
     placementCompletionUnconfirmed: runtime.placementCompletionUnconfirmed,
     placementReloadBlocked: en.newSession.placementReloadBlocked,
@@ -152,9 +152,9 @@ const enNewSessionSetup = {
     created: "Session created",
     startInTerminal: "Start in terminal",
     nativeTerminalHint:
-      "Starts the native CLI on the selected device using its own account and configuration. This doesn’t create an OpenClaw session.",
+      "Starts the native CLI on the selected device using its own account and configuration. This doesn’t create an NightClaw session.",
     nativeTerminalHintTooltip:
-      "Opens the native CLI on the selected device with its own account and settings—not an OpenClaw session.",
+      "Opens the native CLI on the selected device with its own account and settings—not an NightClaw session.",
     chooseNativeHost: "Choose a device for the native CLI",
     nativeHostsUnavailable:
       "No devices are listed for this CLI. Install it on the Gateway host or connect a device with CLI access, then reconnect to the Gateway.",
@@ -207,7 +207,7 @@ const enNewSessionSetup = {
     newWorkspace: "New workspace",
     newWorkspaceDescription: "Start without existing files. The agent uses its default workspace.",
     remoteSourceUnavailable:
-      "OpenClaw can’t use this folder to start the session on a device. Choose New workspace to start without existing files, or pick a repository.",
+      "NightClaw can’t use this folder to start the session on a device. Choose New workspace to start without existing files, or pick a repository.",
     environmentSearchPlaceholder: "Search devices",
     environmentSearchEmpty: "No devices match your search.",
     gatewayHost: "This computer",
@@ -257,7 +257,7 @@ const enNewSessionSetup = {
     connectMachineTeamHint:
       "Installs a background service that connects this device to your team and can run agent sessions.",
     connectMachineCommandOnly: "Command access only (no agent sessions)",
-    connectMachineInstalled: "Already have OpenClaw installed? Run this command:",
+    connectMachineInstalled: "Already have NightClaw installed? Run this command:",
     connectMachineSingleUse: "This link is single-use and expires soon.",
     connectMachineSingleUseExpires: "This link is single-use and expires at {time}.",
     connectMachineFreshCode: "Create new code",

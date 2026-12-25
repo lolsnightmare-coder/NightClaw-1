@@ -97,7 +97,7 @@ const enRoles = {
     toolsDefault: "Default tools",
     toolsCustom: "Only these tools",
     toolsDefaultHint:
-      "Every default participant tool, including defaults added by later OpenClaw versions.",
+      "Every default participant tool, including defaults added by later NightClaw versions.",
     toolsCustomHint: "Exactly the tools you tick. Later defaults won’t be added.",
     toolAdded: "Added",
     toolsLockedHint:
@@ -134,7 +134,7 @@ const enRoles = {
       changed:
         "Someone changed this role after you opened it. Reload to see their change; your edits are kept until you discard them.",
       exists: "A role with that name already exists.",
-      missing: "OpenClaw couldn’t find this role.",
+      missing: "NightClaw couldn’t find this role.",
       default: "The default role can’t be deleted. Choose another default first.",
       invalid: "Check the highlighted settings.",
     },

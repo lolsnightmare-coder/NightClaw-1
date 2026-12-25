@@ -18,9 +18,9 @@ import { runExec } from "../process/exec.js";
 function formatBonjourInstanceName(displayName: string) {
   const trimmed = displayName.trim();
   if (!trimmed) {
-    return "OpenClaw";
+    return "NightClaw";
   }
-  if (/openclaw/i.test(trimmed)) {
+  if (/nightclaw|openclaw/i.test(trimmed)) {
     return trimmed;
   }
   return `${trimmed} (OpenClaw)`;

@@ -6,7 +6,7 @@ const enSessionNotFound = {
   chat: {
     sessionRoute: {
       notFoundTitle: "Session not found",
-      notFoundExplanation: "OpenClaw couldn’t find a session for this link.",
+      notFoundExplanation: "NightClaw couldn’t find a session for this link.",
       goToMain: "Go to main session",
       viewSessions: "View sessions",
     },

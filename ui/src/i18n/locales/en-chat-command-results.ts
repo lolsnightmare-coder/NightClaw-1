@@ -8,7 +8,7 @@ const enChatCommandResults = {
       forkUnavailable: "Couldn’t fork this session. Try again.",
       notConnected: "Reconnect to continue.",
       cannotRunDisconnected: "Reconnect to use /{name}.",
-      failedUnexpectedly: "OpenClaw couldn’t finish `/{name}`.",
+      failedUnexpectedly: "NightClaw couldn’t finish `/{name}`.",
       failed: "Couldn’t use /{name}. Try again.",
       unknownCommand: "Couldn’t find `{command}`. Type `/` to see available commands.",
       options: "Options: {options}.",

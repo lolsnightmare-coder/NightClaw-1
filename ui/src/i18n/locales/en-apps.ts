@@ -29,11 +29,11 @@ const enApps = {
     cards: {
       ios: {
         title: "iPhone",
-        desc: "Chat, talk, approve actions, and share into OpenClaw from iOS.",
+        desc: "Chat, talk, approve actions, and share into NightClaw from iOS.",
       },
       android: {
         title: "Android",
-        desc: "Your Android phone as a full OpenClaw device — chat, camera, and Canvas.",
+        desc: "Your Android phone as a full NightClaw device — chat, camera, and Canvas.",
       },
       appleWatch: {
         title: "Apple Watch",
@@ -41,15 +41,15 @@ const enApps = {
       },
       wearOs: {
         title: "Wear OS",
-        desc: "The Android companion extends OpenClaw to your watch.",
+        desc: "The Android companion extends NightClaw to your watch.",
       },
       macos: {
         title: "macOS",
-        desc: "Menu bar companion for OpenClaw — notifications, approvals, and quick replies.",
+        desc: "Menu bar companion for NightClaw — notifications, approvals, and quick replies.",
       },
       windows: {
         title: "Windows",
-        desc: "The Windows companion connects your PC as an OpenClaw device.",
+        desc: "The Windows companion connects your PC as an NightClaw device.",
       },
       linux: {
         title: "Linux",
@@ -57,11 +57,11 @@ const enApps = {
       },
       chrome: {
         title: "Chrome extension",
-        desc: "Let OpenClaw drive your existing Chrome — tabs, pages, and forms.",
+        desc: "Let NightClaw drive your existing Chrome — tabs, pages, and forms.",
       },
       plugins: {
         title: "Plugins and ClawHub",
-        desc: "Extend OpenClaw with channels, tools, and skills from the community.",
+        desc: "Extend NightClaw with channels, tools, and skills from the community.",
       },
     },
   },

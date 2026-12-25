@@ -5,15 +5,15 @@ const catalog = {
   chat: {
     permissions: {
       title: "Grant {permissions}",
-      neededOn: "OpenClaw needs access on {node} to continue this action.",
+      neededOn: "NightClaw needs access on {node} to continue this action.",
       openApp:
-        "Grant access in the OpenClaw Mac app on that device: Settings → This Mac → Permissions. Then tell the agent to try again.",
+        "Grant access in the NightClaw Mac app on that device: Settings → This Mac → Permissions. Then tell the agent to try again.",
       ready: "Access is available. You can ask the agent to try again.",
       following: "Then grant the remaining permissions: {permissions}.",
       actions: {
         "not-determined": "Grant {permissions}",
         denied: "Open System Settings",
-        "restart-required": "Relaunch OpenClaw",
+        "restart-required": "Relaunch NightClaw",
         "stale-grant": "Open System Settings",
         "disabled-in-openclaw": "Enable {permissions}",
       },
@@ -22,12 +22,12 @@ const catalog = {
       states: {
         "not-determined": "Choose Grant to review the permission request.",
         denied:
-          "OpenClaw doesn’t have the required access on this Mac. Open System Settings to allow it.",
+          "NightClaw doesn’t have the required access on this Mac. Open System Settings to allow it.",
         "restart-required":
-          "If you enabled access in System Settings, relaunch OpenClaw to make it available.",
+          "If you enabled access in System Settings, relaunch NightClaw to make it available.",
         "stale-grant":
-          "OpenClaw can’t use Accessibility. In System Settings, remove and re-add OpenClaw if it’s already allowed.",
-        "disabled-in-openclaw": "Choose Enable to review and enable this capability in OpenClaw.",
+          "NightClaw can’t use Accessibility. In System Settings, remove and re-add NightClaw if it’s already allowed.",
+        "disabled-in-openclaw": "Choose Enable to review and enable this capability in NightClaw.",
       },
       capabilities: {
         notifications: "Notifications",
@@ -37,7 +37,7 @@ const catalog = {
         microphone: "Microphone",
         speechRecognition: "Speech Recognition",
         camera: "Camera",
-        cameraEnabled: "Camera in OpenClaw",
+        cameraEnabled: "Camera in NightClaw",
         location: "Location",
         computerControl: "Computer control",
         canvas: "Canvas",

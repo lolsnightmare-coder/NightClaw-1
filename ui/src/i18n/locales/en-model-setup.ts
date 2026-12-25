@@ -60,7 +60,7 @@ const enModelSetup = {
     prepare: {
       title: "Run a model locally",
       intro:
-        "Use a local model service or set up a private GGUF model on the computer running OpenClaw.",
+        "Use a local model service or set up a private GGUF model on the computer running NightClaw.",
       addWithoutSwitching:
         "Set up a local model without changing this agent’s primary. To switch, choose Test & use for this agent after setup.",
       ollamaButton: "Check & set up",
@@ -76,7 +76,7 @@ const enModelSetup = {
       accessValueFor: "{provider} API key or token",
       accessValuePlaceholder: "Paste an API key or token",
       connectAndVerify: "Connect & verify",
-      verifyHint: "OpenClaw verifies a real model reply before marking the connection ready.",
+      verifyHint: "NightClaw verifies a real model reply before marking the connection ready.",
       required: "Choose a provider and enter an API key or token.",
     },
     success: {
@@ -91,7 +91,7 @@ const enModelSetup = {
     },
     utility: {
       role: "Setup & utility",
-      hint: "Helps set up OpenClaw and handles lightweight tasks. Other sessions need a primary model.",
+      hint: "Helps set up NightClaw and handles lightweight tasks. Other sessions need a primary model.",
       useSetup: "Use for setup",
       useUtility: "Use as utility",
       ready: "Setup & utility model ready",
@@ -109,7 +109,7 @@ const enModelSetup = {
       rateLimit: "Rate or capacity limit",
       billing: "Billing problem",
       timeout: "Timed out",
-      format: "OpenClaw couldn’t complete the model check",
+      format: "NightClaw couldn’t complete the model check",
       unavailable: "Unavailable",
       unknown: "Couldn’t check model",
     },
@@ -165,7 +165,7 @@ const enModelSetup = {
       tabDidNotOpen: "Tab didn’t open?",
       copySignInLink: "Copy sign-in link",
       stillWaiting:
-        "OpenClaw is still waiting for sign-in to finish. If you haven’t approved access, select Try again to reopen the sign-in page.",
+        "NightClaw is still waiting for sign-in to finish. If you haven’t approved access, select Try again to reopen the sign-in page.",
       deviceCodeExpired:
         "The sign-in timer ended. If you haven’t approved access, select Cancel sign-in and start again.",
       cancelSignIn: "Cancel sign-in",
@@ -184,11 +184,11 @@ const enModelSetup = {
       sessionExpired:
         "This setup may have finished. Close this dialog and choose Check again to review it.",
       gatewayNotResponding:
-        "OpenClaw couldn’t confirm within 30 seconds whether setup started. Check that the Gateway is connected before trying again.",
+        "NightClaw couldn’t confirm within 30 seconds whether setup started. Check that the Gateway is connected before trying again.",
       setupStartUnconfirmed:
-        "OpenClaw couldn’t confirm within 30 seconds whether setup started. Close this dialog and choose Check again before starting over.",
+        "NightClaw couldn’t confirm within 30 seconds whether setup started. Close this dialog and choose Check again before starting over.",
       dialogStartUnconfirmed:
-        "OpenClaw couldn’t confirm within 30 seconds whether setup started. Close this dialog and check the connection’s status before starting over.",
+        "NightClaw couldn’t confirm within 30 seconds whether setup started. Close this dialog and check the connection’s status before starting over.",
       gatewayReconnecting: "Disconnected. Waiting to reconnect…",
       notComplete: "You’re signed in, but model setup isn’t complete yet.",
     },

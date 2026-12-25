@@ -236,7 +236,7 @@ function prepareAgentSystemPrompt(params: AgentSystemPromptParams, separateTurn 
   const modelIdentityLine = buildModelIdentityPromptLine(blindRuntime(runtimeInfo)?.model);
   if (promptMode === "none") {
     params.onRenderedSkillsPrompt?.("");
-    return ["You are a personal assistant running inside OpenClaw.", modelIdentityLine]
+    return ["You are a personal assistant running inside NightClaw.", modelIdentityLine]
       .filter(Boolean)
       .join("\n");
   }
@@ -467,7 +467,7 @@ function prepareAgentSystemPrompt(params: AgentSystemPromptParams, separateTurn 
       'ACP thread: only `sessions_spawn(runtime:"acp", thread:true)`; never create a messaging thread for it.',
     ];
   const sectionRenderers: Record<SystemPromptSectionId, () => PromptLine> = {
-    identity: () => "You are a personal assistant running inside OpenClaw.",
+    identity: () => "You are a personal assistant running inside NightClaw.",
     communication_guidance: () => !isMinimal && COMMUNICATION_GUIDANCE,
     interaction_style: () => providerSectionOverrides.interaction_style,
     execution_bias: () =>

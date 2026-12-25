@@ -35,7 +35,7 @@ const enMemoryImport = {
     confirmDescription: "Copy {count} selected memory files into this agent workspace.",
     confirmReplace:
       "Existing destination files will be backed up in the migration report before replacement.",
-    confirmBackup: "OpenClaw creates a verified pre-import backup before copying memory.",
+    confirmBackup: "NightClaw creates a verified pre-import backup before copying memory.",
     confirmImport: "Import memory",
     disconnected: "Reconnect to import memory.",
     adminRequired: "You need admin access to import memory.",
@@ -68,7 +68,7 @@ const enMemoryImport = {
     },
     title: "Import agent memory",
     subtitle:
-      "Review Codex consolidated memory and Claude Code auto-memory before copying it into OpenClaw.",
+      "Review Codex consolidated memory and Claude Code auto-memory before copying it into NightClaw.",
     agent: "Destination agent",
     chooseAgent: "Choose an agent",
     replaceExisting: "Replace existing files",
@@ -92,7 +92,7 @@ const enMemoryImport = {
         "This preview shows the first bounded batch. Apply continues through the remaining candidates.",
       candidateCount: "Candidates: {count}",
       legacyMatches:
-        "OpenClaw left out some messages to avoid duplicates. It couldn’t tell whether they’d already been imported.",
+        "NightClaw left out some messages to avoid duplicates. It couldn’t tell whether they’d already been imported.",
       noCandidates: "No new trusted session candidates were found.",
       progress: "Processed {days} days · {staged} written to workspace files",
       processedCandidates: "{count} session candidates processed",

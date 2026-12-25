@@ -53,9 +53,9 @@ const enBrowser = {
     errors: {
       audioFailed: "Couldn’t change the sound for this tab. Select its speaker to try again.",
       textInsertionUnconfirmed:
-        "OpenClaw couldn’t confirm the text reached the page. Check the field before entering it again.\nThe text may already be in the field, even if the preview looks empty.",
+        "NightClaw couldn’t confirm the text reached the page. Check the field before entering it again.\nThe text may already be in the field, even if the preview looks empty.",
       textInsertionUnsupported:
-        "This browser doesn’t support inserting text this way. Use a browser managed by OpenClaw instead.\nNo text was inserted by this action.",
+        "This browser doesn’t support inserting text this way. Use a browser managed by NightClaw instead.\nNo text was inserted by this action.",
       requestFailed: "Couldn’t complete the browser action. Try again.\n{error}",
       tabListFailed: "Couldn’t check which tabs are open.",
       downloadFailed: "Couldn’t confirm the file was saved. Try again.\n{error}",
@@ -98,7 +98,7 @@ const enBrowser = {
     addressUnsupported:
       "Couldn’t open that address. Enter an HTTP or HTTPS address, or type a search.",
     inspectUnavailable:
-      "Element inspection is turned off in OpenClaw. Use Annotate page to mark an area instead.",
+      "Element inspection is turned off in NightClaw. Use Annotate page to mark an area instead.",
     annotationSent: "Annotation added to the chat composer.",
     dashboardSessionShared: "You and your agent share this isolated session browser",
     dashboardShared: "You and your agent share this browser page",

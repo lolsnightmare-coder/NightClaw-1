@@ -42,7 +42,7 @@ const enTerminal = {
     startCancelled: en.terminal.startCancelled,
     connecting: "Connecting to session…",
     connectionTimedOut: "The terminal session didn’t become ready in time.",
-    refreshRequired: "OpenClaw updated. Reload this page to continue the terminal action.",
+    refreshRequired: "NightClaw updated. Reload this page to continue the terminal action.",
     tabLabel: "shell {n}",
     tabHint: "{agent} · {cwd}",
     agentOwnedBadge: "agent",
@@ -59,11 +59,11 @@ const enTerminal = {
       "The Gateway didn’t provide the information needed to open this terminal session.",
     uploadTooLarge: "Couldn’t upload {file}. Choose a file no larger than 16 MiB.",
     uploadUnsafeCmdPath:
-      "OpenClaw can’t insert this path into Command Prompt because it contains % or !. Select Cancel to clear the batch.",
+      "NightClaw can’t insert this path into Command Prompt because it contains % or !. Select Cancel to clear the batch.",
     uploadUnsupportedShell:
-      "OpenClaw can’t insert uploaded file paths into {shell}. Select Cancel to clear the batch.",
+      "NightClaw can’t insert uploaded file paths into {shell}. Select Cancel to clear the batch.",
     uploadInvalidNativePath:
-      "OpenClaw can’t use the path returned for this file. Select Cancel to clear the batch.",
+      "NightClaw can’t use the path returned for this file. Select Cancel to clear the batch.",
   },
 } satisfies TranslationMap;
 

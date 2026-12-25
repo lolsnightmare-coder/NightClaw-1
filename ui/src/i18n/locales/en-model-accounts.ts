@@ -57,9 +57,9 @@ const enModelAccounts = {
       },
       connectErrors: {
         exchange:
-          "OpenClaw couldn’t finish the provider sign-in. Use Add account to start a new attempt.",
+          "NightClaw couldn’t finish the provider sign-in. Use Add account to start a new attempt.",
         identity:
-          "OpenClaw couldn’t verify the account for this provider. Use Add account to start a new sign-in.",
+          "NightClaw couldn’t verify the account for this provider. Use Add account to start a new sign-in.",
         authority:
           "Couldn’t finish sign-in because your access changed. Reconnect to the Gateway and try again.",
         unavailable: "Couldn’t save the account. Sign in again or ask your admin for help.",

@@ -27,7 +27,7 @@ const catalog = {
       toggleTree: "Toggle file tree",
       unavailable: "Couldn’t load this view",
       attachmentOffline:
-        "OpenClaw isn’t connected to the Gateway. Open the attachment again once you’re connected.",
+        "NightClaw isn’t connected to the Gateway. Open the attachment again once you’re connected.",
       attachmentUnavailable:
         "This attachment isn’t available in this session. If you can reply, ask for a new copy here.",
       outsideSessionBoundary: "This file is outside {session}’s workspace, so you can’t open it.",

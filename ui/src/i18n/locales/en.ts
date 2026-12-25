@@ -336,7 +336,7 @@ type EnglishCatalog = TranslationMap & {
 const startupEnglish = {
   runtimeErrors: {
     socketInsecure:
-      "Browser refused the Gateway WebSocket for security reasons. Use wss:// when OpenClaw is served over HTTPS/Tailscale Serve, or open it on loopback at http://127.0.0.1:18789.",
+      "Browser refused the Gateway WebSocket for security reasons. Use wss:// when NightClaw is served over HTTPS/Tailscale Serve, or open it on loopback at http://127.0.0.1:18789.",
     socketRefused:
       "Browser refused the Gateway WebSocket for security reasons. Check the Gateway WebSocket URL and browser security policy.",
     socketCreateFailed:
@@ -583,7 +583,7 @@ const startupEnglish = {
     channel: {},
     installKind: {},
     page: {},
-    error: "Couldn’t update OpenClaw. {error}",
+    error: "Couldn’t update NightClaw. {error}",
     checkError: "Couldn’t check for updates. {error}",
     runStatusReadError: "Couldn’t check the update status. {error}",
     skippedGuidance: "Update skipped. {guidance}",
@@ -591,7 +591,7 @@ const startupEnglish = {
       "Couldn’t confirm the update outcome. Check the update status when connected, or ask whoever runs the Gateway to check it.",
     triage: {
       hostHint:
-        "If Ask OpenClaw is unavailable, run `openclaw triage` on the computer running OpenClaw to open a local coding agent for diagnosis and repair. Diagnose the cause before retrying.",
+        "If Ask NightClaw is unavailable, run `openclaw triage` on the computer running NightClaw to open a local coding agent for diagnosis and repair. Diagnose the cause before retrying.",
     },
     report: {},
     failureReasons: {},
@@ -719,7 +719,7 @@ const startupEnglish = {
     restoreSession: "Restore session",
     deleteSessionStale: {},
     deleteSessionIdentityMissing:
-      "OpenClaw couldn’t identify “{session}”, so it didn’t queue the deletion. Refresh after reconnecting and try again.",
+      "NightClaw couldn’t identify “{session}”, so it didn’t queue the deletion. Refresh after reconnecting and try again.",
     deleteSessionsStale: {},
     groupMenu: "Group options for {group}",
     groupOptions: "Group options",
@@ -795,7 +795,7 @@ const startupEnglish = {
     recoveryNotRestored:
       "Settings weren’t restored. Any unsaved edits are still here. Ask the person who manages this Gateway to check {path} on the Gateway host.",
     recoveryUnknown:
-      "OpenClaw can’t confirm whether settings were restored. Any unsaved edits are still here. Ask the person who manages this Gateway to check {path} on the Gateway host.",
+      "NightClaw can’t confirm whether settings were restored. Any unsaved edits are still here. Ask the person who manages this Gateway to check {path} on the Gateway host.",
     recoveryBackup: "Inspect the recovery backup at {path}.",
     discardUnconfirmed:
       "The last save could not be confirmed. Your draft is kept. Reload configuration before discarding this setting.",
@@ -840,7 +840,7 @@ const startupEnglish = {
     back: "Back",
     forward: "Forward",
     settings: "Settings",
-    askOpenClaw: "Ask OpenClaw",
+    askOpenClaw: "Ask NightClaw",
     askBrand: "Ask {brand}",
     settingsGroupPreferences: "Preferences",
     settingsGroupDevice: "This Mac",
@@ -956,7 +956,7 @@ const startupEnglish = {
     cloudWorkers: "Cloud environments",
     chat: "Chat",
     dashboards: "Dashboards",
-    custodian: "OpenClaw",
+    custodian: "NightClaw",
     profile: "Profile",
     communications: "Communications",
     appearance: "Appearance",
@@ -1244,19 +1244,19 @@ const startupEnglish = {
     suspended: "Suspended",
     retryNow: "Retry now",
     workspace: {
-      header: "OpenClaw",
+      header: "NightClaw",
       tryAgain: "Try again",
       reloadAction: "Reload",
       connecting: {
-        title: "Connecting to OpenClaw",
+        title: "Connecting to NightClaw",
         description: "Your workspace opens as soon as the Gateway answers.",
       },
       starting: {
-        title: "OpenClaw is starting",
+        title: "NightClaw is starting",
         description: "Hang on while the Gateway gets ready.",
       },
       restarting: {
-        title: "OpenClaw is restarting",
+        title: "NightClaw is restarting",
         description: "Back in a moment. Your drafts are safe.",
       },
       reconnecting: {
@@ -1264,11 +1264,11 @@ const startupEnglish = {
         description: "The Gateway hasn’t answered yet. Retrying automatically.",
       },
       pausing: {
-        title: "OpenClaw is pausing",
+        title: "NightClaw is pausing",
         description: "Finishing what it was doing first.",
       },
       paused: {
-        title: "OpenClaw is paused",
+        title: "NightClaw is paused",
         description: "Your workspace opens when it resumes.",
       },
       restoring: {
@@ -1280,12 +1280,12 @@ const startupEnglish = {
         description: "Check that it’s running, then try again.",
       },
       reload: {
-        title: "OpenClaw was updated",
+        title: "NightClaw was updated",
         description: "Reload to get the latest version.",
       },
     },
     queued: "{count} queued",
-    offlineChangesDiscarded: "OpenClaw discarded unsent changes ({count}).",
+    offlineChangesDiscarded: "NightClaw discarded unsent changes ({count}).",
     offlineChangesReloadBlocked:
       "Reload blocked to keep your unsent changes. Wait for them to be sent, then reload.",
     sessionMoveRefreshFailed:
@@ -1414,7 +1414,7 @@ const startupEnglish = {
     agentDatabaseWarming: "This agent is still starting. Retry in a moment.",
     historyRequestTimedOut: "The request didn’t finish in time. Try again.",
     historySessionChanged:
-      "The session changed while OpenClaw was connecting to live updates. Try again.",
+      "The session changed while NightClaw was connecting to live updates. Try again.",
     clawhub: {},
     modelAccounts: {
       section: "Account",
@@ -1441,7 +1441,7 @@ const startupEnglish = {
       tryAgain: "Try again",
       startNewSession: "Start a new session",
       harnessUpdatePrompt:
-        "My last message in another session failed with this error:\n\n{summary}\n\nDo the update it asks for on this machine, confirm the installed version, and tell me if I still need to restart the OpenClaw Gateway.",
+        "My last message in another session failed with this error:\n\n{summary}\n\nDo the update it asks for on this machine, confirm the installed version, and tell me if I still need to restart the NightClaw Gateway.",
     },
     errorStartSummary: "Session setup needs attention.",
     checkStatus: "Check status",
@@ -1514,7 +1514,7 @@ const startupEnglish = {
     subagentsPanel: {},
     parentSession: "the parent session",
     openParentSession: "Open parent session",
-    parentSessionUnavailable: "OpenClaw doesn’t have a link to the parent session.",
+    parentSessionUnavailable: "NightClaw doesn’t have a link to the parent session.",
     sessionRoute: {},
     commandResults: {
       emptyExport: "No messages to export yet.",
@@ -1687,7 +1687,7 @@ const startupEnglish = {
       catalogDiscoveryHelp:
         "{error}. Configure automatic session discovery in Settings > Appearance > Session sources.",
       catalogPaginationFailed:
-        "OpenClaw couldn’t continue loading sessions because the source repeated its position in the list",
+        "NightClaw couldn’t continue loading sessions because the source repeated its position in the list",
       catalogPageMissingHost:
         "Couldn’t load more sessions. The session source didn’t include the requested computer",
     },
@@ -1759,7 +1759,7 @@ const startupEnglish = {
       savingDefault: "Saving default…",
       defaultSaved: "Dashboard default saved for future opens.",
       defaultSaveFailed: "Couldn’t save the dashboard default. Check the connection and try again.",
-      defaultSaveError: "OpenClaw couldn’t confirm the dashboard default was saved.",
+      defaultSaveError: "NightClaw couldn’t confirm the dashboard default was saved.",
       swap: "Swap {main} and {side}",
       panelPosition: "Panel position",
       dockLeft: "Move side panel left",

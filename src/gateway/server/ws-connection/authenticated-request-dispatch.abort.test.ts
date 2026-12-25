@@ -144,7 +144,7 @@ it.each(["sessions.usage", "usage.cost"])(
       error: {
         code: "UNAVAILABLE",
         message:
-          "OpenClaw reached its memory limit while reading usage. Narrow the date range and try again.",
+          "NightClaw reached its memory limit while reading usage. Narrow the date range and try again.",
       },
     });
   },

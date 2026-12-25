@@ -102,7 +102,7 @@ export const appSidebarProperties = {
   newSessionInRail: { default: false, attribute: false },
   sidebarLiveActivity: { default: true, attribute: false },
   pinnedAgentIds: { default: [], attribute: false },
-  themeMode: { default: "system", attribute: false },
+  themeMode: { default: "dark", attribute: false },
   gatewayVersion: { default: null, attribute: false },
   devGitBranch: { default: null, attribute: false },
   watchUpdateProgress: { default: undefined, attribute: false },

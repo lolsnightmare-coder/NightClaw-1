@@ -57,7 +57,7 @@ const enTranscripts = {
     noUtterances: "No utterances yet.",
     download: { markdown: "Download Markdown", jsonl: "Download JSONL" },
     exportError:
-      "Couldn’t download the transcript. Try the download again. For exports over 4 MiB, use the transcripts CLI on the computer running OpenClaw instead.",
+      "Couldn’t download the transcript. Try the download again. For exports over 4 MiB, use the transcripts CLI on the computer running NightClaw instead.",
     exporting: "Preparing download…",
     downloadStarted: "Download started. Check your browser downloads.",
   },
@@ -106,7 +106,7 @@ const enTranscripts = {
       "id-conflict":
         "This session ID conflicts with an existing capture. Choose a different ID, or leave it empty for generated IDs.",
       "admitted-start-failed":
-        "OpenClaw couldn’t start capture after it created or reopened the transcript. Saved notes stay, but this attempt won’t retry automatically. Check the provider settings, then select Refresh.",
+        "NightClaw couldn’t start capture after it created or reopened the transcript. Saved notes stay, but this attempt won’t retry automatically. Check the provider settings, then select Refresh.",
       "start-failed":
         "Capture could not start. Check the source and provider configuration, then turn capture off and on to retry and refresh health.",
       ended:

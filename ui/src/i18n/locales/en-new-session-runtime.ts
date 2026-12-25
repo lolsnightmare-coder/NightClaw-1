@@ -11,7 +11,7 @@ const enNewSessionRuntime = {
     placementStillStarting:
       "Device setup was still in progress at the last check. Your message hasn’t been sent. Retry checks setup first.",
     placementCompletionUnconfirmed:
-      "OpenClaw couldn’t confirm whether device setup finished. Your message hasn’t been sent. Retry checks setup first.",
+      "NightClaw couldn’t confirm whether device setup finished. Your message hasn’t been sent. Retry checks setup first.",
     placementCancelled:
       "Session setup was interrupted and the temporary session was cleaned up. Your prompt is kept here.",
     cloud: "Cloud",
@@ -23,12 +23,12 @@ const enNewSessionRuntime = {
       "The first message was not sent. Review it before retrying these follow-up messages.",
     followUpsAdmissionFailed:
       "Your follow-up messages are held. Retry them after checking browser storage.",
-    createFailed: "OpenClaw couldn’t confirm the session was created.",
+    createFailed: "NightClaw couldn’t confirm the session was created.",
     retrySetup: "Retry setup",
     preferenceSaveUnconfirmed:
-      "OpenClaw couldn’t confirm it saved your new session choices. Check your choices before starting a session.",
+      "NightClaw couldn’t confirm it saved your new session choices. Check your choices before starting a session.",
     worktreeNameClearUnconfirmed:
-      "OpenClaw couldn’t confirm it cleared the saved worktree name. Check Name before creating another worktree.",
+      "NightClaw couldn’t confirm it cleared the saved worktree name. Check Name before creating another worktree.",
   },
 } satisfies TranslationMap;
 

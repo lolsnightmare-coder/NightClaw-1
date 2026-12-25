@@ -60,7 +60,7 @@ describe("public session preview card", () => {
   it("omits unknown optional facts and includes only recorded checks", () => {
     const card = { title: "A short session", host: "example.test", messageCount: 2 };
     expect(render(card).text).toBe(
-      "OpenClaw · Public sessionA short session2 messagesexample.test",
+      "NightClaw · Public sessionA short session2 messagesexample.test",
     );
     const { text } = render({
       ...card,
@@ -107,7 +107,7 @@ describe("public session preview card", () => {
         const { document } = render({ ...CARD, agentName, publicCard, status: undefined });
         expect(Boolean(document.querySelector("radialGradient"))).toBe(!publicCard);
         expect(document.querySelector("text")?.textContent).toBe(
-          agentName ?? "OpenClaw · Public session",
+          agentName ?? "NightClaw · Public session",
         );
         expect(document.querySelector("image, svg svg, g > circle")).toBeNull();
       }

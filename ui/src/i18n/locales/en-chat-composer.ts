@@ -82,7 +82,7 @@ const catalog = {
         },
         offlineBlocked: "Reconnect to change tools for this session.",
         adminBlocked: "You need admin access to manage MCP servers.",
-        savingBlocked: "OpenClaw is still saving a tool change. Wait for it to finish.",
+        savingBlocked: "NightClaw is still saving a tool change. Wait for it to finish.",
       },
       contextUsage: {
         title: "Context usage details",
@@ -124,7 +124,7 @@ const catalog = {
       cameraFallback: "Camera {number}",
       cameraInput: "Camera",
       cameraInsecureContext:
-        "Camera access needs HTTPS or localhost. Open this dashboard over HTTPS, or at localhost on the computer running OpenClaw.",
+        "Camera access needs HTTPS or localhost. Open this dashboard over HTTPS, or at localhost on the computer running NightClaw.",
       cameraListUnsupported: "This browser cannot list cameras.",
       cameraNoneFound: "No camera was found.",
       cameraPageInactive: "The browser couldn’t use the camera from this page. Try again.",
@@ -144,7 +144,7 @@ const catalog = {
       microphoneOptions: "Microphone options",
       microphoneAppliesNextSession: "Changes apply when you start your next Talk session.",
       microphoneInsecureContext:
-        "Microphone access needs HTTPS or localhost. Open this dashboard over HTTPS, or at localhost on the computer running OpenClaw.",
+        "Microphone access needs HTTPS or localhost. Open this dashboard over HTTPS, or at localhost on the computer running NightClaw.",
       microphoneListUnsupported: "This browser can’t list microphones.",
       noCameras: "No additional cameras found",
       noMicrophones: "No additional microphones found",
@@ -268,7 +268,7 @@ const catalog = {
       accessDenied:
         "You don’t have access to search for people here. Sign in or ask an admin for help.",
       profileUnavailable:
-        "OpenClaw couldn’t verify your profile. Reconnect or ask an admin for help.",
+        "NightClaw couldn’t verify your profile. Reconnect or ask an admin for help.",
       rejected: "People search rejected. Remove the @.",
       limit: "You can mention up to 10 people per message.",
       selectedLabel: "Notify or invite",
@@ -290,7 +290,7 @@ const catalog = {
       listening: "Listening…",
       selectionFailed: "Couldn’t change the voice. Restart the call.",
       selectionTimedOut: "Voice change timed out. Restart the call.",
-      selectionConfirmationFailed: "OpenClaw couldn’t confirm the voice change. Restart the call.",
+      selectionConfirmationFailed: "NightClaw couldn’t confirm the voice change. Restart the call.",
     },
     sendErrors: {
       disconnected: "Reconnect to continue.",
@@ -305,7 +305,7 @@ const catalog = {
       outboxPayloadCapacity:
         "Browser attachment storage is full. Try a smaller batch or send/discard queued messages to free space. No new message was sent; your input is retained.",
       outboxPayloadUnavailable:
-        "Browser attachment storage is unavailable. Allow browser storage and close older OpenClaw tabs before reconnecting and retrying. No new message was sent.",
+        "Browser attachment storage is unavailable. Allow browser storage and close older NightClaw tabs before reconnecting and retrying. No new message was sent.",
       outboxPayloadMissing:
         "Queued attachments are missing or unreadable. This may be a stale copy from another tab. Check the conversation, then discard this row and attach the files again if needed. No new message was sent.",
       activeLeafChanged: "The conversation changed. Check the current branch and try again.",
@@ -328,7 +328,7 @@ const catalog = {
         "Could not preview this file. Text previews require UTF-8 files up to 256 KiB. Download it to read the full file.",
       htmlPreviewUnavailable:
         "Could not preview this HTML file. HTML previews require UTF-8 files up to 2 MiB. Download it to read the full file.",
-      emptyFile: "OpenClaw can’t attach empty files.",
+      emptyFile: "NightClaw can’t attach empty files.",
       readFailed: "Couldn’t attach this file. Try adding it again.",
       imagesOnly: "Side chat accepts image attachments only.",
       tooLarge:
@@ -351,16 +351,16 @@ const catalog = {
       outsideAllowedFolders: "Outside allowed folders",
       unavailable: "Unavailable",
       retryFor: "{action} {name}",
-      failureDeliveryFailed: "OpenClaw couldn’t deliver this file. Ask the agent to send it again.",
+      failureDeliveryFailed: "NightClaw couldn’t deliver this file. Ask the agent to send it again.",
       failureFileTooLarge: "This file is too large to attach.",
       findInFiles: "Find in Files",
       findInFilesFor: "Find {name} in Files",
       showInChatFor: "Show {name} in chat",
       failureInvalidReference:
-        "OpenClaw couldn’t attach the file from that location. Ask the agent to attach it from an allowed folder or use an existing public HTTPS link that doesn’t require sign-in.",
+        "NightClaw couldn’t attach the file from that location. Ask the agent to attach it from an allowed folder or use an existing public HTTPS link that doesn’t require sign-in.",
       failureFileNotFound: "File not found. Check the path and try again.",
       failureUnsupportedFormat:
-        "OpenClaw can’t attach this file type. If the file is saved in this session, download it from Files, or ask the agent for a ZIP containing the original file.",
+        "NightClaw can’t attach this file type. If the file is saved in this session, download it from Files, or ask the agent for a ZIP containing the original file.",
       history: "History",
       image: "Image",
       notSent: "Not sent",

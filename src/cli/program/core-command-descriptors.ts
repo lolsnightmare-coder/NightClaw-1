@@ -15,7 +15,7 @@ function command(
 }
 
 export const CORE_CLI_COMMAND_DESCRIPTORS: readonly NamedCommandDescriptor[] = [
-  command("setup", "Chat with OpenClaw; onboard when setup is incomplete", false),
+  command("setup", "Chat with NightClaw; onboard when setup is incomplete", false),
   command("crestodian", "Deprecated: use openclaw setup", false, { hidden: true }),
   command(
     "onboard",
@@ -33,7 +33,7 @@ export const CORE_CLI_COMMAND_DESCRIPTORS: readonly NamedCommandDescriptor[] = [
     true,
     { machineOutput: ({ argv }) => isConfigMachineOutput(argv) },
   ),
-  command("templates", "Author and add OpenClaw Templates", true, {
+  command("templates", "Author and add NightClaw Templates", true, {
     parentDefaultHelp: true,
   }),
   command("backup", "Create, verify, and restore backup archives and SQLite snapshots", true),

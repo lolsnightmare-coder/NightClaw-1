@@ -135,7 +135,7 @@ function selection(
   const requestedId = id ?? config.ui?.prefs?.theme ?? "claw";
   const selected = catalog.find((theme) => theme.id === requestedId);
   const effectiveTheme = selected ?? BUILTIN_THEMES[0];
-  const selectedMode = mode ?? normalizeThemeMode(config.ui?.prefs?.themeMode) ?? "system";
+  const selectedMode = mode ?? normalizeThemeMode(config.ui?.prefs?.themeMode) ?? "dark";
   const effectiveMode =
     effectiveTheme?.modes.length === 1
       ? effectiveTheme.modes[0]
@@ -270,7 +270,7 @@ export const themeHandlers: GatewayRequestHandlers = {
             selected.modes,
             mode,
             result.current.mode,
-            normalizeThemeMode(options.context.getRuntimeConfig().ui?.prefs?.themeMode) ?? "system",
+            normalizeThemeMode(options.context.getRuntimeConfig().ui?.prefs?.themeMode) ?? "dark",
           )
         : mode;
       await writeThemes(
@@ -320,7 +320,7 @@ export const themeHandlers: GatewayRequestHandlers = {
             (["light", "dark"] as const).filter((palette) => Boolean(definition[palette])),
             mode,
             current.mode,
-            normalizeThemeMode(options.context.getRuntimeConfig().ui?.prefs?.themeMode) ?? "system",
+            normalizeThemeMode(options.context.getRuntimeConfig().ui?.prefs?.themeMode) ?? "dark",
           )
         : undefined;
       await writeThemes(

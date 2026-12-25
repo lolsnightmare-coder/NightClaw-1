@@ -12,8 +12,8 @@ const enSessionNavigation = {
       openOriginal: "Open original",
       originalUnavailable:
         "Open original requires a supported paired node, approved link command, and a configured Control UI address. Outbound Gateway sources do not support it.",
-      openInOpenClaw: "Open in OpenClaw",
-      importToOpenClaw: "Import to OpenClaw",
+      openInOpenClaw: "Open in NightClaw",
+      importToOpenClaw: "Import to NightClaw",
       importComplete: "Imported {count} chat items.",
       importUnchanged: "The imported chat is up to date.",
       importIncomplete: "Imported {count} chat items. Older history exceeded the import limit.",
@@ -24,7 +24,7 @@ const enSessionNavigation = {
       deleteSessionConfirm:
         "Make sure it isn’t in use elsewhere. Beamed sessions are deleted permanently. Sessions kept by another tool, such as Codex, are archived there and may be restorable.",
       terminalUnavailable:
-        "You can’t open this session in a terminal from this menu. Choose Open in OpenClaw instead.",
+        "You can’t open this session in a terminal from this menu. Choose Open in NightClaw instead.",
     },
     sessionSuggestions: {
       suggest: "Suggest",
@@ -37,7 +37,7 @@ const enSessionNavigation = {
       bootDraftRecovery: "Copy any text below before opening another session.",
       homeUnavailableTitle: "Start a session",
       homeUnavailableBody:
-        "OpenClaw couldn’t open Home. Choose New session or open another session from Sessions.",
+        "NightClaw couldn’t open Home. Choose New session or open another session from Sessions.",
       startConversation: "New session",
       catalogShareUnavailable: "This shared session route is unavailable.",
       catalogShareInvalid:

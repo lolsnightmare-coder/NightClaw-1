@@ -138,7 +138,7 @@ const enChatSession = {
       eventSender: "Cloud workspace",
       eventTitleOne: "1 cloud workspace conflict",
       eventTitleMany: "{count} cloud workspace conflicts",
-      eventDescription: "OpenClaw kept the local versions where changes conflicted.",
+      eventDescription: "NightClaw kept the local versions where changes conflicted.",
     },
     skillLearned: {},
     asyncQuestions: {
@@ -162,7 +162,7 @@ const enChatSession = {
       awaitingConfirmation: "Awaiting delivery confirmation",
       retry: "Retry answer",
       draftStorageFailed:
-        "OpenClaw couldn’t use this browser’s draft storage. Keep this page open or copy your answer.",
+        "NightClaw couldn’t use this browser’s draft storage. Keep this page open or copy your answer.",
       draftConflict:
         "The saved draft changed. Your latest changes weren’t saved. Copy your answer before reloading.",
     },
@@ -206,7 +206,7 @@ const enChatSession = {
       requiresWriteAccess: "Operator write access is required to open this discussion.",
       openExternal: "Open discussion in a new tab",
       frameTitle: "Session discussion",
-      unavailable: "OpenClaw can’t show this discussion here.",
+      unavailable: "NightClaw can’t show this discussion here.",
     },
     workspaceFiles: {
       collapse: "Collapse session workspace",

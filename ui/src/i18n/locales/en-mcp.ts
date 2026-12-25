@@ -9,7 +9,7 @@ export const mcpRuntimeCopy = {
       "For Streamable HTTP or SSE, enter an HTTP or HTTPS URL. For Stdio, enter a command line with matching quotes if needed.",
     sessionEnableFailed:
       "The server was saved but is still disabled. Couldn’t enable it for this session. {error}",
-    sessionChanged: "The active session changed before OpenClaw could enable the server.",
+    sessionChanged: "The active session changed before NightClaw could enable the server.",
     sessionUnavailable: "Couldn’t open the active session. Refresh and try again.",
     nameTaken: "An MCP server named “{name}” already exists. Choose an unused name.",
     missing: "Couldn’t find MCP server “{name}” in the settings returned by the Gateway.",

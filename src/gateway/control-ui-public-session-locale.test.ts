@@ -80,7 +80,7 @@ describe("public reader language", () => {
   );
   it("retains localized chrome and copy controls across refresh and revocation", async () => {
     const { document, fetch, find } = open("fr-FR");
-    expect(document.title).toBe("Original title · OpenClaw");
+    expect(document.title).toBe("Original title · NightClaw");
     expect(find(".reader-badge")?.textContent).toBe("Session publique");
     expect(find(".content")?.textContent).toBe("Question\n");
     expect(find(".content")?.getAttribute("dir")).toBe("auto");
@@ -94,7 +94,7 @@ describe("public reader language", () => {
     fetch.mockImplementation(async () => new Response(render(true), { status: 404 }));
     find("[data-public-refresh-now]")!.click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(document.title).toBe("Conversation indisponible · OpenClaw");
+    expect(document.title).toBe("Conversation indisponible · NightClaw");
     expect(find(".transcript")).toBeNull();
   });
   it("keeps catalog strings inert inside the CSP-bound inline script and DOM", () => {

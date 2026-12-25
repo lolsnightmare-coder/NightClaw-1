@@ -74,11 +74,11 @@ const enActivity = {
         },
         unknown: {
           label: "Unknown",
-          description: "OpenClaw doesn’t have enough verified evidence to classify this result.",
+          description: "NightClaw doesn’t have enough verified evidence to classify this result.",
         },
         unsupported: {
           label: "Unsupported",
-          description: "OpenClaw can’t assess identity coverage for this result.",
+          description: "NightClaw can’t assess identity coverage for this result.",
         },
       },
       facts: {
@@ -150,7 +150,7 @@ const enActivity = {
           "This records whose authority the operation selected. It does not prove that the person requested or approved it, or that the operation was authorized.",
         boundaryLabel: "Decision boundary",
         ownerNote:
-          "The Gateway exposes explanations only from a verified owning call path. Receipt-controlled explanations and next steps are hidden; OpenClaw does not infer trust from receipt metadata.",
+          "The Gateway exposes explanations only from a verified owning call path. Receipt-controlled explanations and next steps are hidden; NightClaw does not infer trust from receipt metadata.",
         evidenceHeading: "Evidence limits",
         contextFieldsLabel: "Context fields used",
         noContextFields: "No context fields were recorded as used.",

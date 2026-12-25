@@ -7,30 +7,30 @@ export const enUpdateToast = {
     failureReasons: {
       dirty: "Git couldn’t confirm a clean checkout.",
       noUpstream:
-        "Check this branch’s update source. OpenClaw skipped the update because it couldn’t use a Git source.",
-      notGitInstall: "Use the original install method to update OpenClaw.",
-      notOpenclawRoot: "Ask the maintainer to locate OpenClaw on the Gateway host.",
+        "Check this branch’s update source. NightClaw skipped the update because it couldn’t use a Git source.",
+      notGitInstall: "Use the original install method to update NightClaw.",
+      notOpenclawRoot: "Ask the maintainer to locate NightClaw on the Gateway host.",
       depsInstallFailed: "Couldn’t install dependencies. Fix the install error and retry.",
       buildFailed: "Couldn’t build the update. Fix the build error and retry.",
       buildDirty: "Git reported changes after the build.",
       uiBuildFailed:
-        "OpenClaw couldn’t rebuild the Control UI. Fix the build error before trying the update again.",
+        "NightClaw couldn’t rebuild the Control UI. Fix the build error before trying the update again.",
       globalInstallFailed:
-        "Check the update details. OpenClaw couldn’t complete the package update. If no failed step is shown, ask whoever maintains this installation to investigate.",
+        "Check the update details. NightClaw couldn’t complete the package update. If no failed step is shown, ask whoever maintains this installation to investigate.",
       restartDisabled:
         "The update was not applied because Gateway restarts are disabled. Enable restarts in config, then retry.",
       restartUnavailable:
-        "Ask whoever runs this Gateway for help. OpenClaw skipped this update because automatic restart wasn’t available.",
+        "Ask whoever runs this Gateway for help. NightClaw skipped this update because automatic restart wasn’t available.",
       externalSupervisorUpdateRequired:
-        "Ask whoever manages this deployment to update OpenClaw. The Gateway skipped this attempt because it was externally managed.",
+        "Ask whoever manages this deployment to update NightClaw. The Gateway skipped this attempt because it was externally managed.",
       restartUnhealthy:
-        "OpenClaw couldn’t verify that the expected Gateway was running and healthy. To check its current status, run `openclaw gateway status --deep` on the computer running OpenClaw.",
+        "NightClaw couldn’t verify that the expected Gateway was running and healthy. To check its current status, run `openclaw gateway status --deep` on the computer running NightClaw.",
       restartRevisionMismatch:
         "The Gateway is running a different Git commit. Check the service install root and retry.",
       restartRevisionUnavailable:
-        "OpenClaw couldn’t identify the Gateway’s Git commit. Check the service install root and logs before retrying.",
+        "NightClaw couldn’t identify the Gateway’s Git commit. Check the service install root and logs before retrying.",
       homebrew: "Homebrew manages this installation. Run brew upgrade openclaw.",
-      nix: "Nix manages this installation. Update OpenClaw through Nix.",
+      nix: "Nix manages this installation. Update NightClaw through Nix.",
       confirmDowngrade:
         "This update may install an older version. Rerun the original command in a terminal with the same target and profile to review and confirm the downgrade.",
       pinnedService:
@@ -52,12 +52,12 @@ export const enUpdateToast = {
     },
     run: {
       toast: {
-        preparing: "Preparing OpenClaw update…",
-        processing: "Updating OpenClaw…",
-        succeeded: "OpenClaw updated",
-        failed: "OpenClaw couldn’t finish the update.",
-        skipped: "OpenClaw update skipped",
-        "rolled-back": "OpenClaw update rolled back",
+        preparing: "Preparing NightClaw update…",
+        processing: "Updating NightClaw…",
+        succeeded: "NightClaw updated",
+        failed: "NightClaw couldn’t finish the update.",
+        skipped: "NightClaw update skipped",
+        "rolled-back": "NightClaw update rolled back",
         reviewOutcome: "Open Settings → Updates to review the result.",
       },
       reconnecting: "Reconnecting automatically. Update progress is saved on the gateway.",

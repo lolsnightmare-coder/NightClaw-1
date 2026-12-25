@@ -52,13 +52,13 @@ const enSecretsStore = {
     savedMany:
       "Entries saved: {count} ({protected} protected, {readable} agent-readable). Protected secrets need a SecretRef or enabled destination-bound Gateway egress; agent-readable environment values reach Gateway-hosted agent commands from the next reply.",
     warnings: "Runtime warnings: {count}.",
-    partial: "OpenClaw confirmed {saved} of {total} saves.",
+    partial: "NightClaw confirmed {saved} of {total} saves.",
     partialFailure: "Couldn’t finish the import. Reload the list to check what was saved.\n{error}",
     confirmDelete: "Delete {name}?",
     confirmDeleteMessage: "The stored value can’t be recovered.",
     deleted: "Deleted {name}.",
     deleteFailed:
-      "OpenClaw didn’t send the delete request. If you see Retry, select it to reload the list and check whether Delete is still available.",
+      "NightClaw didn’t send the delete request. If you see Retry, select it to reload the list and check whether Delete is still available.",
   },
 } satisfies TranslationMap;
 

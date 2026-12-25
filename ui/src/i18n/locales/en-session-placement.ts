@@ -21,7 +21,7 @@ const enSessionPlacement = {
     continueOnGatewayAction: "Continue on Gateway",
     continueOnGatewayTitle: "Continue “{session}” on the Gateway?",
     continueOnGatewayConfirm:
-      "Unsynced device files and work in progress may be lost. OpenClaw will continue from the last Gateway-synced state and won’t replay the interrupted reply.",
+      "Unsynced device files and work in progress may be lost. NightClaw will continue from the last Gateway-synced state and won’t replay the interrupted reply.",
     discardWorkspaceTitle: "Discard unsynced changes?",
     discardWorkspaceDeleteConfirm:
       "The device for “{session}” is offline with unsynced changes. Reconnect it to keep them, or discard them to delete now. Interrupted work won’t be replayed.",

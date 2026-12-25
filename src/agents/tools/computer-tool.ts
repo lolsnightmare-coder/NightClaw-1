@@ -92,7 +92,7 @@ const PIXEL_ACTIONS = [
 export function buildComputerToolDescription(
   capabilities?: ComputerUseCapabilityDescriptor,
   targetScope: "paired" | "node" | "session" = "paired",
-  desktopState?: DesktopStateInput,
+  _desktopState?: DesktopStateInput,
 ): string {
   const target =
     targetScope === "session"

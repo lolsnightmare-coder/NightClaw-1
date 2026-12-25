@@ -117,7 +117,7 @@ it.each([
     try {
       expect(theme.branding).toEqual({
         mascot,
-        brandName: "OpenClaw",
+        brandName: "NightClaw",
         brandIcon,
         workingIndicator,
         lobsterdex,

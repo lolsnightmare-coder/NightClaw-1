@@ -41,7 +41,7 @@ it.each(["", "/control"])("serves a private-data-free preview under %s", async (
     expectPublic(response);
     expect(response.headers.get("content-type")).toContain("text/html");
     const html = await response.text();
-    expect(html).toContain('<meta property="og:title" content="OpenClaw dashboard">');
+    expect(html).toContain('<meta property="og:title" content="NightClaw dashboard">');
     expect(html).toContain(`content="https://gateway.example.test${basePath}/share/card.png"`);
     expect(html).toContain(`href="${basePath}/dashboard/example/private-name"`);
     expect(html).toContain(

@@ -50,7 +50,7 @@ const enPortals = {
       "This HTTP portal’s hostname or protocol doesn’t match the Control UI. Use the portal link to open a new tab, or use an HTTPS address for the preview.",
     ingressRequiredTitle: "This portal uses a local address",
     ingressRequiredBody:
-      "Open the Control UI on the computer running OpenClaw and connect locally, or ask a Gateway admin to set up private Tailscale Serve or a separate private HTTPS proxy. Forwarding only the Gateway port won’t make the portal reachable.",
+      "Open the Control UI on the computer running NightClaw and connect locally, or ask a Gateway admin to set up private Tailscale Serve or a separate private HTTPS proxy. Forwarding only the Gateway port won’t make the portal reachable.",
     writeAccessRequiredTitle: "Write access required",
     writeAccessRequiredBody: "You need write access to view this portal.",
     retry: "Retry",
@@ -73,7 +73,7 @@ const enPortals = {
       "This HTTP portal’s hostname or protocol doesn’t match the Control UI. To preview it here, use an HTTPS portal address.",
     embeddedIngressRequiredTitle: "This portal needs a remote address",
     embeddedIngressRequiredBody:
-      "This address points back to the device running your browser, not the remote Gateway. Connect locally from the computer running OpenClaw, or ask a Gateway admin for a private remote portal address.",
+      "This address points back to the device running your browser, not the remote Gateway. Connect locally from the computer running NightClaw, or ask a Gateway admin for a private remote portal address.",
     embeddedUnreachableTitle: "Portal isn’t reachable",
     embeddedUnreachableBody: "Check the portal address and your connection, then try again.",
   },

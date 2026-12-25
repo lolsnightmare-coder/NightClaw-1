@@ -67,7 +67,7 @@ const PUBLIC_SESSION_ENTRY_SCRIPT = `(()=>{
     const main=document.querySelector("main[data-public-session]");
     if(main&&!main.hasAttribute("data-entry-pending")){
       const title=main.querySelector(".article-head h1").textContent;
-      document.title=title+" · OpenClaw";
+      document.title=title+" · NightClaw";
       for(const node of main.querySelectorAll("[data-public-title]"))node.textContent=title;
       const state=main.querySelector(".article-head .reader-meta");
       if(state)main.querySelector(".reader-topbar .reader-meta")?.replaceWith(state.cloneNode(true));
@@ -130,7 +130,7 @@ const PUBLIC_SESSION_ENTRY_SCRIPT = `(()=>{
   function showUnavailable(main){
     if(!main?.hasAttribute("data-entry-pending"))return;
     main.removeAttribute("data-entry-pending");
-    document.title=main.querySelector(".entry-result h1").textContent+" · OpenClaw";
+    document.title=main.querySelector(".entry-result h1").textContent+" · NightClaw";
   }
   function probeFailed(){
     if(!pending)return;
@@ -233,7 +233,7 @@ const PUBLIC_SESSION_ENTRY_SCRIPT = `(()=>{
       if(document.hidden||!current)return;
       if(!main){
         // Legacy token links return a plain 404 rather than a reader document.
-        if(response.status===404){current.textContent=t("revoked");current.classList.remove("reader");current.dataset.publicRefresh="false";document.title=t("unavailableTitle")+" · OpenClaw";observer?.disconnect();updateControls();return}
+        if(response.status===404){current.textContent=t("revoked");current.classList.remove("reader");current.dataset.publicRefresh="false";document.title=t("unavailableTitle")+" · NightClaw";observer?.disconnect();updateControls();return}
         throw new Error("Refresh failed");
       }
       const y=window.scrollY;
@@ -292,7 +292,7 @@ function railIcon(paths: string): string {
   return `<svg class="icon" viewBox="0 0 24 24" focusable="false">${paths}</svg>`;
 }
 const SIDEBAR_WORDMARK = openClawWordmarkSvg
-  .replace('class="wordmark" role="img" aria-label="OpenClaw"', 'class="list-brand"')
+  .replace('class="wordmark" role="img" aria-label="NightClaw"', 'class="list-brand"')
   .replaceAll("openclaw-wordmark-shell", "openclaw-sidebar-shell");
 function ghostRows(widths: number[]): string {
   return widths
@@ -500,7 +500,7 @@ export function renderPublicSessionDocument(params: {
             '<details class="tools"',
             `<details class="tools" data-public-item="${key}"`,
           )
-        : `<article class="message ${entry.role}${continued ? " continued" : ""}" data-public-item="${key}" ${copyLabel(entry.role === "user" ? "userMessage" : "assistantMessage")}><h2 class="speaker">${entry.role === "user" ? copyMarkup("user") : "OpenClaw"}</h2>${entry.role === "assistant" && !continued ? `<span class="avatar" aria-hidden="true">${LOBSTER_MARK}</span>` : ""}<div class="content" dir="auto">${entry.html}</div></article>`;
+        : `<article class="message ${entry.role}${continued ? " continued" : ""}" data-public-item="${key}" ${copyLabel(entry.role === "user" ? "userMessage" : "assistantMessage")}><h2 class="speaker">${entry.role === "user" ? copyMarkup("user") : "NightClaw"}</h2>${entry.role === "assistant" && !continued ? `<span class="avatar" aria-hidden="true">${LOBSTER_MARK}</span>` : ""}<div class="content" dir="auto">${entry.html}</div></article>`;
     const revision = publicItemFingerprint(html);
     return html.replace(
       `data-public-item="${key}"`,
@@ -509,7 +509,7 @@ export function renderPublicSessionDocument(params: {
   });
   const description = params.unavailable
     ? "Log in to open conversations you have access to."
-    : "A public, read-only OpenClaw conversation. No login required.";
+    : "A public, read-only NightClaw conversation. No login required.";
   const player = params.player;
   const cardUrl = escapeHtml(player?.posterUrl ?? params.cardUrl);
   // A new publication may reuse the same clip. Its pinned asset path includes both the grant and the media revision.
@@ -543,15 +543,15 @@ ${player.site ? `<meta name="twitter:site" content="${escapeHtml(player.site)}">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow">
 ${isLatest ? '<noscript><meta http-equiv="refresh" content="15"></noscript>' : ""}
-<title>${entryPending ? "OpenClaw" : `${title} · OpenClaw`}</title>${canonicalMetadata}
-<meta property="og:type" content="website"><meta property="og:site_name" content="OpenClaw">
+<title>${entryPending ? "NightClaw" : `${title} · NightClaw`}</title>${canonicalMetadata}
+<meta property="og:type" content="website"><meta property="og:site_name" content="NightClaw">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
 <meta property="og:image" content="${cardUrl}">
 <meta property="og:image:type" content="image/png"><meta property="og:image:width" content="${player?.width ?? 1200}"><meta property="og:image:height" content="${player?.height ?? 630}">
-<meta property="og:image:alt" content="${title} · OpenClaw public session">
+<meta property="og:image:alt" content="${title} · NightClaw public session">
 <meta name="twitter:card" content="${player ? "player" : "summary_large_image"}"><meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">${videoMetadata}
-<meta name="twitter:image" content="${cardUrl}"><meta name="twitter:image:alt" content="${title} · OpenClaw public session">
+<meta name="twitter:image" content="${cardUrl}"><meta name="twitter:image:alt" content="${title} · NightClaw public session">
 <link rel="stylesheet" href="${escapeHtml(params.assetBasePath)}/fonts/instrument-sans.css">
 ${params.unavailable ? "" : `<link rel="stylesheet" href="${escapeHtml(params.assetBasePath)}/fonts/space-grotesk.css"><link rel="stylesheet" href="${escapeHtml(params.assetBasePath)}/fonts/jetbrains-mono.css">`}
 <style>

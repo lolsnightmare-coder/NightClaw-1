@@ -75,7 +75,7 @@ const enLinkReader = {
     previewIssue: "Issue {reference}",
     unavailable: "Try again or open the original.",
     disconnected:
-      "OpenClaw isn’t connected to the Gateway. Open the original or wait for the connection to return.",
+      "NightClaw isn’t connected to the Gateway. Open the original or wait for the connection to return.",
     retry: "Retry",
   },
 } satisfies TranslationMap;

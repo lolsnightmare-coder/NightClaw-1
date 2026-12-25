@@ -37,7 +37,7 @@ export function renderSocialPreviewSvg(seconds = 0): string {
 <rect width="1200" height="630" fill="#141413"/>
 <circle cx="910" cy="310" r="295" fill="url(#glow)"/>
 <rect x="22" y="22" width="1156" height="586" rx="25" fill="none" stroke="#353530"/>
-<text x="76" y="100" font-family="Lato" font-size="32" fill="#f1efe8">OpenClaw</text>
+<text x="76" y="100" font-family="Lato" font-size="32" fill="#f1efe8">NightClaw</text>
 <text x="1124" y="96" text-anchor="end" font-family="Lato" font-size="14" letter-spacing="2" fill="#b4b2a9">A LITTLE PROMPT. A LOT OF POSSIBILITY.</text>
 <text x="76" y="290" font-family="Instrument Serif" font-size="112" fill="#f1efe8">Your ideas.</text>
 <text x="76" y="407" font-family="Instrument Serif" font-size="112" fill="#e9746b">In motion.</text>
@@ -47,5 +47,5 @@ export function renderSocialPreviewSvg(seconds = 0): string {
 <path d="M76 511H1124" stroke="#353530"/>
 <circle cx="82" cy="554" r="5" fill="#a8caa0"/>
 <text x="100" y="560" font-family="Lato" font-size="20" fill="#b4b2a9">Open source. On your terms.</text>
-<text x="1124" y="560" text-anchor="end" font-family="Lato" font-size="20" fill="#b4b2a9">openclaw.ai</text></svg>`;
+<text x="1124" y="560" text-anchor="end" font-family="Lato" font-size="20" fill="#b4b2a9">nightclaw.ai</text></svg>`;
 }

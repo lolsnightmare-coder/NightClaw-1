@@ -50,7 +50,7 @@ const enMcp = {
     tools: "Tools",
     fieldCommand: "Command",
     commandRequired:
-      "OpenClaw kept the previous command because this MCP server needs one to start. Enter a replacement command.",
+      "NightClaw kept the previous command because this MCP server needs one to start. Enter a replacement command.",
     fieldArgs: "Arguments",
     fieldArgsHint: "One per line.",
     fieldCwd: "Working directory",

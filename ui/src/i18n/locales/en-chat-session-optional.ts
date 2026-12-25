@@ -138,7 +138,7 @@ const catalog = {
         "You’ve reached your workspace's limit for using your ChatGPT plan in other apps. Copy a message below to ask your workspace admin for increased usage limits.",
       consumerBody: "Review your usage settings in ChatGPT.",
       request:
-        "I’ve reached the limit for using my ChatGPT plan in OpenClaw. Could you increase our workspace’s usage limits so I can continue?\n\nGo to admin.openai.com → Workspace → Usage limits. Thank you!",
+        "I’ve reached the limit for using my ChatGPT plan in NightClaw. Could you increase our workspace’s usage limits so I can continue?\n\nGo to admin.openai.com → Workspace → Usage limits. Thank you!",
       copy: "Copy request for admin",
       copied: "Request copied. Send it to your workspace admin.",
       copyFailed:
@@ -228,9 +228,9 @@ const catalog = {
       loading: "Loading changes…",
       empty: "No changes yet in this session’s checkout.",
       emptyTitle: "No changes yet.",
-      notGit: "OpenClaw couldn’t find or read a Git repository for this workspace.",
+      notGit: "NightClaw couldn’t find or read a Git repository for this workspace.",
       unknownSession: "No workspace is associated with this session.",
-      unknownCommit: "OpenClaw can’t show this commit here. Choose All changes.",
+      unknownCommit: "NightClaw can’t show this commit here. Choose All changes.",
       workspaceStopped:
         "Saved changed files are shown. Start the cloud session to load full diffs and line counts.",
       workspaceStoppedFile: "Start the cloud session to load this diff.",
@@ -327,7 +327,7 @@ const catalog = {
           "The command contains no secrets. The terminal signs in separately, and session access controls still apply.",
         disconnected: "Reconnect to continue in a terminal.",
         queryRouted:
-          "OpenClaw can’t create a terminal command for a Gateway address with a query string. Use the CLI or a Gateway address without one.",
+          "NightClaw can’t create a terminal command for a Gateway address with a query string. Use the CLI or a Gateway address without one.",
         unavailable:
           "This session can’t continue in a terminal. Check the session and Gateway address.",
       },
@@ -353,7 +353,7 @@ const catalog = {
       commandHelp:
         "Run these in Bash or zsh (Git Bash on Windows). If inspect says the path does not exist, the cloud deleted it; verify and remove the local path manually. If checkout reports a file/directory conflict, move or remove the blocking local path, then retry. If the staged ref is missing, the notice is stale; do not change the local path.",
       commandsUnavailable:
-        "OpenClaw can’t offer copyable commands because the filenames contain characters that can affect your terminal. Copy the staged result reference to review the cloud versions in the checkout that holds it.",
+        "NightClaw can’t offer copyable commands because the filenames contain characters that can affect your terminal. Copy the staged result reference to review the cloud versions in the checkout that holds it.",
       dismiss: "Dismiss workspace conflict notice",
     },
     workspaceFiles: {

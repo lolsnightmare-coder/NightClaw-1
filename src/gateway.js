@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { localDayKey } from "./mission.js";
 import { readLoopState } from "./loop-state.js";
 import { summarizeQuota } from "./quota.js";
-import { readJsonFile, readTextFile, tailText } from "./util.js";
+import { readJsonFile, readTextFile, sanitizeId, tailText, writeJsonFile } from "./util.js";
 
 const UI_DIR = fileURLToPath(new URL("../ui", import.meta.url));
 const PACKAGE_FILE = fileURLToPath(new URL("../package.json", import.meta.url));
@@ -39,6 +39,47 @@ function sendText(res, status, contentType, body) {
  */
 function sendJson(res, status, payload) {
   sendText(res, status, "application/json; charset=utf-8", `${JSON.stringify(payload, null, 2)}\n`);
+}
+
+/**
+ * Read the full request body as text.
+ * @param {http.IncomingMessage} req
+ * @returns {Promise<string>}
+ */
+function readRequestBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+/**
+ * Shorten a tool argument string for display.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function shortArgs(value) {
+  let text = "";
+  if (typeof value === "string") {
+    text = value.trim();
+    try {
+      const parsed = JSON.parse(text);
+      text = JSON.stringify(parsed);
+    } catch {
+      // Keep the raw text.
+    }
+  } else if (value && typeof value === "object") {
+    try {
+      text = JSON.stringify(value);
+    } catch {
+      text = String(value);
+    }
+  } else if (value !== undefined && value !== null) {
+    text = String(value);
+  }
+  return text.length > 140 ? `${text.slice(0, 139)}…` : text;
 }
 
 /**
@@ -219,6 +260,60 @@ export async function startControlUiServer(options) {
     };
   };
 
+  const chatPayload = async (limit = 200) => {
+    const nowMs = now();
+    const dayKey = localDayKey(nowMs);
+    const state = await readLoopState(paths.stateFile);
+    const sessionId = state?.sessionId ?? null;
+    const safeLimit = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 200;
+    let messages = [];
+    if (sessionId) {
+      const transcriptFile = path.join(paths.sessionsDir, `${sanitizeId(sessionId)}.json`);
+      const transcript = await readJsonFile(transcriptFile, null);
+      const raw = Array.isArray(transcript?.messages) ? transcript.messages : [];
+      const filtered = raw.filter(
+        (message) => message && typeof message === "object" && message.role !== "system",
+      );
+      const sliced = filtered.slice(-safeLimit);
+      messages = sliced.map((message) => {
+        const role = String(message.role ?? "");
+        const text =
+          typeof message.content === "string"
+            ? message.content
+            : message.content === null || message.content === undefined
+              ? ""
+              : String(message.content);
+        const time =
+          typeof message.createdAt === "number"
+            ? message.createdAt
+            : typeof transcript?.updatedAt === "number"
+              ? transcript.updatedAt
+              : null;
+        const entry = { role, text, time };
+        if (Array.isArray(message.tool_calls) && message.tool_calls.length > 0) {
+          entry.toolCalls = message.tool_calls.map((call) => ({
+            name: String(call?.function?.name ?? call?.name ?? ""),
+            args: shortArgs(call?.function?.arguments),
+          }));
+        }
+        if (role === "tool" && typeof message.name === "string") {
+          entry.name = message.name;
+        }
+        if (typeof message.tool_call_id === "string") {
+          entry.toolCallId = message.tool_call_id;
+        }
+        return entry;
+      });
+    }
+    return {
+      dayKey,
+      sessionId,
+      updatedAt: nowMs,
+      messages,
+      history: Array.isArray(state?.history) ? state.history : [],
+    };
+  };
+
   const server = http.createServer(async (req, res) => {
     try {
       const method = req.method ?? "GET";
@@ -255,6 +350,50 @@ export async function startControlUiServer(options) {
       }
       if (method === "POST" && pathname === "/api/loop/stop") {
         sendJson(res, 200, controller.stop());
+        return;
+      }
+      const chatGetPaths = new Set(["/api/chat", "/api/transcript", "/api/messages", "/api/conversation"]);
+      const chatPostPaths = new Set([
+        "/api/chat",
+        "/api/chat/send",
+        "/api/message",
+        "/api/messages",
+        "/api/send",
+      ]);
+      if (method === "GET" && chatGetPaths.has(pathname)) {
+        const urlLimit = Number(url.searchParams.get("limit"));
+        sendJson(res, 200, await chatPayload(Number.isFinite(urlLimit) && urlLimit > 0 ? urlLimit : 200));
+        return;
+      }
+      if (method === "POST" && chatPostPaths.has(pathname)) {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        const text = String(
+          body?.text ?? body?.message ?? body?.content ?? body?.input ?? "",
+        ).trim();
+        if (!text) {
+          sendJson(res, 400, { error: "message is required" });
+          return;
+        }
+        const existing = await readJsonFile(paths.chatInputFile, []);
+        const list = Array.isArray(existing) ? existing : [];
+        list.push({ text, at: Date.now() });
+        await writeJsonFile(paths.chatInputFile, list);
+        sendJson(res, 200, { ok: true, queued: true, count: list.length });
+        return;
+      }
+      if (method === "POST" && chatGetPaths.has(pathname)) {
+        sendJson(res, 405, { error: "method not allowed" });
+        return;
+      }
+      if (method === "GET" && chatPostPaths.has(pathname) && !chatGetPaths.has(pathname)) {
+        sendJson(res, 405, { error: "method not allowed" });
         return;
       }
       if (pathname === "/api/loop/start" || pathname === "/api/loop/stop") {

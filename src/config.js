@@ -378,6 +378,7 @@ export function createLoopPaths(stateDir, config) {
     stopFile,
     sessionsDir: path.join(resolved, "sessions"),
     screenshotsDir: path.join(resolved, "screenshots"),
+    chatInputFile: path.join(resolved, "chat-input.json"),
   };
 }
 

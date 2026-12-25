@@ -2,8 +2,10 @@ import {
   appendTextFile,
   fileExists,
   oneLine,
+  readJsonFile,
   sleep as defaultSleep,
   truncate,
+  writeJsonFile,
 } from "./util.js";
 import { createLoopPaths } from "./config.js";
 import {
@@ -259,7 +261,23 @@ export async function runNightclawLoop(options) {
     }
 
     const turnNumber = current.turnsToday + 1;
-    const message = buildTurnMessage(mission, current, turnNumber, config);
+    let message = buildTurnMessage(mission, current, turnNumber, config);
+    try {
+      const pending = await readJsonFile(paths.chatInputFile, []);
+      const inputs = Array.isArray(pending)
+        ? pending
+            .map((entry) => (entry && typeof entry.text === "string" ? entry.text.trim() : ""))
+            .filter(Boolean)
+        : [];
+      if (inputs.length > 0) {
+        message += `\n\n---\nUser messages since last turn:\n${inputs
+          .map((text, index) => `${index + 1}. ${text}`)
+          .join("\n")}`;
+      }
+      await writeJsonFile(paths.chatInputFile, []);
+    } catch {
+      // Keep the turn running even if the chat input file is unreadable.
+    }
     emit({ type: "turn-start", dayKey: current.dayKey, sessionId: current.sessionId, turn: turnNumber });
     const turnStartedAt = now();
     /** @type {{ output: string, exitCode?: number | null, timedOut?: boolean, error?: string }} */

@@ -168,11 +168,79 @@
     setText("decision-log", log.content ? String(log.content) : "No log entries yet.");
   };
 
+  let loopRunning = false;
+
+  /** @param {any} payload */
+  const renderChat = (payload) => {
+    const log = byId("chat-log");
+    if (!log) {
+      return;
+    }
+    const messages = Array.isArray(payload?.messages) ? payload.messages : [];
+    log.innerHTML = "";
+    if (messages.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "sub";
+      empty.textContent = "No messages yet.";
+      log.appendChild(empty);
+      return;
+    }
+    for (const message of messages) {
+      const row = document.createElement("div");
+      const role = String(message?.role ?? "");
+      row.className = `chat-row ${role === "user" ? "user" : role === "tool" ? "tool" : ""}`;
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const label =
+        role === "assistant" ? "Agent" : role === "user" ? "You" : role === "tool" ? `Tool${message?.name ? " · " + message.name : ""}` : role;
+      meta.textContent = `${label}${message?.time ? " · " + formatTime(message.time) : ""}`;
+      row.appendChild(meta);
+      if (Array.isArray(message?.toolCalls)) {
+        for (const call of message.toolCalls) {
+          const callEl = document.createElement("div");
+          callEl.className = "toolcall";
+          callEl.textContent = `${call?.name ?? ""}(${call?.args ?? ""})`;
+          row.appendChild(callEl);
+        }
+      }
+      if (typeof message?.text === "string" && message.text.trim() !== "") {
+        const textEl = document.createElement("div");
+        textEl.textContent = message.text;
+        row.appendChild(textEl);
+      }
+      log.appendChild(row);
+    }
+    log.scrollTop = log.scrollHeight;
+  };
+
+  const fetchChat = async () => {
+    try {
+      const payload = await fetchJson("/api/chat");
+      renderChat(payload);
+    } catch (error) {
+      // Keep the UI usable even if chat loading fails.
+    }
+  };
+
   const refresh = async () => {
     try {
       const [status, notes] = await Promise.all([fetchJson("/api/status"), fetchJson("/api/notes")]);
       renderStatus(status);
       renderNotes(notes);
+      loopRunning = Boolean(status?.loopProcess?.running);
+      const input = byId("chat-input");
+      const send = byId("chat-send");
+      const chatStatus = byId("chat-status");
+      if (input) {
+        input.disabled = !loopRunning;
+      }
+      if (send) {
+        send.disabled = !loopRunning;
+      }
+      if (chatStatus) {
+        chatStatus.textContent = loopRunning ? "Loop running" : "Loop idle";
+      }
+      await fetchChat();
       showError(null);
     } catch (error) {
       showError(error);
@@ -202,6 +270,44 @@
     }
   });
 
+  const sendChat = async () => {
+    const input = byId("chat-input");
+    const text = input?.value?.trim();
+    if (!text) {
+      return;
+    }
+    try {
+      await fetchJson("/api/chat", {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (input) {
+        input.value = "";
+      }
+      await fetchChat();
+    } catch (error) {
+      showError(error);
+    }
+  };
+  byId("chat-send")?.addEventListener("click", sendChat);
+  byId("chat-input")?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      sendChat();
+    }
+  });
+
   refresh();
   setInterval(refresh, 5000);
+  setInterval(() => {
+    if (document.visibilityState !== "hidden") {
+      fetchChat();
+    }
+  }, 4000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      fetchChat();
+    }
+  });
 })();

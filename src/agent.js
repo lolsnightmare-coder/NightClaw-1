@@ -91,7 +91,7 @@ export async function runAgentTurn(options) {
     cwd: options.cwd ?? config.loop?.workspaceDir ?? process.cwd(),
   });
   const messages = await loadTranscript(transcriptFile, systemPrompt);
-  messages.push({ role: "user", content: String(options.message ?? "") });
+  messages.push({ role: "user", content: String(options.message ?? ""), createdAt: now() });
 
   const tools = createToolExecutor({
     config,
@@ -131,11 +131,11 @@ export async function runAgentTurn(options) {
       const toolCalls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
       if (toolCalls.length === 0) {
         const content = String(assistant.content ?? "");
-        messages.push({ role: "assistant", content });
+        messages.push({ role: "assistant", content, createdAt: now() });
         await save();
         return { output: content, exitCode: 0 };
       }
-      messages.push(assistant);
+      messages.push({ ...assistant, createdAt: now() });
       await save();
       for (const call of toolCalls) {
         const name = String(call.function?.name ?? "");
@@ -167,6 +167,7 @@ export async function runAgentTurn(options) {
           tool_call_id: call.id,
           name,
           content: safeOutput(result),
+          createdAt: now(),
         });
         await save();
       }

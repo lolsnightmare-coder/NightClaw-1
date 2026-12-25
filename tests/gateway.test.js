@@ -158,3 +158,98 @@ test("Control UI serves dark mode by default with the NightClaw logo and status 
     await fs.rm(tmp, { recursive: true, force: true });
   }
 });
+
+test("Control UI chat endpoint returns transcript and queues input", async () => {
+  const tmp = await makeTempDir();
+  const fake = fakeSpawn();
+  const started = await (async () => {
+    const { config } = makeConfig(tmp, {
+      model: { baseUrl: "http://127.0.0.1:9999/v1", apiKey: "super-secret", model: "qwen" },
+      gateway: { host: "127.0.0.1", port: 18789 },
+      loop: { workspaceDir: path.join(tmp, "workspace"), idleMs: 10, waitForWake: false },
+    });
+    const paths = makeLoopPaths(tmp, config);
+    const state = /** @type {any} */ (createFreshState("2026-12-25", "nightclaw-loop"));
+    state.sessionId = "nightclaw-loop-2026-12-25";
+    await writeLoopState(paths.stateFile, state);
+    await fs.mkdir(paths.sessionsDir, { recursive: true });
+    await fs.writeFile(
+      path.join(paths.sessionsDir, "nightclaw-loop-2026-12-25.json"),
+      JSON.stringify({
+        sessionId: state.sessionId,
+        updatedAt: new Date(2026, 11, 25, 10, 0, 0).getTime(),
+        messages: [
+          { role: "system", content: "system prompt" },
+          { role: "user", content: "do the work", createdAt: new Date(2026, 11, 25, 10, 0, 0).getTime() },
+          {
+            role: "assistant",
+            content: "",
+            tool_calls: [{ id: "c1", function: { name: "shell", arguments: JSON.stringify({ command: "ls" }) } }],
+            createdAt: new Date(2026, 11, 25, 10, 0, 1).getTime(),
+          },
+          { role: "tool", name: "shell", tool_call_id: "c1", content: JSON.stringify({ ok: true, stdout: "a.txt" }), createdAt: new Date(2026, 11, 25, 10, 0, 2).getTime() },
+          { role: "assistant", content: "Done. DAY DONE", createdAt: new Date(2026, 11, 25, 10, 0, 3).getTime() },
+        ],
+      }),
+      "utf8",
+    );
+    const server = await startControlUiServer({
+      config,
+      paths,
+      env: { PATH: process.env.PATH ?? "" },
+      port: 0,
+      now: () => new Date(2026, 11, 25, 11, 0, 0).getTime(),
+      spawnLoop: fake.spawnLoop,
+      configPath: path.join(tmp, ".nightclaw", "nightclaw.json"),
+    });
+    return { server, config, paths };
+  })();
+
+  try {
+    const { server, paths } = started;
+    const base = server.url;
+
+    const chatRes = await fetch(`${base}/api/chat`);
+    assert.equal(chatRes.status, 200);
+    const chat = await chatRes.json();
+    assert.equal(chat.sessionId, "nightclaw-loop-2026-12-25");
+    assert.equal(chat.messages.length, 4);
+    assert.equal(chat.messages[0].role, "user");
+    assert.equal(chat.messages[1].role, "assistant");
+    assert.equal(chat.messages[1].toolCalls[0].name, "shell");
+    assert.equal(chat.messages[2].role, "tool");
+    assert.equal(chat.messages[3].role, "assistant");
+    assert.equal(chat.messages[3].text, "Done. DAY DONE");
+
+    const limitRes = await fetch(`${base}/api/chat?limit=2`);
+    const limited = await limitRes.json();
+    assert.equal(limited.messages.length, 2);
+
+    const transcriptAlias = await fetch(`${base}/api/transcript`);
+    assert.equal(transcriptAlias.status, 200);
+
+    const sendRes = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ text: "hello from ui" }),
+    });
+    assert.equal(sendRes.status, 200);
+    const sent = await sendRes.json();
+    assert.equal(sent.ok, true);
+    assert.equal(sent.queued, true);
+
+    const queued = JSON.parse(await fs.readFile(paths.chatInputFile, "utf8"));
+    assert.equal(queued.length, 1);
+    assert.equal(queued[0].text, "hello from ui");
+
+    const emptySend = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({}),
+    });
+    assert.equal(emptySend.status, 400);
+  } finally {
+    await started.server.close();
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});

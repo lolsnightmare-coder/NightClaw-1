@@ -111,6 +111,16 @@
       .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
       .notes-grid h3 { margin: 0 0 6px; font-size: 0.85rem; font-weight: 500; color: var(--text); }
       .notes-grid .path { color: var(--muted); font-size: 0.7rem; margin-bottom: 6px; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .chat-log { max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+      .chat-row { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-soft); font-size: 0.85rem; }
+      .chat-row.user { background: var(--panel-2); }
+      .chat-row.tool { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; color: var(--text-2); }
+      .chat-row .meta { color: var(--muted); font-size: 0.7rem; margin-bottom: 2px; }
+      .chat-row .toolcall { color: var(--text-2); }
+      .chat-row .result { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+      .chat-input-row { display: flex; gap: 8px; margin-top: 12px; }
+      .chat-input-row input { flex: 1; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 8px 10px; border-radius: var(--radius-sm); font-size: 0.85rem; }
+      .chat-input-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
       footer { margin-top: 24px; color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 16px; }
       @media (max-width: 960px) {
         .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -233,6 +243,16 @@
             <pre class="note" id="decision-log">No log entries yet.</pre>
           </div>
         </div>
+      </section>
+
+      <section class="card" style="margin-top: 20px" aria-label="Chat">
+        <h2>Chat</h2>
+        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <div class="chat-input-row">
+          <input id="chat-input" type="text" placeholder="Message to agent" />
+          <button class="primary" id="chat-send" type="button">Send</button>
+        </div>
+        <div class="sub" id="chat-status">Loop idle</div>
       </section>
 
       <footer>

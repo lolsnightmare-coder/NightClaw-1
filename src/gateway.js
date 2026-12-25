@@ -4,6 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { localDayKey } from "./mission.js";
+import { captureScreenshot, runKeyboardAction, runMouseAction } from "./desktop.js";
 import { readLoopState } from "./loop-state.js";
 import { summarizeQuota } from "./quota.js";
 import { readJsonFile, readTextFile, sanitizeId, tailText, writeJsonFile } from "./util.js";
@@ -314,6 +315,18 @@ export async function startControlUiServer(options) {
     };
   };
 
+  const captureScreen = async () => {
+    await fs.mkdir(paths.screenshotsDir, { recursive: true });
+    const outputPath = path.join(paths.screenshotsDir, `screen-${Date.now()}-${Math.random().toString(16).slice(2)}.png`);
+    try {
+      await captureScreenshot({ outputPath, env, platform: process.platform });
+      const buffer = await fs.readFile(outputPath);
+      return buffer;
+    } finally {
+      await fs.rm(outputPath, { force: true }).catch(() => undefined);
+    }
+  };
+
   const server = http.createServer(async (req, res) => {
     try {
       const method = req.method ?? "GET";
@@ -389,6 +402,86 @@ export async function startControlUiServer(options) {
         return;
       }
       if (method === "POST" && chatGetPaths.has(pathname)) {
+        sendJson(res, 405, { error: "method not allowed" });
+        return;
+      }
+      const screenClickPaths = new Set(["/api/screen/click", "/api/click"]);
+      const screenTypePaths = new Set(["/api/screen/type", "/api/type", "/api/screen/type-text"]);
+      if (method === "GET" && pathname === "/api/screen") {
+        try {
+          const buffer = await captureScreen();
+          res.writeHead(200, {
+            "Content-Type": "image/png",
+            "Content-Length": buffer.length,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+          });
+          res.end(buffer);
+        } catch (error) {
+          sendJson(res, 503, {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+        return;
+      }
+      if (method === "POST" && screenClickPaths.has(pathname)) {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        const x = Number(body?.x);
+        const y = Number(body?.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          sendJson(res, 400, { error: "x and y are required" });
+          return;
+        }
+        try {
+          await runMouseAction({
+            params: { action: "click", x: Math.trunc(x), y: Math.trunc(y) },
+            env,
+            platform: process.platform,
+          });
+          sendJson(res, 200, { ok: true });
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      if (method === "POST" && screenTypePaths.has(pathname)) {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        const text = String(body?.text ?? body?.message ?? body?.content ?? "").trim();
+        if (!text) {
+          sendJson(res, 400, { error: "text is required" });
+          return;
+        }
+        try {
+          await runKeyboardAction({
+            params: { action: "type", text },
+            env,
+            platform: process.platform,
+          });
+          sendJson(res, 200, { ok: true });
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      if (method === "GET" && screenClickPaths.has(pathname)) {
+        sendJson(res, 405, { error: "method not allowed" });
+        return;
+      }
+      if (method === "GET" && screenTypePaths.has(pathname)) {
         sendJson(res, 405, { error: "method not allowed" });
         return;
       }

@@ -298,16 +298,82 @@
     }
   });
 
+  const refreshScreen = () => {
+    const img = byId("screen-img");
+    const status = byId("screen-status");
+    if (!img) {
+      return;
+    }
+    img.onload = () => {
+      if (status) {
+        status.textContent = "Display captured";
+      }
+    };
+    img.onerror = () => {
+      if (status) {
+        status.textContent = "No display";
+      }
+    };
+    img.src = `/api/screen?ts=${Date.now()}`;
+  };
+
+  byId("screen-refresh")?.addEventListener("click", refreshScreen);
+  byId("screen-click")?.addEventListener("click", async () => {
+    const x = Number(byId("screen-x")?.value);
+    const y = Number(byId("screen-y")?.value);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return;
+    }
+    try {
+      await fetchJson("/api/screen/click", {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ x, y }),
+      });
+      refreshScreen();
+    } catch (error) {
+      showError(error);
+    }
+  });
+  byId("screen-type")?.addEventListener("click", async () => {
+    const text = byId("screen-text")?.value?.trim();
+    if (!text) {
+      return;
+    }
+    try {
+      await fetchJson("/api/screen/type", {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const input = byId("screen-text");
+      if (input) {
+        input.value = "";
+      }
+      refreshScreen();
+    } catch (error) {
+      showError(error);
+    }
+  });
+
   refresh();
   setInterval(refresh, 5000);
   setInterval(() => {
     if (document.visibilityState !== "hidden") {
       fetchChat();
+      refreshScreen();
     }
   }, 4000);
+  setInterval(() => {
+    if (document.visibilityState !== "hidden") {
+      refreshScreen();
+    }
+  }, 1000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       fetchChat();
+      refreshScreen();
     }
   });
+  refreshScreen();
 })();

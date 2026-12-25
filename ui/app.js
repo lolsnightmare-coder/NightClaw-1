@@ -185,10 +185,34 @@
       log.appendChild(empty);
       return;
     }
+    const makeCollapsible = (text) => {
+      const wrap = document.createElement("div");
+      const LIMIT = 400;
+      const full = String(text ?? "");
+      const short = full.length > LIMIT ? `${full.slice(0, LIMIT)}…` : full;
+      const body = document.createElement("div");
+      body.className = "chat-text";
+      body.textContent = full.length > LIMIT ? short : full;
+      wrap.appendChild(body);
+      if (full.length > LIMIT) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chat-more";
+        btn.textContent = "Show more";
+        let expanded = false;
+        btn.addEventListener("click", () => {
+          expanded = !expanded;
+          body.textContent = expanded ? full : short;
+          btn.textContent = expanded ? "Show less" : "Show more";
+        });
+        wrap.appendChild(btn);
+      }
+      return wrap;
+    };
     for (const message of messages) {
       const row = document.createElement("div");
       const role = String(message?.role ?? "");
-      row.className = `chat-row ${role === "user" ? "user" : role === "tool" ? "tool" : ""}`;
+      row.className = `chat-row ${role === "user" ? "user" : role === "tool" ? "tool" : "assistant"}`;
       const meta = document.createElement("div");
       meta.className = "meta";
       const label =
@@ -199,14 +223,31 @@
         for (const call of message.toolCalls) {
           const callEl = document.createElement("div");
           callEl.className = "toolcall";
-          callEl.textContent = `${call?.name ?? ""}(${call?.args ?? ""})`;
+          const args = String(call?.args ?? "");
+          callEl.textContent = `${call?.name ?? ""}(${args.length > 80 ? args.slice(0, 79) + "…" : args})`;
           row.appendChild(callEl);
         }
       }
       if (typeof message?.text === "string" && message.text.trim() !== "") {
-        const textEl = document.createElement("div");
-        textEl.textContent = message.text;
-        row.appendChild(textEl);
+        if (role === "tool") {
+          const summary = message.text.split(/\n/)[0].slice(0, 120);
+          const summaryEl = document.createElement("div");
+          summaryEl.className = "tool-summary";
+          summaryEl.textContent = summary || "(no output)";
+          row.appendChild(summaryEl);
+          const details = document.createElement("details");
+          details.className = "tool-details";
+          const s = document.createElement("summary");
+          s.textContent = "Show output";
+          details.appendChild(s);
+          const out = document.createElement("pre");
+          out.className = "tool-output";
+          out.textContent = message.text.length > 4000 ? `${message.text.slice(0, 4000)}…` : message.text;
+          details.appendChild(out);
+          row.appendChild(details);
+        } else {
+          row.appendChild(makeCollapsible(message.text));
+        }
       }
       log.appendChild(row);
     }
@@ -314,13 +355,15 @@
       return;
     }
     img.onload = () => {
+      img.style.display = "block";
       if (status) {
         status.textContent = "Display captured";
       }
     };
     img.onerror = () => {
+      img.style.display = "none";
       if (status) {
-        status.textContent = "No display";
+        status.textContent = "No display available";
       }
     };
     img.src = `/api/screen?ts=${Date.now()}`;

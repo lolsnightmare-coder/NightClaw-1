@@ -110,15 +110,12 @@
       .grid { display: grid; gap: 16px; }
       .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .card {
-        border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
-        background: var(--panel); min-width: 0; margin-bottom: 16px;
-      }
-      .card h2 {
-        margin: 0 0 12px; font-size: 0.75rem; font-weight: 500; color: var(--muted);
-        letter-spacing: 0; text-transform: none;
-      }
-      .metric { font-size: 1.35rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+            .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; background: var(--panel); min-width: 0; margin-bottom: 10px; }
+      .card h2 { margin: 0 0 8px; font-size: 0.7rem; font-weight: 500; color: var(--muted); letter-spacing: 0; text-transform: none; }
+      .metric { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+      .status-value { font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
+      .metric { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+      .status-value { font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
       .sub { margin-top: 4px; color: var(--text-2); font-size: 0.8rem; overflow-wrap: anywhere; }
       .bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin-top: 12px; }
       .bar > span { display: block; height: 100%; width: 0%; background: var(--accent); transition: width 0.2s; }
@@ -136,7 +133,17 @@
       .notes-grid h3 { margin: 0 0 6px; font-size: 0.85rem; font-weight: 500; color: var(--text); }
       .notes-grid .path { color: var(--muted); font-size: 0.7rem; margin-bottom: 6px; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       .chat-log { max-height: 420px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
-      .chat-row { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-soft); font-size: 0.85rem; }
+      .chat-row { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-soft); font-size: 0.85rem; max-width: 100%; word-break: break-word; }
+      .chat-row.user { background: var(--panel-2); margin-left: auto; max-width: 85%; }
+      .chat-row.assistant { max-width: 90%; }
+      .chat-row.tool { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; color: var(--text-2); background: var(--bg); border: 1px solid var(--border); }
+      .chat-text { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+      .chat-more { margin-top: 4px; font-size: 0.7rem; padding: 2px 8px; }
+      .toolcall { color: var(--text-2); font-size: 0.75rem; word-break: break-all; }
+      .tool-summary { color: var(--text); font-size: 0.8rem; word-break: break-word; }
+      .tool-details { margin-top: 4px; }
+      .tool-details summary { cursor: pointer; color: var(--muted); font-size: 0.75rem; }
+      .tool-output { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 0.7rem; margin: 4px 0 0; padding: 6px; background: var(--bg-soft); border-radius: var(--radius-sm); border: 1px solid var(--border); }
       .chat-row.user { background: var(--panel-2); }
       .chat-row.tool { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; color: var(--text-2); }
       .chat-row .meta { color: var(--muted); font-size: 0.7rem; margin-bottom: 2px; }
@@ -146,7 +153,7 @@
       .chat-input-row input { flex: 1; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 8px 10px; border-radius: var(--radius-sm); font-size: 0.85rem; }
       .chat-input-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
       .screen-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; min-height: 120px; display: flex; align-items: center; justify-content: center; }
-      .screen-wrap img { max-width: 100%; display: block; }
+      .screen-wrap img { max-width: 100%; display: none; }
       .screen-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
       .screen-controls label { color: var(--muted); font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; }
       .screen-controls input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 8px; border-radius: var(--radius-sm); font-size: 0.8rem; width: 70px; }
@@ -156,6 +163,22 @@
         aside.sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
         .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .notes-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 640px) {
+        aside.sidebar { display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; overflow-x: auto; }
+        .sidebar-brand { border-bottom: none; padding: 0; margin: 0; flex: none; }
+        .sidebar-brand p { display: none; }
+        .sidebar-nav { flex-direction: row; gap: 4px; flex: 1; overflow-x: auto; }
+        .nav-group { display: none; }
+        .sidebar-nav a { padding: 6px 10px; white-space: nowrap; font-size: 0.8rem; }
+        .sidebar-foot { display: none; }
+        main.main { padding: 10px; }
+        .topbar { padding: 0 0 8px; margin-bottom: 10px; }
+        .grid.cols-4, .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .card { padding: 10px; margin-bottom: 8px; }
+        .chat-row.user { max-width: 92%; }
+        .chat-row.assistant { max-width: 100%; }
+        .screen-controls input { width: 52px; }
       }
       @media (max-width: 560px) {
         main.main { padding: 16px; }
@@ -185,15 +208,11 @@
           <div class="nav-group">Memory</div>
           <a href="#notes">Notes</a>
         </nav>
-        <div class="sidebar-foot" id="version">—</div>
+        <div class="sidebar-foot">NightClaw 1.0.0</div>
       </aside>
 
       <main class="main">
         <header class="topbar">
-          <div>
-            <div class="topbar-title">NightClaw</div>
-            <div class="topbar-sub">Autonomous agent loop</div>
-          </div>
           <div class="top-actions">
             <span class="pill" id="loop-pill"><span class="dot off" id="loop-dot"></span><span id="loop-pill-text">Loop idle</span></span>
             <button id="theme-toggle" type="button" title="Switch light or dark theme">Light theme</button>
@@ -226,7 +245,7 @@
             <input id="screen-text" type="text" placeholder="Type text" />
             <button id="screen-type" type="button">Type</button>
           </div>
-          <div class="sub" id="screen-status">No display</div>
+          <div class="sub" id="screen-status">Loading display…</div>
         </section>
 
         <section class="grid cols-4" id="overview" aria-label="Overview">
@@ -237,7 +256,7 @@
           </article>
           <article class="card">
             <h2>Loop</h2>
-            <div class="metric" id="loop-state">Idle</div>
+            <div class="status-value" id="loop-state">Idle</div>
             <div class="sub" id="loop-detail">No error</div>
           </article>
           <article class="card">
@@ -322,7 +341,6 @@
 
         <footer>
           <span>NightClaw</span>
-          <span id="version">—</span>
         </footer>
       </main>
     </div>

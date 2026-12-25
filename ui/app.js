@@ -4,81 +4,53 @@
   const THEME_KEY = "nightclaw.theme";
   const DEFAULT_THEME = "dark";
 
-  /** @param {string} id */
   const byId = (id) => document.getElementById(id);
-
-  /** @param {string | null | undefined} value */
   const text = (value) => (value === null || value === undefined || value === "" ? "—" : String(value));
-
-  /** @param {number} timestampMs */
   const formatTime = (timestampMs) => {
-    if (typeof timestampMs !== "number" || !Number.isFinite(timestampMs)) {
-      return "—";
-    }
+    if (typeof timestampMs !== "number" || !Number.isFinite(timestampMs)) return "—";
     return new Date(timestampMs).toLocaleString();
   };
-
-  /** @param {number | undefined} hours */
+  const relativeTime = (timestampMs) => {
+    if (typeof timestampMs !== "number" || !Number.isFinite(timestampMs)) return "";
+    const diff = Date.now() - timestampMs;
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ago`;
+  };
   const formatHours = (hours) => `${Number(hours ?? 0).toFixed(2)}h`;
 
-  /** @param {string} theme */
   const applyTheme = (theme) => {
     const resolved = theme === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = resolved;
     const menuBtn = byId("menu-theme");
-    if (menuBtn) {
-      menuBtn.textContent = resolved === "dark" ? "Switch to light" : "Switch to dark";
-    }
+    if (menuBtn) menuBtn.textContent = resolved === "dark" ? "Switch to light" : "Switch to dark";
+    const cTheme = byId("c-theme");
+    if (cTheme) cTheme.textContent = resolved === "dark" ? "Switch to light" : "Switch to dark";
   };
-
   applyTheme(localStorage.getItem(THEME_KEY) || DEFAULT_THEME);
 
-  /** @param {string} id @param {string} value */
   const setText = (id, value) => {
     const node = byId(id);
-    if (node) {
-      node.textContent = value;
-    }
+    if (node) node.textContent = value;
   };
-
-  /** @param {unknown} error */
   const showError = (error) => {
     const banner = byId("error-banner");
-    if (!banner) {
-      return;
-    }
-    if (!error) {
-      banner.classList.remove("show");
-      banner.textContent = "";
-      return;
-    }
+    if (!banner) return;
+    if (!error) { banner.classList.remove("show"); banner.textContent = ""; return; }
     banner.textContent = error instanceof Error ? error.message : String(error);
     banner.classList.add("show");
   };
-
-  /** @param {string} url @param {RequestInit} [options] */
   const fetchJson = async (url, options) => {
-    const response = await fetch(url, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      ...options,
-    });
+    const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store", ...options });
     const payload = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error((payload && payload.error) || `Request failed: HTTP ${response.status}`);
-    }
+    if (!response.ok) throw new Error((payload && payload.error) || `Request failed: HTTP ${response.status}`);
     return payload;
   };
-
-  /** Escape HTML. @param {string} s */
-  const escapeHtml = (s) =>
-    String(s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-
-  /** Inline markdown. @param {string} s (already escaped) */
+  const escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const inlineMd = (s) => {
     let out = s;
     out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -86,174 +58,90 @@
     out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     return out;
   };
-
-  /** Render markdown to HTML. @param {string} text */
   const renderMarkdown = (text) => {
     const lines = String(text ?? "").split(/\n/);
     let html = "";
     let inCode = false;
     const codeLines = [];
     let listType = null;
-    const closeList = () => {
-      if (listType) {
-        html += `</${listType}>`;
-        listType = null;
-      }
-    };
-    const flushCode = () => {
-      html += `<pre><code>${codeLines.join("\n")}</code></pre>`;
-      codeLines.length = 0;
-    };
+    const closeList = () => { if (listType) { html += `</${listType}>`; listType = null; } };
+    const flushCode = () => { html += `<pre><code>${codeLines.join("\n")}</code></pre>`; codeLines.length = 0; };
     for (const rawLine of lines) {
       if (/^```/.test(rawLine.trim())) {
-        if (inCode) {
-          flushCode();
-          inCode = false;
-        } else {
-          closeList();
-          inCode = true;
-        }
+        if (inCode) { flushCode(); inCode = false; } else { closeList(); inCode = true; }
         continue;
       }
-      if (inCode) {
-        codeLines.push(escapeHtml(rawLine));
-        continue;
-      }
+      if (inCode) { codeLines.push(escapeHtml(rawLine)); continue; }
       const trimmed = rawLine.trim();
-      if (trimmed === "") {
-        closeList();
-        continue;
-      }
+      if (trimmed === "") { closeList(); continue; }
       const heading = trimmed.match(/^(#{1,3})\s+(.*)$/);
-      if (heading) {
-        closeList();
-        const level = heading[1].length;
-        html += `<h${level}>${inlineMd(escapeHtml(heading[2]))}</h${level}>`;
-        continue;
-      }
+      if (heading) { closeList(); const level = heading[1].length; html += `<h${level}>${inlineMd(escapeHtml(heading[2]))}</h${level}>`; continue; }
       const ol = trimmed.match(/^\d+\.\s+(.*)$/);
-      if (ol) {
-        if (listType !== "ol") {
-          closeList();
-          html += "<ol>";
-          listType = "ol";
-        }
-        html += `<li>${inlineMd(escapeHtml(ol[1]))}</li>`;
-        continue;
-      }
+      if (ol) { if (listType !== "ol") { closeList(); html += "<ol>"; listType = "ol"; } html += `<li>${inlineMd(escapeHtml(ol[1]))}</li>`; continue; }
       const ul = trimmed.match(/^[-*]\s+(.*)$/);
-      if (ul) {
-        if (listType !== "ul") {
-          closeList();
-          html += "<ul>";
-          listType = "ul";
-        }
-        html += `<li>${inlineMd(escapeHtml(ul[1]))}</li>`;
-        continue;
-      }
+      if (ul) { if (listType !== "ul") { closeList(); html += "<ul>"; listType = "ul"; } html += `<li>${inlineMd(escapeHtml(ul[1]))}</li>`; continue; }
       closeList();
       html += `<p>${inlineMd(escapeHtml(trimmed))}</p>`;
     }
     closeList();
-    if (inCode) {
-      flushCode();
-    }
+    if (inCode) flushCode();
     return html;
   };
+  const copyText = async (value) => { try { await navigator.clipboard.writeText(value); } catch { /* ignore */ } };
 
-  /** Copy text to clipboard. @param {string} value */
-  const copyText = async (value) => {
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      // ignore
-    }
-  };
-
-  // navigation / views
-  const views = ["chat", "screen", "overview", "details", "notes"];
+  // views
+  const views = ["chat", "screen", "usage", "customize", "memory"];
   let currentView = "chat";
+  let currentPeriod = "today";
+  let cachedStatus = null;
+  let cachedChat = null;
 
-  /** @param {string} view */
   const showView = (view) => {
-    if (!views.includes(view)) {
-      view = "chat";
-    }
+    if (!views.includes(view)) view = "chat";
     currentView = view;
     document.querySelectorAll(".view").forEach((el) => {
       el.classList.toggle("active", el.getAttribute("data-view") === view);
     });
     const composer = byId("composer");
-    if (composer) {
-      composer.style.display = view === "chat" ? "" : "none";
-    }
-    // highlight rail icons
+    if (composer) composer.style.display = view === "chat" ? "" : "none";
     document.querySelectorAll(".rail button.icon[data-view]").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-view") === view);
     });
-    if (view === "screen") {
-      refreshScreen();
-    }
+    const title = byId("page-title");
+    const titles = { chat: "Main session", screen: "Screen", usage: "Usage", customize: "Customize", memory: "Memory" };
+    if (title) title.textContent = titles[view] || "Main session";
+    if (title) title.classList.toggle("center", view === "usage" || view === "customize");
+    if (view === "screen") refreshScreen();
+    if (view === "usage") renderUsage();
+    if (view === "customize") renderCustomize();
+    if (view === "memory") { /* already rendered via status/notes */ }
   };
 
-  // drawer (mobile)
-  const openDrawer = () => {
-    byId("rail")?.classList.add("open");
-    byId("sessions-sheet")?.classList.add("open");
-    byId("backdrop")?.classList.add("show");
-  };
-  const closeDrawer = () => {
-    byId("rail")?.classList.remove("open");
-    byId("sessions-sheet")?.classList.remove("open");
-    byId("backdrop")?.classList.remove("show");
-  };
-
+  // drawer
+  const openDrawer = () => { byId("rail")?.classList.add("open"); byId("sessions-sheet")?.classList.add("open"); byId("backdrop")?.classList.add("show"); };
+  const closeDrawer = () => { byId("rail")?.classList.remove("open"); byId("sessions-sheet")?.classList.remove("open"); byId("backdrop")?.classList.remove("show"); };
   byId("hamburger")?.addEventListener("click", () => {
-    if (byId("rail")?.classList.contains("open")) {
-      closeDrawer();
-    } else {
-      openDrawer();
-    }
+    if (byId("rail")?.classList.contains("open")) closeDrawer(); else openDrawer();
   });
   byId("backdrop")?.addEventListener("click", closeDrawer);
-
-  // rail icon clicks
   document.querySelectorAll(".rail button.icon").forEach((btn) => {
     btn.addEventListener("click", () => {
       const view = btn.getAttribute("data-view");
-      if (view) {
-        showView(view);
-      }
+      if (view) showView(view);
       if (btn.getAttribute("data-action") === "sessions") {
-        const sheet = byId("sessions-sheet");
-        if (sheet) {
-          sheet.classList.toggle("hidden");
-        }
+        byId("sessions-sheet")?.classList.toggle("hidden");
       }
-      if (window.matchMedia("(max-width: 767px)").matches) {
-        closeDrawer();
-      }
+      if (window.matchMedia("(max-width: 767px)").matches) closeDrawer();
     });
   });
-
-  // sessions sheet default visible on desktop
   const sheet = byId("sessions-sheet");
-  if (sheet && window.matchMedia("(min-width: 768px)").matches) {
-    sheet.classList.remove("hidden");
-  } else if (sheet) {
-    sheet.classList.add("hidden");
-  }
+  if (sheet && window.matchMedia("(min-width: 768px)").matches) sheet.classList.remove("hidden");
+  else if (sheet) sheet.classList.add("hidden");
 
   // actions menu
   const actionsMenu = byId("actions-menu");
-  const toggleMenu = () => {
-    if (!actionsMenu) return;
-    actionsMenu.hidden = !actionsMenu.hidden;
-  };
-  byId("actions-btn")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    toggleMenu();
-  });
+  const toggleMenu = () => { if (actionsMenu) actionsMenu.hidden = !actionsMenu.hidden; };
+  byId("actions-btn")?.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
   document.addEventListener("click", (e) => {
     if (actionsMenu && !actionsMenu.hidden) {
       const target = e.target;
@@ -262,54 +150,20 @@
       }
     }
   });
-
-  const startLoop = async () => {
-    try {
-      await fetchJson("/api/loop/start", { method: "POST" });
-      await refresh();
-    } catch (error) {
-      showError(error);
-    }
-  };
-  const stopLoop = async () => {
-    try {
-      await fetchJson("/api/loop/stop", { method: "POST" });
-      await refresh();
-    } catch (error) {
-      showError(error);
-    }
-  };
-
-  byId("menu-start")?.addEventListener("click", () => {
-    actionsMenu.hidden = true;
-    startLoop();
-  });
-  byId("menu-stop")?.addEventListener("click", () => {
-    actionsMenu.hidden = true;
-    stopLoop();
-  });
-  byId("menu-refresh")?.addEventListener("click", () => {
-    actionsMenu.hidden = true;
-    refresh();
-  });
-  byId("menu-theme")?.addEventListener("click", () => {
-    actionsMenu.hidden = true;
-    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    localStorage.setItem(THEME_KEY, next);
-    applyTheme(next);
-  });
-
+  const startLoop = async () => { try { await fetchJson("/api/loop/start", { method: "POST" }); await refresh(); } catch (error) { showError(error); } };
+  const stopLoop = async () => { try { await fetchJson("/api/loop/stop", { method: "POST" }); await refresh(); } catch (error) { showError(error); } };
+  byId("menu-start")?.addEventListener("click", () => { actionsMenu.hidden = true; startLoop(); });
+  byId("menu-stop")?.addEventListener("click", () => { actionsMenu.hidden = true; stopLoop(); });
+  byId("menu-refresh")?.addEventListener("click", () => { actionsMenu.hidden = true; refresh(); });
+  byId("menu-theme")?.addEventListener("click", () => { actionsMenu.hidden = true; const next = document.documentElement.dataset.theme === "light" ? "dark" : "light"; localStorage.setItem(THEME_KEY, next); applyTheme(next); });
   byId("start-loop")?.addEventListener("click", startLoop);
   byId("stop-loop")?.addEventListener("click", stopLoop);
   byId("reset-view")?.addEventListener("click", () => refresh());
+  byId("theme-toggle")?.addEventListener("click", () => { const next = document.documentElement.dataset.theme === "light" ? "dark" : "light"; localStorage.setItem(THEME_KEY, next); applyTheme(next); });
+  byId("readonly-close")?.addEventListener("click", () => { const b = byId("readonly-banner"); if (b) b.style.display = "none"; });
+  byId("split-btn")?.addEventListener("click", () => { byId("sessions-sheet")?.classList.toggle("hidden"); });
 
-  byId("theme-toggle")?.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    localStorage.setItem(THEME_KEY, next);
-    applyTheme(next);
-  });
-
-  /** Render sessions list. @param {any} status */
+  // sessions
   const renderSessions = (status) => {
     const list = byId("sessions-list");
     if (!list) return;
@@ -332,38 +186,23 @@
     menuBtn.addEventListener("click", (e) => e.stopPropagation());
     row.appendChild(menuBtn);
     list.appendChild(row);
-
-    const title = byId("session-title");
-    if (title) {
-      title.textContent = "Main session";
-    }
   };
 
-  /** @param {any} status */
+  // status
   const renderStatus = (status) => {
+    cachedStatus = status;
     const state = status.state || {};
     const loopRunning = Boolean(status.loopProcess && status.loopProcess.running);
-    const dot = document.querySelector(".rail .avatar .dot");
-    // update loop pill not present; use nothing
-
     setText("session-id", text(status.sessionId));
     setText("day-key", `Day ${text(status.dayKey)}`);
-    setText(
-      "loop-state",
-      status.loopProcess?.running ? "Running" : state.stopReason ? String(state.stopReason) : "Idle",
-    );
-    setText(
-      "loop-detail",
-      state.lastError ? `Error: ${state.lastError}` : state.consecutiveErrors ? `${state.consecutiveErrors} consecutive errors` : "No error",
-    );
+    setText("loop-state", status.loopProcess?.running ? "Running" : state.stopReason ? String(state.stopReason) : "Idle");
+    setText("loop-detail", state.lastError ? `Error: ${state.lastError}` : state.consecutiveErrors ? `${state.consecutiveErrors} consecutive errors` : "No error");
     setText("turns-today", String(state.turnsToday ?? 0));
     setText("turns-total", `Total ${state.turnsTotal ?? 0} turns`);
     setText("wake-at", state.wakeAt ? formatTime(state.wakeAt) : "None");
     setText("resting-until", state.restingUntil ? `Resting until ${formatTime(state.restingUntil)}` : "Not resting");
-
     setText("hours-today", formatHours(status.hoursToday));
     setText("hours-total", formatHours(status.hoursTotal));
-
     setText("stop-reason", text(state.stopReason));
     setText("last-error", text(state.lastError));
     setText("last-turn", state.lastTurnAt ? formatTime(state.lastTurnAt) : "—");
@@ -371,30 +210,30 @@
     const model = status.model || {};
     setText("model-info", `${text(model.provider)} · ${text(model.model)} · ${text(model.baseUrl)}`);
     setText("workspace", text(status.workspaceDir));
-    setText(
-      "process-info",
-      status.loopProcess?.running
-        ? `PID ${status.loopProcess.pid ?? "?"} · started ${formatTime(status.loopProcess.startedAt)}`
-        : status.loopProcess?.error
-          ? `Error: ${status.loopProcess.error}`
-          : "Not started",
-    );
+    setText("process-info", status.loopProcess?.running ? `PID ${status.loopProcess.pid ?? "?"} · started ${formatTime(status.loopProcess.startedAt)}` : status.loopProcess?.error ? `Error: ${status.loopProcess.error}` : "Not started");
     setText("state-file", text(status.paths?.stateFile));
     setText("stop-file", text(status.paths?.stopFile));
-
     const startButton = byId("start-loop");
     const stopButton = byId("stop-loop");
-    if (startButton) {
-      startButton.disabled = loopRunning;
-    }
-    if (stopButton) {
-      stopButton.disabled = !loopRunning;
-    }
-
+    if (startButton) startButton.disabled = loopRunning;
+    if (stopButton) stopButton.disabled = !loopRunning;
+    const inbox = byId("inbox-badge");
+    if (inbox) inbox.textContent = String(state.consecutiveErrors ?? 0);
     renderSessions(status);
+
+    // customize page
+    setText("c-model", `${text(model.provider)} · ${text(model.model)}`);
+    setText("c-baseurl", text(model.baseUrl));
+    setText("c-workspace", text(status.workspaceDir));
+    const gw = status.gateway || {};
+    setText("c-gateway", `${text(gw.host)}:${text(gw.port)}`);
+    setText("c-statedir", text(status.paths?.stateDir));
+    setText("c-theme", document.documentElement.dataset.theme === "dark" ? "Switch to light" : "Switch to dark");
+
+    if (currentView === "usage") renderUsage();
+    if (currentView === "customize") renderCustomize();
   };
 
-  /** @param {any} notes */
   const renderNotes = (notes) => {
     const files = notes.files || {};
     const memory = files.memoryNote || {};
@@ -411,14 +250,13 @@
     setText("decision-log", log.content ? String(log.content) : "No log entries yet.");
   };
 
-  /** Build a message card. @param {any} message */
+  // chat
   const buildMessageCard = (message) => {
     const role = String(message?.role ?? "");
     const isUser = role === "user";
     const isTool = role === "tool";
     const card = document.createElement("div");
     card.className = `msg-card ${isUser ? "user" : isTool ? "tool" : "assistant"}`;
-
     const meta = document.createElement("div");
     meta.className = "msg-meta";
     const roleLabel = document.createElement("span");
@@ -427,7 +265,8 @@
     meta.appendChild(roleLabel);
     if (message?.time) {
       const t = document.createElement("span");
-      t.textContent = formatTime(message.time);
+      t.className = "time";
+      t.textContent = relativeTime(message.time) || formatTime(message.time);
       meta.appendChild(t);
     }
     card.appendChild(meta);
@@ -437,9 +276,7 @@
         const tc = document.createElement("div");
         tc.className = "toolcall-row";
         const args = String(call?.args ?? "");
-        const summary = document.createElement("div");
-        summary.textContent = `${call?.name ?? ""}(${args.length > 80 ? args.slice(0, 79) + "…" : args})`;
-        tc.appendChild(summary);
+        tc.textContent = `${call?.name ?? ""}(${args.length > 80 ? args.slice(0, 79) + "…" : args})`;
         card.appendChild(tc);
       }
     }
@@ -465,48 +302,52 @@
       } else {
         const body = document.createElement("div");
         body.className = "msg-body";
-        body.innerHTML = renderMarkdown(message.text);
-        card.appendChild(body);
+        const full = message.text;
+        const LIMIT = 700;
+        if (full.length > LIMIT) {
+          const shortText = full.slice(0, LIMIT) + "…";
+          body.innerHTML = renderMarkdown(shortText);
+          card.appendChild(body);
+          const link = document.createElement("button");
+          link.className = "show-more";
+          link.textContent = "Show more";
+          let expanded = false;
+          link.addEventListener("click", () => {
+            expanded = !expanded;
+            body.innerHTML = renderMarkdown(expanded ? full : shortText);
+            link.textContent = expanded ? "Show less" : "Show more";
+          });
+          card.appendChild(link);
+        } else {
+          body.innerHTML = renderMarkdown(full);
+          card.appendChild(body);
+        }
       }
     }
 
-    // action buttons row (only for non-tool)
     if (!isTool) {
       const actions = document.createElement("div");
       actions.className = "msg-actions";
       const mkBtn = (label, svg, onClick) => {
         const b = document.createElement("button");
-        b.type = "button";
-        b.title = label;
-        b.setAttribute("aria-label", label);
+        b.type = "button"; b.title = label; b.setAttribute("aria-label", label);
         b.innerHTML = svg;
-        if (onClick) {
-          b.addEventListener("click", onClick);
-        }
+        if (onClick) b.addEventListener("click", onClick);
         return b;
       };
       const replySvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
       const backSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>';
       const copySvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
       const reactSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>';
-      actions.appendChild(mkBtn("Reply", replySvg, () => {
-        const input = byId("chat-input");
-        if (input) {
-          input.focus();
-        }
-      }));
+      actions.appendChild(mkBtn("Reply", replySvg, () => { const input = byId("chat-input"); if (input) input.focus(); }));
       actions.appendChild(mkBtn("Back", backSvg, null));
-      actions.appendChild(mkBtn("Copy markdown", copySvg, () => {
-        copyText(String(message?.text ?? ""));
-      }));
+      actions.appendChild(mkBtn("Copy as markdown", copySvg, () => copyText(String(message?.text ?? ""))));
       actions.appendChild(mkBtn("React", reactSvg, null));
       card.appendChild(actions);
     }
-
     return card;
   };
 
-  /** Append a failed reply card. @param {string} originalText @param {unknown} error */
   const appendFailedReply = (originalText, error) => {
     const log = byId("chat-log");
     if (!log) return;
@@ -516,7 +357,7 @@
     head.className = "fr-head";
     const icon = document.createElement("div");
     icon.className = "fr-icon";
-    icon.textContent = "!";
+    icon.textContent = "✕";
     head.appendChild(icon);
     const title = document.createElement("div");
     title.className = "fr-title";
@@ -540,9 +381,7 @@
     retryBtn.textContent = "Try again";
     retryBtn.addEventListener("click", async () => {
       const input = byId("chat-input");
-      if (input) {
-        input.value = originalText;
-      }
+      if (input) input.value = originalText;
       await sendChat();
     });
     acts.appendChild(retryBtn);
@@ -551,8 +390,8 @@
     log.scrollTop = log.scrollHeight;
   };
 
-  /** @param {any} payload */
   const renderChat = (payload) => {
+    cachedChat = payload;
     const log = byId("chat-log");
     if (!log) return;
     const messages = Array.isArray(payload?.messages) ? payload.messages : [];
@@ -564,9 +403,7 @@
       log.appendChild(empty);
       return;
     }
-    for (const message of messages) {
-      log.appendChild(buildMessageCard(message));
-    }
+    for (const message of messages) log.appendChild(buildMessageCard(message));
     log.scrollTop = log.scrollHeight;
   };
 
@@ -574,12 +411,9 @@
     try {
       const payload = await fetchJson("/api/chat");
       renderChat(payload);
-    } catch (error) {
-      // keep usable
-    }
+    } catch (error) { /* keep usable */ }
   };
 
-  let refreshTimer = null;
   const refresh = async () => {
     try {
       const [status, notes] = await Promise.all([fetchJson("/api/status"), fetchJson("/api/notes")]);
@@ -588,12 +422,8 @@
       const input = byId("chat-input");
       const send = byId("chat-send");
       const loopRunning = Boolean(status?.loopProcess?.running);
-      if (input) {
-        input.disabled = !loopRunning;
-      }
-      if (send) {
-        send.disabled = !loopRunning;
-      }
+      if (input) input.disabled = !loopRunning;
+      if (send) send.disabled = !loopRunning;
       await fetchChat();
       showError(null);
     } catch (error) {
@@ -601,21 +431,13 @@
     }
   };
 
-  byId("refresh")?.addEventListener("click", () => refresh());
-
   const sendChat = async () => {
     const input = byId("chat-input");
     const value = input?.value?.trim();
     if (!value) return;
     try {
-      await fetchJson("/api/chat", {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ text: value }),
-      });
-      if (input) {
-        input.value = "";
-      }
+      await fetchJson("/api/chat", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) });
+      if (input) input.value = "";
       await fetchChat();
     } catch (error) {
       showError(error);
@@ -623,85 +445,252 @@
     }
   };
   byId("chat-send")?.addEventListener("click", sendChat);
-  byId("chat-input")?.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      sendChat();
-    }
-  });
+  byId("chat-input")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); sendChat(); } });
 
   // screen
   const refreshScreen = () => {
     const img = byId("screen-img");
     const status = byId("screen-status");
     if (!img) return;
-    img.onload = () => {
-      img.style.display = "block";
-      if (status) status.textContent = "Display captured";
-    };
-    img.onerror = () => {
-      img.style.display = "none";
-      if (status) status.textContent = "No display available";
-    };
+    img.onload = () => { img.style.display = "block"; if (status) status.textContent = "Display captured"; };
+    img.onerror = () => { img.style.display = "none"; if (status) status.textContent = "No display available"; };
     img.src = `/api/screen?ts=${Date.now()}`;
   };
-
   byId("screen-refresh")?.addEventListener("click", refreshScreen);
   byId("screen-click")?.addEventListener("click", async () => {
     const x = Number(byId("screen-x")?.value);
     const y = Number(byId("screen-y")?.value);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    try {
-      await fetchJson("/api/screen/click", {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ x, y }),
-      });
-      refreshScreen();
-    } catch (error) {
-      showError(error);
-    }
+    try { await fetchJson("/api/screen/click", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ x, y }) }); refreshScreen(); }
+    catch (error) { showError(error); }
   });
   byId("screen-type")?.addEventListener("click", async () => {
     const value = byId("screen-text")?.value?.trim();
     if (!value) return;
-    try {
-      await fetchJson("/api/screen/type", {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ text: value }),
-      });
-      const input = byId("screen-text");
-      if (input) input.value = "";
-      refreshScreen();
-    } catch (error) {
-      showError(error);
-    }
+    try { await fetchJson("/api/screen/type", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) }); const input = byId("screen-text"); if (input) input.value = ""; refreshScreen(); }
+    catch (error) { showError(error); }
   });
 
-  // polling with visibility pause
+  // usage rendering
+  const renderUsage = () => {
+    if (!cachedStatus) return;
+    const state = cachedStatus.state || {};
+    const history = Array.isArray(state.history) ? state.history : [];
+    const turnsTotal = state.turnsTotal ?? 0;
+    const turnsToday = state.turnsToday ?? 0;
+    const errors = state.consecutiveErrors ?? 0;
+    const errorRate = turnsTotal > 0 ? ((errors / turnsTotal) * 100).toFixed(1) : "0.0";
+
+    // messages/tool calls from chat
+    const messages = Array.isArray(cachedChat?.messages) ? cachedChat.messages : [];
+    let toolCalls = 0;
+    const toolCounts = {};
+    for (const m of messages) {
+      if (Array.isArray(m.toolCalls)) {
+        for (const c of m.toolCalls) {
+          toolCalls += 1;
+          const name = c?.name || "tool";
+          toolCounts[name] = (toolCounts[name] || 0) + 1;
+        }
+      }
+    }
+    const msgCount = messages.length;
+
+    setText("u-tokens", "—");
+    setText("u-cost", "Not priced");
+    setText("u-sessions", String(turnsTotal));
+    setText("u-range", `${history.length ? history[0]?.dayKey : "—"} … ${history.length ? history[history.length - 1]?.dayKey : "—"}`);
+
+    // chart: turns per day
+    const chart = byId("u-chart");
+    if (chart) {
+      chart.innerHTML = "";
+      const days = {};
+      for (const h of history) {
+        const d = h.dayKey || "day";
+        days[d] = (days[d] || 0) + 1;
+      }
+      const entries = Object.entries(days);
+      const max = Math.max(1, ...entries.map((e) => e[1]));
+      if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "sub";
+        empty.textContent = "No usage data yet.";
+        chart.appendChild(empty);
+      } else {
+        for (const [label, val] of entries.slice(-14)) {
+          const bar = document.createElement("div");
+          bar.className = "bar" + (label === entries[entries.length - 1][0] ? " highlight" : "");
+          bar.style.height = `${Math.max(4, (val / max) * 120)}px`;
+          const span = document.createElement("span");
+          span.textContent = label.slice(-5);
+          bar.appendChild(span);
+          chart.appendChild(bar);
+        }
+      }
+    }
+
+    // providers
+    const providers = byId("u-providers");
+    if (providers) {
+      providers.innerHTML = "";
+      const provider = cachedStatus?.model?.provider || "—";
+      const row = document.createElement("div");
+      row.className = "share-row";
+      row.innerHTML = `<span class="name">${escapeHtml(provider)}</span><span class="val">${turnsTotal} sessions</span>`;
+      providers.appendChild(row);
+      const bar = document.createElement("div");
+      bar.className = "share-bar";
+      bar.innerHTML = `<span style="width:100%"></span>`;
+      providers.appendChild(bar);
+    }
+
+    // breakdown
+    const breakdown = byId("u-breakdown");
+    if (breakdown) {
+      breakdown.innerHTML = "";
+      const rows = [
+        ["Messages", msgCount],
+        ["Tool calls", toolCalls],
+        ["Sessions", turnsTotal],
+        ["Errors", errors],
+      ];
+      for (const [name, val] of rows) {
+        const r = document.createElement("div");
+        r.className = "share-row";
+        r.innerHTML = `<span class="name">${escapeHtml(name)}</span><span class="val">${val}</span>`;
+        breakdown.appendChild(r);
+      }
+    }
+
+    // starter table
+    const starter = byId("u-starter");
+    if (starter) {
+      starter.innerHTML = `<thead><tr><th>Starter</th><th>Turns</th></tr></thead><tbody></tbody>`;
+      const tbody = starter.querySelector("tbody");
+      const grouped = {};
+      for (const h of history) {
+        const key = h.dayKey || "day";
+        grouped[key] = (grouped[key] || 0) + 1;
+      }
+      for (const [k, v] of Object.entries(grouped)) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${escapeHtml(k)}</td><td>${v}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // overview grid
+    const overview = byId("u-overview");
+    if (overview) {
+      overview.innerHTML = "";
+      const items = [
+        ["Messages", msgCount],
+        ["Tool calls", toolCalls],
+        ["Sessions", turnsTotal],
+        ["Turns today", turnsToday],
+        ["Error rate", `${errorRate}%`],
+        ["Hours total", formatHours(cachedStatus.hoursTotal)],
+      ];
+      for (const [name, val] of items) {
+        const c = document.createElement("div");
+        c.className = "card";
+        c.innerHTML = `<h2>${escapeHtml(name)}</h2><div class="metric">${escapeHtml(String(val))}</div>`;
+        overview.appendChild(c);
+      }
+    }
+
+    // top tools
+    const toolsEl = byId("u-tools");
+    if (toolsEl) {
+      toolsEl.innerHTML = "";
+      const entries = Object.entries(toolCounts).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "sub";
+        empty.textContent = "No tool calls yet.";
+        toolsEl.appendChild(empty);
+      } else {
+        for (const [name, val] of entries) {
+          const r = document.createElement("div");
+          r.className = "share-row";
+          r.innerHTML = `<span class="name">${escapeHtml(name)}</span><span class="val">${val}</span>`;
+          toolsEl.appendChild(r);
+        }
+      }
+    }
+
+    // sessions list
+    renderUsageSessions();
+  };
+
+  const renderUsageSessions = () => {
+    const container = byId("u-sessions-list");
+    if (!container || !cachedStatus) return;
+    const state = cachedStatus.state || {};
+    const history = Array.isArray(state.history) ? state.history : [];
+    const sort = byId("u-sort")?.value || "recent";
+    const list = [...history];
+    if (sort === "turns") {
+      // group by day and sort by count desc
+      const counts = {};
+      for (const h of list) counts[h.dayKey] = (counts[h.dayKey] || 0) + 1;
+      list.sort((a, b) => (counts[b.dayKey] || 0) - (counts[a.dayKey] || 0));
+    } else {
+      list.sort((a, b) => (b.at || 0) - (a.at || 0));
+    }
+    container.innerHTML = "";
+    if (list.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "sub";
+      empty.textContent = "No sessions yet.";
+      container.appendChild(empty);
+      return;
+    }
+    for (const h of list.slice(0, 20)) {
+      const row = document.createElement("div");
+      row.className = "share-row";
+      row.innerHTML = `<span class="name">${escapeHtml(h.dayKey || "day")} · turn ${h.turn ?? ""}</span><span class="val">${h.at ? relativeTime(h.at) : "—"}</span>`;
+      container.appendChild(row);
+    }
+  };
+  byId("u-sort")?.addEventListener("change", renderUsageSessions);
+
+  // period tabs
+  document.querySelectorAll("#period-tabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#period-tabs button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentPeriod = btn.getAttribute("data-period");
+      renderUsage();
+    });
+  });
+
+  // customize
+  const renderCustomize = () => {
+    // already populated in renderStatus
+  };
+  byId("c-theme")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme(next);
+  });
+  byId("c-refresh")?.addEventListener("click", () => refresh());
+
+  // memory view uses notes already
+
+  // reconnect pill demo: show when fetch fails
+  // (kept hidden by default)
+
+  // polling
   refresh();
-  setInterval(() => {
-    if (document.visibilityState !== "hidden") {
-      refresh();
-    }
-  }, 5000);
-  setInterval(() => {
-    if (document.visibilityState !== "hidden" && currentView === "chat") {
-      fetchChat();
-    }
-  }, 4000);
-  setInterval(() => {
-    if (document.visibilityState !== "hidden" && currentView === "screen") {
-      refreshScreen();
-    }
-  }, 1000);
+  setInterval(() => { if (document.visibilityState !== "hidden") refresh(); }, 5000);
+  setInterval(() => { if (document.visibilityState !== "hidden" && currentView === "chat") fetchChat(); }, 4000);
+  setInterval(() => { if (document.visibilityState !== "hidden" && currentView === "screen") refreshScreen(); }, 1000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       refresh();
-      if (currentView === "screen") {
-        refreshScreen();
-      }
+      if (currentView === "screen") refreshScreen();
     }
   });
   refreshScreen();

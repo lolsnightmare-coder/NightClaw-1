@@ -22,10 +22,11 @@
         --ok: #34d399;
         --warn: #fbbf24;
         --danger: #f87171;
+        --user-tint: rgba(248, 113, 113, 0.14);
         --radius: 14px;
         --radius-sm: 10px;
         --rail: 64px;
-        --sheet: 260px;
+        --sheet: 272px;
         --topbar: 52px;
       }
       html[data-theme="light"] {
@@ -43,6 +44,7 @@
         --ok: #16a34a;
         --warn: #b45309;
         --danger: #dc2626;
+        --user-tint: #fce8e6;
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
@@ -57,49 +59,39 @@
         overflow: hidden;
       }
       button { font: inherit; cursor: pointer; }
-      .app {
-        display: flex;
-        height: 100vh;
-        height: 100dvh;
-        width: 100%;
-        overflow: hidden;
+      .app { display: flex; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; }
+
+      .readonly-banner {
+        position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+        background: #dbeafe; color: #1e3a8a;
+        padding: 8px 12px; border-radius: 8px; font-size: 0.8rem;
+        display: flex; align-items: center; gap: 8px; z-index: 25;
+        max-width: 90%; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
       }
-      /* rail */
+      html[data-theme="dark"] .readonly-banner { background: #1e3a5f; color: #bfdbfe; }
+      .readonly-banner button { border: none; background: transparent; color: inherit; padding: 0 4px; }
+
       .rail {
-        width: var(--rail);
-        flex: none;
-        background: var(--bg-soft);
+        width: var(--rail); flex: none; background: var(--bg-soft);
         border-right: 1px solid var(--border);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 10px 0;
-        gap: 6px;
-        z-index: 5;
+        display: flex; flex-direction: column; align-items: center;
+        padding: 10px 0; gap: 6px; z-index: 5;
       }
       .rail .avatar {
-        width: 40px; height: 40px;
-        border-radius: 50%;
-        background: var(--panel-2);
-        display: flex; align-items: center; justify-content: center;
-        margin-bottom: 6px;
-        border: 1px solid var(--border);
-        position: relative;
+        width: 40px; height: 40px; border-radius: 50%;
+        background: var(--panel-2); display: flex; align-items: center; justify-content: center;
+        margin-bottom: 6px; border: 1px solid var(--border); position: relative;
       }
       .rail .avatar svg { width: 22px; height: 22px; }
       .rail .avatar .dot {
-        position: absolute; right: 0; bottom: 0;
-        width: 10px; height: 10px; border-radius: 50%;
-        background: var(--ok); border: 2px solid var(--bg-soft);
+        position: absolute; right: 0; bottom: 0; width: 10px; height: 10px;
+        border-radius: 50%; background: var(--ok); border: 2px solid var(--bg-soft);
       }
       .rail .group { display: flex; flex-direction: column; gap: 4px; align-items: center; }
       .rail .spacer { flex: 1; }
       .rail button.icon {
-        width: 44px; height: 44px;
-        border-radius: 12px;
-        border: none;
-        background: transparent;
-        color: var(--text-2);
+        width: 44px; height: 44px; border-radius: 12px; border: none;
+        background: transparent; color: var(--text-2);
         display: flex; align-items: center; justify-content: center;
         transition: background 0.15s, color 0.15s;
       }
@@ -108,142 +100,97 @@
       .rail button.icon svg { width: 22px; height: 22px; }
       .rail .bottom-group { display: flex; flex-direction: column; gap: 4px; align-items: center; }
       .rail .bottom-group button.icon { width: 40px; height: 40px; }
-      /* sessions sheet */
+      .rail .inbox-badge {
+        position: absolute; top: 6px; right: 6px;
+        background: var(--danger); color: #fff; font-size: 0.6rem; font-weight: 700;
+        border-radius: 8px; padding: 1px 4px; min-width: 14px; text-align: center;
+      }
+
       .sessions-sheet {
-        width: var(--sheet);
-        flex: none;
-        background: var(--panel);
+        width: var(--sheet); flex: none; background: var(--panel);
         border-right: 1px solid var(--border);
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
+        display: flex; flex-direction: column; overflow: hidden;
       }
       .sessions-sheet.hidden { display: none; }
-      .sheet-header {
-        padding: 14px 12px 8px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
+      .sheet-header { padding: 14px 12px 8px; display: flex; align-items: center; gap: 8px; }
       .sheet-header h2 { margin: 0; font-size: 1rem; font-weight: 600; flex: 1; }
       .sheet-header button {
         width: 32px; height: 32px; border-radius: 8px;
         border: 1px solid var(--border); background: var(--panel-2);
         color: var(--text-2); display: flex; align-items: center; justify-content: center;
       }
-      .sheet-search {
-        padding: 0 12px 8px;
-      }
+      .sheet-search { padding: 0 12px 8px; }
       .sheet-search input {
-        width: 100%;
-        font: inherit; font-size: 0.85rem;
+        width: 100%; font: inherit; font-size: 0.85rem;
         color: var(--text); background: var(--bg-soft);
-        border: 1px solid var(--border);
-        padding: 8px 10px; border-radius: 8px;
+        border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px;
       }
-      .sessions-list {
-        flex: 1; overflow: auto;
-        padding: 4px 8px;
-        display: flex; flex-direction: column; gap: 2px;
-      }
+      .sessions-list { flex: 1; overflow: auto; padding: 4px 8px; display: flex; flex-direction: column; gap: 2px; }
       .session-row {
-        display: flex; align-items: center; gap: 8px;
-        padding: 8px 10px; border-radius: 8px;
-        color: var(--text-2); font-size: 0.85rem;
-        cursor: pointer;
+        display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+        border-radius: 8px; color: var(--text-2); font-size: 0.85rem; cursor: pointer;
       }
       .session-row:hover { background: var(--panel-2); color: var(--text); }
       .session-row.active { background: var(--panel-2); color: var(--text); }
       .session-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
       .session-row .dot.ok { background: var(--ok); }
       .session-row .dot.err { background: var(--danger); }
+      .session-row .tri { color: var(--danger); font-size: 0.85rem; flex: none; }
       .session-row .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .session-row button.menu {
         width: 24px; height: 24px; border: none; background: transparent;
-        color: var(--muted); display: flex; align-items: center; justify-content: center;
-        border-radius: 6px;
+        color: var(--muted); display: flex; align-items: center; justify-content: center; border-radius: 6px;
       }
       .session-row button.menu:hover { background: var(--panel-2); color: var(--text); }
-      .sheet-footer {
-        padding: 10px 12px;
-        border-top: 1px solid var(--border);
-      }
+      .sheet-footer { padding: 10px 12px; border-top: 1px solid var(--border); }
       .branch-pill {
-        display: inline-flex; align-items: center; gap: 6px;
-        padding: 6px 10px; border-radius: 999px;
-        background: rgba(248, 113, 113, 0.12);
-        color: var(--danger);
-        font-size: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+        border-radius: 999px; background: rgba(248, 113, 113, 0.12);
+        color: var(--danger); font-size: 0.75rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
-      /* main */
-      .main {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
+
+      .main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
       .topbar {
-        height: var(--topbar);
-        flex: none;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 0 12px;
-        border-bottom: 1px solid var(--border);
-        background: var(--bg);
+        height: var(--topbar); flex: none; display: flex; align-items: center;
+        gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--bg);
       }
       .topbar .hamburger {
         width: 36px; height: 36px; border-radius: 50%;
         border: 1px solid var(--border); background: var(--bg-soft);
-        display: flex; align-items: center; justify-content: center;
-        color: var(--text);
+        display: flex; align-items: center; justify-content: center; color: var(--text);
       }
-      .topbar .title {
-        flex: 1; font-size: 1rem; font-weight: 600;
-      }
-      .topbar .actions {
+      .topbar .title { flex: 1; font-size: 1rem; font-weight: 600; text-align: left; }
+      .topbar .title.center { text-align: center; }
+      .topbar .split, .topbar .actions {
         width: 36px; height: 36px; border-radius: 50%;
         border: 1px solid var(--border); background: var(--bg-soft);
-        display: flex; align-items: center; justify-content: center;
-        color: var(--text);
+        display: flex; align-items: center; justify-content: center; color: var(--text);
       }
-      .progress-line {
-        height: 2px; background: var(--panel-2);
+      .progress-line { height: 3px; background: var(--panel-2); border-radius: 2px; margin: 0 12px; }
+      .progress-line > span { display: block; height: 100%; width: 35%; background: var(--accent); border-radius: 2px; }
+      .reconnect-pill {
+        position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+        background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+        padding: 6px 12px; font-size: 0.8rem; color: var(--text-2); z-index: 15;
+        display: none;
       }
-      .progress-line > span {
-        display: block; height: 100%; width: 40%;
-        background: var(--accent);
-      }
-      .content {
-        flex: 1;
-        min-height: 0;
-        overflow: auto;
-        padding: 12px;
-        padding-bottom: 80px;
-      }
+      .reconnect-pill.show { display: block; }
+
+      .content { flex: 1; min-height: 0; overflow: auto; padding: 12px; padding-bottom: 80px; }
       .view { display: none; }
       .view.active { display: block; }
-      /* chat */
-      .chat-log {
-        display: flex; flex-direction: column; gap: 10px;
-        max-width: 760px; margin: 0 auto;
-      }
+
+      .chat-log { display: flex; flex-direction: column; gap: 10px; max-width: 760px; margin: 0 auto; }
       .msg-card {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 12px 14px;
-        max-width: 100%;
+        background: var(--panel); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 12px 14px; max-width: 100%;
       }
-      .msg-card.user { background: var(--panel-2); margin-left: auto; max-width: 88%; }
+      .msg-card.user { background: var(--user-tint); margin-left: auto; max-width: 88%; }
       .msg-card.assistant { max-width: 92%; }
-      .msg-meta {
-        display: flex; align-items: center; gap: 8px;
-        font-size: 0.72rem; color: var(--muted);
-        margin-bottom: 6px;
-      }
+      .msg-meta { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--muted); margin-bottom: 6px; }
       .msg-meta .role { font-weight: 600; color: var(--text-2); }
+      .msg-meta .time { margin-left: auto; }
       .msg-body { font-size: 0.9rem; line-height: 1.55; }
       .msg-body h1, .msg-body h2, .msg-body h3 { margin: 8px 0 4px; line-height: 1.3; }
       .msg-body h1 { font-size: 1.15rem; }
@@ -252,125 +199,58 @@
       .msg-body p { margin: 6px 0; }
       .msg-body ul, .msg-body ol { margin: 6px 0; padding-left: 20px; }
       .msg-body li { margin: 2px 0; }
-      .msg-body pre {
-        background: var(--bg-soft); border: 1px solid var(--border);
-        border-radius: 8px; padding: 10px; overflow: auto;
-        font-size: 0.78rem; margin: 8px 0;
-      }
-      .msg-body code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 0.85em;
-      }
-      .msg-body :not(pre) > code {
-        background: var(--bg-soft); padding: 1px 5px; border-radius: 4px;
-        border: 1px solid var(--border);
-      }
+      .msg-body pre { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow: auto; font-size: 0.78rem; margin: 8px 0; }
+      .msg-body code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
+      .msg-body :not(pre) > code { background: var(--bg-soft); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
       .msg-body a { color: var(--accent); }
-      .msg-actions {
-        display: flex; gap: 6px; margin-top: 8px;
-        flex-wrap: wrap;
-      }
+      .show-more { margin-top: 6px; border: none; background: transparent; color: var(--accent); font-size: 0.8rem; padding: 0; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+      .msg-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
       .msg-actions button {
-        width: 28px; height: 28px; border-radius: 6px;
-        border: none; background: transparent; color: var(--muted);
-        display: flex; align-items: center; justify-content: center;
-        font-size: 0.75rem;
+        width: 28px; height: 28px; border-radius: 6px; border: none;
+        background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center;
       }
       .msg-actions button:hover { background: var(--panel-2); color: var(--text); }
       .toolcall-row {
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 0.75rem; color: var(--text-2);
-        background: var(--bg); border: 1px solid var(--border);
-        border-radius: 8px; padding: 8px 10px; margin: 6px 0;
-      }
-      .toolcall-row summary { cursor: pointer; color: var(--muted); }
-      .toolcall-row pre {
-        max-height: 180px; overflow: auto; white-space: pre-wrap;
-        word-break: break-word; font-size: 0.7rem; margin: 6px 0 0;
-        background: var(--bg-soft); padding: 6px; border-radius: 6px;
-        border: 1px solid var(--border);
+        font-size: 0.75rem; color: var(--text-2); background: var(--bg);
+        border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0;
       }
       .failed-reply {
-        background: rgba(248, 113, 113, 0.08);
-        border: 1px solid rgba(248, 113, 113, 0.4);
-        border-radius: var(--radius);
-        padding: 12px 14px;
-        max-width: 92%;
+        background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.4);
+        border-radius: var(--radius); padding: 12px 14px; max-width: 92%;
       }
       .failed-reply .fr-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
       .failed-reply .fr-icon {
-        width: 20px; height: 20px; border-radius: 50%;
-        background: var(--danger); color: #fff;
-        display: flex; align-items: center; justify-content: center;
+        width: 20px; height: 20px; border-radius: 50%; background: var(--danger);
+        color: #fff; display: flex; align-items: center; justify-content: center;
         font-size: 0.7rem; font-weight: 700; flex: none;
       }
       .failed-reply .fr-title { font-weight: 600; font-size: 0.9rem; }
       .failed-reply .fr-line { font-size: 0.8rem; color: var(--text-2); margin-bottom: 8px; }
       .failed-reply .fr-actions { display: flex; gap: 8px; }
-      .failed-reply .fr-actions button {
-        padding: 6px 12px; border-radius: 8px; font-size: 0.8rem;
-        border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
-      }
-      .failed-reply .fr-actions button.primary {
-        background: var(--danger); color: #fff; border-color: var(--danger);
-      }
-      /* composer */
-      .composer {
-        position: fixed; left: 0; right: 0; bottom: 0;
-        padding: 10px 12px;
-        background: linear-gradient(to top, var(--bg) 60%, transparent);
-        z-index: 6;
-      }
+      .failed-reply .fr-actions button { padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+      .failed-reply .fr-actions button.primary { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+      .composer { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px; background: linear-gradient(to top, var(--bg) 60%, transparent); z-index: 6; }
       .composer-pill {
-        max-width: 760px; margin: 0 auto;
-        display: flex; align-items: center; gap: 6px;
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        padding: 6px 6px 6px 8px;
+        max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 6px;
+        background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 6px 6px 8px;
       }
-      .composer-pill button {
-        width: 34px; height: 34px; border-radius: 50%;
-        border: none; background: transparent; color: var(--text-2);
-        display: flex; align-items: center; justify-content: center;
-        flex: none;
-      }
+      .composer-pill button { width: 34px; height: 34px; border-radius: 50%; border: none; background: transparent; color: var(--text-2); display: flex; align-items: center; justify-content: center; flex: none; }
       .composer-pill button:hover { background: var(--panel-2); color: var(--text); }
-      .composer-pill button.send {
-        background: var(--accent); color: #fff;
-      }
+      .composer-pill button.send { background: var(--accent); color: #fff; }
       .composer-pill button.send:hover { background: var(--accent-2); }
-      .composer-pill input {
-        flex: 1; min-width: 0;
-        font: inherit; font-size: 0.9rem;
-        color: var(--text); background: transparent;
-        border: none; outline: none;
-        padding: 6px 4px;
-      }
-      /* screen */
-      .screen-wrap {
-        background: var(--bg); border: 1px solid var(--border);
-        border-radius: var(--radius-sm); overflow: hidden;
-        min-height: 120px; display: flex; align-items: center; justify-content: center;
-      }
+      .composer-pill input { flex: 1; min-width: 0; font: inherit; font-size: 0.9rem; color: var(--text); background: transparent; border: none; outline: none; padding: 6px 4px; }
+
+      .screen-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; min-height: 120px; display: flex; align-items: center; justify-content: center; }
       .screen-wrap img { max-width: 100%; display: none; }
       .screen-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
       .screen-controls label { color: var(--muted); font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; }
-      .screen-controls input {
-        font: inherit; color: var(--text); background: var(--panel-2);
-        border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px;
-        font-size: 0.8rem; width: 70px;
-      }
-      .screen-controls button {
-        padding: 6px 12px; border-radius: 8px; font-size: 0.8rem;
-        border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
-      }
+      .screen-controls input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; font-size: 0.8rem; width: 70px; }
+      .screen-controls button { padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
       .screen-controls button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-      /* cards / details */
-      .card {
-        border: 1px solid var(--border); border-radius: var(--radius);
-        padding: 12px; background: var(--panel); margin-bottom: 10px;
-      }
+
+      .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; background: var(--panel); margin-bottom: 10px; }
       .card h2 { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
       .metric { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
       .status-value { font-size: 0.9rem; font-weight: 600; }
@@ -378,59 +258,76 @@
       .kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; font-size: 0.85rem; }
       .kv dt { color: var(--muted); }
       .kv dd { margin: 0; overflow-wrap: anywhere; color: var(--text); }
-      pre.note {
-        margin: 0; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
-        background: var(--bg-soft); color: var(--text);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 0.75rem; max-height: 240px; overflow: auto;
-        white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5;
-      }
+      pre.note { margin: 0; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
       .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       .notes-grid h3 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 500; color: var(--text); }
       .notes-grid .path { color: var(--muted); font-size: 0.7rem; margin-bottom: 6px; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       .grid { display: grid; gap: 10px; }
       .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .grid.cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-      .row button {
-        padding: 8px 14px; border-radius: 8px; font-size: 0.85rem;
-        border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
-      }
+      .row button { padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
       .row button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
       .banner { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.08); color: var(--text); display: none; font-size: 0.85rem; }
       .banner.show { display: block; }
-      /* menu */
-      .menu {
-        position: absolute; top: 56px; right: 12px;
-        background: var(--panel); border: 1px solid var(--border);
-        border-radius: 10px; padding: 6px; min-width: 180px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 20;
-      }
-      .menu button {
-        display: block; width: 100%; text-align: left;
-        padding: 8px 10px; border: none; background: transparent;
-        color: var(--text); font-size: 0.85rem; border-radius: 6px;
-      }
+
+      /* usage */
+      .period-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: var(--panel-2); padding: 4px; border-radius: 999px; margin-bottom: 12px; }
+      .period-tabs button { border: none; background: transparent; color: var(--text-2); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; }
+      .period-tabs button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+      .stat3 { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+      .stat3 > div { padding: 12px; text-align: center; }
+      .stat3 > div + div { border-left: 1px solid var(--border); }
+      .stat3 .label { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+      .stat3 .value { font-size: 1.2rem; font-weight: 600; }
+      .chart { display: flex; align-items: flex-end; gap: 4px; height: 140px; padding: 8px 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+      .chart .bar { flex: 1; background: var(--panel-2); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+      .chart .bar.highlight { background: var(--accent); }
+      .chart .bar span { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 0.6rem; color: var(--muted); white-space: nowrap; }
+      .share-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 0.85rem; }
+      .share-row .name { flex: 1; }
+      .share-row .val { color: var(--text-2); font-variant-numeric: tabular-nums; }
+      .share-bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin-top: 4px; }
+      .share-bar > span { display: block; height: 100%; background: var(--accent); }
+      .mini-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+      .mini-table th, .mini-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+      .mini-table th { color: var(--muted); font-weight: 500; }
+      .sort-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+      .sort-row select { font: inherit; font-size: 0.8rem; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; }
+
+      /* customize */
+      .search-field { width: 100%; font: inherit; font-size: 0.9rem; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; }
+      .chips { display: flex; gap: 8px; margin-bottom: 16px; }
+      .chips button { border: 1px solid var(--border); background: var(--panel); color: var(--text-2); padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; }
+      .chips button.active { background: var(--panel-2); color: var(--text); }
+      .empty-state { text-align: center; padding: 40px 16px; color: var(--muted); }
+      .empty-state svg { width: 40px; height: 40px; margin-bottom: 10px; opacity: 0.5; }
+      .empty-state .title { font-size: 0.95rem; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+      .empty-state .line { font-size: 0.85rem; }
+
+      .menu { position: absolute; top: 56px; right: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 6px; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 20; }
+      .menu button { display: block; width: 100%; text-align: left; padding: 8px 10px; border: none; background: transparent; color: var(--text); font-size: 0.85rem; border-radius: 6px; }
       .menu button:hover { background: var(--panel-2); }
-      /* drawer (mobile) */
-      .backdrop {
-        position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-        z-index: 30; display: none;
-      }
+
+      .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 30; display: none; }
       .backdrop.show { display: block; }
-      /* responsive */
+
       @media (max-width: 767px) {
         .rail, .sessions-sheet { position: fixed; top: 0; bottom: 0; z-index: 40; transform: translateX(-100%); transition: transform 0.2s; }
         .sessions-sheet { left: var(--rail); }
         .rail.open, .sessions-sheet.open { transform: translateX(0); }
         .sessions-sheet.hidden { transform: translateX(-100%); }
         .topbar .hamburger { display: flex; }
-        .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; }
+        .grid.cols-6, .grid.cols-4, .grid.cols-3, .grid.cols-2 { grid-template-columns: 1fr; }
         .notes-grid { grid-template-columns: 1fr; }
         .composer { padding: 8px 10px; }
         .content { padding: 10px; padding-bottom: 76px; }
         .msg-card.user { max-width: 94%; }
         .msg-card.assistant { max-width: 100%; }
+        .stat3 { grid-template-columns: 1fr; }
+        .stat3 > div + div { border-left: none; border-top: 1px solid var(--border); }
       }
       @media (min-width: 768px) {
         .topbar .hamburger { display: none; }
@@ -438,27 +335,35 @@
     </style>
   </head>
   <body>
+    <div class="readonly-banner" id="readonly-banner">
+      <span>Gateway configuration is read-only. Update the config file or deployment settings to change it.</span>
+      <button id="readonly-close" aria-label="Close">✕</button>
+    </div>
+
     <div class="app">
       <aside class="rail" id="rail">
-        <div class="avatar">
+        <button class="avatar" id="agent-menu" aria-label="Agent menu">
           <!--NIGHTCLAW_LOGO-->
           <span class="dot"></span>
-        </div>
+        </button>
         <div class="group">
-          <button class="icon active" data-view="chat" data-action="sessions" title="Chat" aria-label="Chat">
+          <button class="icon active" data-view="chat" data-action="sessions" title="Sessions" aria-label="Sessions">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button class="icon" title="People" aria-label="People">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </button>
+          <button class="icon" title="Automations" aria-label="Automations">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button class="icon" data-view="customize" title="Customize" aria-label="Customize">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="icon" data-view="usage" title="Usage" aria-label="Usage">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           </button>
           <button class="icon" data-view="screen" title="Screen" aria-label="Screen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          </button>
-          <button class="icon" data-view="overview" title="Overview" aria-label="Overview">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          </button>
-          <button class="icon" data-view="details" title="Details" aria-label="Details">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-          </button>
-          <button class="icon" data-view="notes" title="Notes" aria-label="Notes">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
           </button>
         </div>
         <div class="spacer"></div>
@@ -466,16 +371,17 @@
           <button class="icon" title="Search" aria-label="Search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </button>
-          <button class="icon" title="New chat" aria-label="New chat">
+          <button class="icon" title="New session" aria-label="New session">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
-          <button class="icon" title="Home" aria-label="Home" data-view="chat">
+          <button class="icon" data-view="chat" title="Home" aria-label="Home">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           </button>
-          <button class="icon" title="Inbox" aria-label="Inbox" data-view="notes">
+          <button class="icon" data-view="memory" title="Inbox" aria-label="Inbox">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span class="inbox-badge" id="inbox-badge">0</span>
           </button>
-          <button class="icon" id="settings-btn" title="Settings" aria-label="Settings">
+          <button class="icon" id="settings-btn" title="Settings" aria-label="Settings" data-view="customize">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span class="dot" style="position:absolute;right:6px;bottom:6px;width:8px;height:8px;border-radius:50%;background:var(--ok);border:2px solid var(--bg-soft);"></span>
           </button>
@@ -499,7 +405,7 @@
         <div class="sheet-footer">
           <span class="branch-pill">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-            nightclaw
+            nightclaw-fixes-2026-12-23
           </span>
         </div>
       </aside>
@@ -509,12 +415,16 @@
           <button class="hamburger" id="hamburger" aria-label="Menu">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
-          <div class="title" id="session-title">Main session</div>
+          <div class="title" id="page-title">Main session</div>
+          <button class="split" id="split-btn" aria-label="Split view" title="Split view">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          </button>
           <button class="actions" id="actions-btn" aria-label="Actions">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
           </button>
         </header>
         <div class="progress-line"><span></span></div>
+        <div class="reconnect-pill" id="reconnect-pill">reconnecting…</div>
 
         <div class="banner" id="error-banner" role="alert"></div>
 
@@ -526,9 +436,7 @@
           <section class="view" data-view="screen">
             <div class="card">
               <h2>Screen</h2>
-              <div class="screen-wrap">
-                <img id="screen-img" alt="Live screen" />
-              </div>
+              <div class="screen-wrap"><img id="screen-img" alt="Live screen" /></div>
               <div class="screen-controls">
                 <button id="screen-refresh" type="button">Refresh</button>
                 <label>x <input id="screen-x" type="number" value="100" /></label>
@@ -541,32 +449,96 @@
             </div>
           </section>
 
-          <section class="view" data-view="overview">
-            <div class="grid cols-2">
-              <article class="card">
-                <h2>Session</h2>
-                <div class="metric" id="session-id">—</div>
-                <div class="sub" id="day-key">Day —</div>
-              </article>
-              <article class="card">
-                <h2>Loop</h2>
-                <div class="status-value" id="loop-state">Idle</div>
-                <div class="sub" id="loop-detail">No error</div>
-              </article>
-              <article class="card">
-                <h2>Turns</h2>
-                <div class="metric" id="turns-today">0</div>
-                <div class="sub" id="turns-total">Total 0 turns</div>
-              </article>
-              <article class="card">
-                <h2>Next wake</h2>
-                <div class="metric" id="wake-at">None</div>
-                <div class="sub" id="resting-until">Not resting</div>
-              </article>
+          <section class="view" data-view="usage">
+            <div class="card">
+              <h2 style="font-size:1rem;color:var(--text);margin-bottom:4px;">Usage</h2>
+              <div class="sub" style="margin-bottom:10px;">API usage and cost.</div>
+              <div class="period-tabs" id="period-tabs">
+                <button data-period="today" class="active">Today</button>
+                <button data-period="7d">7 days</button>
+                <button data-period="30d">30 days</button>
+                <button data-period="90d">90 days</button>
+                <button data-period="1y">1 year</button>
+                <button data-period="all">All</button>
+              </div>
+              <div class="stat3">
+                <div><div class="label">Tokens</div><div class="value" id="u-tokens">—</div></div>
+                <div><div class="label">Cost</div><div class="value" id="u-cost">Not priced</div></div>
+                <div><div class="label">Sessions</div><div class="value" id="u-sessions">0</div></div>
+              </div>
+            </div>
+            <div class="card">
+              <h2>Daily usage</h2>
+              <div class="sub" id="u-range">—</div>
+              <div class="chart" id="u-chart"></div>
+            </div>
+            <div class="card">
+              <h2>Provider share</h2>
+              <div id="u-providers"></div>
+            </div>
+            <div class="card">
+              <h2>Token breakdown</h2>
+              <div id="u-breakdown"></div>
+            </div>
+            <div class="card">
+              <h2>By starter</h2>
+              <table class="mini-table" id="u-starter"></table>
+            </div>
+            <div class="card">
+              <h2>Overview</h2>
+              <div class="grid cols-3" id="u-overview"></div>
+            </div>
+            <div class="card">
+              <h2>Top tools</h2>
+              <div id="u-tools"></div>
+            </div>
+            <div class="card">
+              <h2>Top sessions</h2>
+              <div class="sort-row">
+                <select id="u-sort">
+                  <option value="recent">Recent</option>
+                  <option value="turns">Most turns</option>
+                </select>
+              </div>
+              <div id="u-sessions-list"></div>
             </div>
           </section>
 
-          <section class="view" data-view="details">
+          <section class="view" data-view="customize">
+            <div class="card">
+              <h2 style="font-size:1rem;color:var(--text);margin-bottom:4px;">Customize</h2>
+              <div class="sub" style="margin-bottom:10px;">Add capabilities with plugins. <a href="#" style="color:var(--accent)">Learn more</a></div>
+              <div class="row" style="justify-content:flex-end;margin-bottom:8px;">
+                <button id="customize-gear" title="Settings" aria-label="Settings">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+              </div>
+              <dl class="kv" style="margin-bottom:12px;">
+                <dt>Model</dt><dd id="c-model">—</dd>
+                <dt>Base URL</dt><dd id="c-baseurl">—</dd>
+                <dt>Workspace</dt><dd id="c-workspace">—</dd>
+                <dt>Gateway</dt><dd id="c-gateway">—</dd>
+                <dt>State dir</dt><dd id="c-statedir">—</dd>
+              </dl>
+              <div class="row" style="margin-bottom:12px;">
+                <button id="c-theme" type="button">Switch theme</button>
+                <button id="c-refresh" type="button">Refresh</button>
+              </div>
+              <input class="search-field" id="c-search" type="search" placeholder="Search plugins" />
+              <div class="chips">
+                <button class="active" data-chip="all">All</button>
+                <button data-chip="enabled">Enabled</button>
+                <button data-chip="featured">Featured</button>
+              </div>
+              <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                <div class="title">Plugin catalog unavailable</div>
+                <div class="line">Results will load when the gateway reconnects.</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" data-view="memory">
             <div class="card">
               <h2>Agent</h2>
               <dl class="kv">
@@ -593,9 +565,6 @@
                 <dt>Stop file</dt><dd id="stop-file">—</dd>
               </dl>
             </div>
-          </section>
-
-          <section class="view" data-view="notes">
             <div class="notes-grid">
               <div class="card">
                 <h3>Memory note</h3>

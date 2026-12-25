@@ -220,6 +220,10 @@ export async function startControlUiServer(options) {
       hoursTotal: quota.hoursTotal,
       quota,
       loopProcess: controller.status(),
+      gateway: {
+        host,
+        port: actualPort,
+      },
       model: {
         provider: config.model.provider,
         model: config.model.model,

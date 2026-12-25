@@ -385,9 +385,10 @@
 
       @media (max-width: 767px) {
         .readonly-banner { display: none; }
-        .rail, .sessions-sheet { position: fixed; top: 0; bottom: 0; z-index: 40; transform: translateX(-100%); transition: transform 0.2s; }
-        .sessions-sheet { left: var(--rail); }
-        .rail.open, .sessions-sheet.open { transform: translateX(0); }
+        .rail { position: fixed; top: 0; bottom: 0; z-index: 40; transform: translateX(-100%); transition: transform 0.2s; }
+        .sessions-sheet { position: fixed; top: 0; bottom: 0; left: 0; width: 100vw; max-width: 100vw; z-index: 40; transform: translateX(-100%); transition: transform 0.2s; }
+        .rail.open { transform: translateX(0); }
+        .sessions-sheet.open { transform: translateX(0); }
         .sessions-sheet.hidden { transform: translateX(-100%); }
         .topbar .hamburger { display: flex; }
         .grid.cols-6, .grid.cols-4, .grid.cols-3, .grid.cols-2 { grid-template-columns: 1fr; }
@@ -467,6 +468,7 @@
       <aside class="sessions-sheet" id="sessions-sheet">
         <div class="sheet-header">
           <h2>Sessions</h2>
+          <button id="sessions-close" title="Close" aria-label="Close">✕</button>
           <button title="Filter" aria-label="Filter">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
           </button>
@@ -483,15 +485,7 @@
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
             nightclaw-fixes-2026-12-23
           </span>
-          <div class="promo-card" id="promo-card">
-            <div class="img">
-              <button class="close" id="promo-close" aria-label="Close">✕</button>
-            </div>
-            <div class="body">
-              <h4>Join us</h4>
-              <p>There is a place for you in the future of AI. Join the community on Discord.</p>
-              <button>Join Discord</button>
-            </div>
+          
           </div>
         </div>
       </aside>
@@ -709,13 +703,7 @@
                   nightclaw-fixes-2026-12-23
                 </span>
               </div>
-              <div class="promo-card" style="margin-top:12px;">
-                <div class="img"><button class="close" aria-label="Close">✕</button></div>
-                <div class="body">
-                  <h4>Join us</h4>
-                  <p>There is a place for you in the future of AI. Join the community on Discord.</p>
-                  <button>Join Discord</button>
-                </div>
+              
               </div>
             </div>
           </section>
@@ -853,13 +841,7 @@
             nightclaw-fixes-2026-12-23
           </span>
         </div>
-        <div class="promo-card" style="margin-top:12px;">
-          <div class="img"><button class="close" aria-label="Close">✕</button></div>
-          <div class="body">
-            <h4>Join us</h4>
-            <p>There is a place for you in the future of AI. Join the community on Discord.</p>
-            <button>Join Discord</button>
-          </div>
+        
         </div>
       </div>
     </div>

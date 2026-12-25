@@ -126,7 +126,7 @@
   byId("hamburger")?.addEventListener("click", () => {
     if (byId("rail")?.classList.contains("open")) closeDrawer(); else openDrawer();
   });
-  byId("backdrop")?.addEventListener("click", () => { closeDrawer(); closeAllOverlays(); });
+  byId("backdrop")?.addEventListener("click", () => { closeDrawer(); if (window.innerWidth < 768) byId("sessions-sheet")?.classList.add("hidden"); closeAllOverlays(); });
   document.querySelectorAll(".rail button.icon").forEach((btn) => {
     btn.addEventListener("click", () => {
       const view = btn.getAttribute("data-view");
@@ -164,7 +164,26 @@
   byId("reset-view")?.addEventListener("click", () => refresh());
   byId("theme-toggle")?.addEventListener("click", () => { const next = document.documentElement.dataset.theme === "light" ? "dark" : "light"; localStorage.setItem(THEME_KEY, next); applyTheme(next); });
   byId("readonly-close")?.addEventListener("click", () => { const b = byId("readonly-banner"); if (b) b.style.display = "none"; });
-  byId("split-btn")?.addEventListener("click", () => { byId("sessions-sheet")?.classList.toggle("hidden"); });
+  byId("split-btn")?.addEventListener("click", () => {
+    const sheet = byId("sessions-sheet");
+    if (!sheet) return;
+    if (window.innerWidth < 768) {
+      const opening = sheet.classList.contains("hidden");
+      sheet.classList.toggle("hidden", !opening);
+      sheet.classList.toggle("open", opening);
+      byId("backdrop")?.classList.toggle("show", opening);
+    } else {
+      sheet.classList.toggle("hidden");
+    }
+  });
+  byId("sessions-close")?.addEventListener("click", () => {
+    const sheet = byId("sessions-sheet");
+    if (sheet) {
+      sheet.classList.add("hidden");
+      sheet.classList.remove("open");
+    }
+    byId("backdrop")?.classList.remove("show");
+  });
   byId("agent-menu")?.addEventListener("click", () => openOverlay("app-menu"));
   byId("owner-avatar-btn")?.addEventListener("click", () => openOverlay("app-menu"));
   byId("automations-btn")?.addEventListener("click", (e) => { e.preventDefault(); openOverlay("automations-panel"); });

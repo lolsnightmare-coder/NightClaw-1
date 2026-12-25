@@ -1,0 +1,207 @@
+(() => {
+  "use strict";
+
+  const THEME_KEY = "nightclaw.theme";
+  const DEFAULT_THEME = "dark";
+
+  /** @param {string} id */
+  const byId = (id) => document.getElementById(id);
+
+  /** @param {string | null | undefined} value */
+  const text = (value) => (value === null || value === undefined || value === "" ? "—" : String(value));
+
+  /** @param {number} timestampMs */
+  const formatTime = (timestampMs) => {
+    if (typeof timestampMs !== "number" || !Number.isFinite(timestampMs)) {
+      return "—";
+    }
+    return new Date(timestampMs).toLocaleString();
+  };
+
+  /** @param {number | undefined} hours */
+  const formatHours = (hours) => `${Number(hours ?? 0).toFixed(2)}h`;
+
+  /** @param {string} theme */
+  const applyTheme = (theme) => {
+    const resolved = theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = resolved;
+    const button = byId("theme-toggle");
+    if (button) {
+      button.textContent = resolved === "dark" ? "Light theme" : "Dark theme";
+    }
+  };
+
+  applyTheme(localStorage.getItem(THEME_KEY) || DEFAULT_THEME);
+
+  byId("theme-toggle")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme(next);
+  });
+
+  /** @param {string} id @param {string} value */
+  const setText = (id, value) => {
+    const node = byId(id);
+    if (node) {
+      node.textContent = value;
+    }
+  };
+
+  /** @param {unknown} error */
+  const showError = (error) => {
+    const banner = byId("error-banner");
+    if (!banner) {
+      return;
+    }
+    if (!error) {
+      banner.classList.remove("show");
+      banner.textContent = "";
+      return;
+    }
+    banner.textContent = error instanceof Error ? error.message : String(error);
+    banner.classList.add("show");
+  };
+
+  /** @param {string} url @param {RequestInit} [options] */
+  const fetchJson = async (url, options) => {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      ...options,
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error((payload && payload.error) || `Request failed: HTTP ${response.status}`);
+    }
+    return payload;
+  };
+
+  /** @param {string} width */
+  const setBar = (id, percent) => {
+    const node = byId(id);
+    if (node) {
+      node.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+    }
+  };
+
+  /** @param {any} status */
+  const renderStatus = (status) => {
+    const state = status.state || {};
+    const quota = status.quota || {};
+    const loopRunning = Boolean(status.loopProcess && status.loopProcess.running);
+    const dot = byId("loop-dot");
+    if (dot) {
+      dot.className = `dot ${loopRunning ? "on" : status.loopProcess && status.loopProcess.error ? "err" : "off"}`;
+    }
+    setText("loop-pill-text", loopRunning ? "Loop running" : "Loop idle");
+
+    setText("session-id", text(status.sessionId));
+    setText("day-key", `Day ${text(status.dayKey)}`);
+    setText(
+      "loop-state",
+      status.loopProcess?.running ? "Running" : state.stopReason ? String(state.stopReason) : "Idle",
+    );
+    setText(
+      "loop-detail",
+      state.lastError ? `Error: ${state.lastError}` : state.consecutiveErrors ? `${state.consecutiveErrors} consecutive errors` : "No error",
+    );
+    setText("turns-today", String(state.turnsToday ?? 0));
+    setText("turns-total", `Total ${state.turnsTotal ?? 0} turns`);
+    setText("wake-at", state.wakeAt ? formatTime(state.wakeAt) : "None");
+    setText("resting-until", state.restingUntil ? `Resting until ${formatTime(state.restingUntil)}` : "Not resting");
+
+    setText("hours-today", formatHours(status.hoursToday));
+    setText(
+      "quota-today",
+      `Quota ${quota.dailyHoursMin ?? 0}–${quota.dailyHoursMax ?? 0}h · ${formatHours(quota.remainingTodayHours)} left today`,
+    );
+    const dailyPercent = quota.dailyHoursMax > 0 ? (Number(status.hoursToday ?? 0) / quota.dailyHoursMax) * 100 : 0;
+    setBar("bar-today", dailyPercent);
+
+    setText("hours-total", formatHours(status.hoursTotal));
+    setText("quota-total", `Goal ${quota.totalHoursGoal ?? 0}h · ${formatHours(quota.remainingTotalHours)} left`);
+    const totalPercent = quota.totalHoursGoal > 0 ? (Number(status.hoursTotal ?? 0) / quota.totalHoursGoal) * 100 : 0;
+    setBar("bar-total", totalPercent);
+
+    setText("stop-reason", text(state.stopReason));
+    setText("last-error", text(state.lastError));
+    setText("last-turn", state.lastTurnAt ? formatTime(state.lastTurnAt) : "—");
+    setText("last-output", state.lastOutput ? String(state.lastOutput) : "—");
+    const model = status.model || {};
+    setText("model-info", `${text(model.provider)} · ${text(model.model)} · ${text(model.baseUrl)}`);
+    setText("workspace", text(status.workspaceDir));
+    setText(
+      "process-info",
+      status.loopProcess?.running
+        ? `PID ${status.loopProcess.pid ?? "?"} · started ${formatTime(status.loopProcess.startedAt)}`
+        : status.loopProcess?.error
+          ? `Error: ${status.loopProcess.error}`
+          : "Not started",
+    );
+    setText("state-file", text(status.paths?.stateFile));
+    setText("stop-file", text(status.paths?.stopFile));
+    setText("version", `NightClaw ${status.version ?? ""}`);
+    const startButton = byId("start-loop");
+    const stopButton = byId("stop-loop");
+    if (startButton) {
+      startButton.disabled = loopRunning;
+    }
+    if (stopButton) {
+      stopButton.disabled = !loopRunning;
+    }
+  };
+
+  /** @param {any} notes */
+  const renderNotes = (notes) => {
+    const files = notes.files || {};
+    const memory = files.memoryNote || {};
+    const progress = files.progress || {};
+    const daily = files.daily || {};
+    const log = files.log || {};
+    setText("memory-file-path", text(memory.path));
+    setText("progress-path", text(progress.path));
+    setText("daily-path", text(daily.path));
+    setText("log-path", text(log.path));
+    setText("memory-note", memory.content ? String(memory.content) : "No memory notes yet.");
+    setText("progress-notes", progress.content ? String(progress.content) : "No progress notes yet.");
+    setText("daily-notes", daily.content ? String(daily.content) : "No notes for today yet.");
+    setText("decision-log", log.content ? String(log.content) : "No log entries yet.");
+  };
+
+  const refresh = async () => {
+    try {
+      const [status, notes] = await Promise.all([fetchJson("/api/status"), fetchJson("/api/notes")]);
+      renderStatus(status);
+      renderNotes(notes);
+      showError(null);
+    } catch (error) {
+      showError(error);
+    }
+  };
+
+  byId("refresh")?.addEventListener("click", () => {
+    refresh();
+  });
+  byId("reset-view")?.addEventListener("click", () => {
+    refresh();
+  });
+  byId("start-loop")?.addEventListener("click", async () => {
+    try {
+      await fetchJson("/api/loop/start", { method: "POST" });
+      await refresh();
+    } catch (error) {
+      showError(error);
+    }
+  });
+  byId("stop-loop")?.addEventListener("click", async () => {
+    try {
+      await fetchJson("/api/loop/stop", { method: "POST" });
+      await refresh();
+    } catch (error) {
+      showError(error);
+    }
+  });
+
+  refresh();
+  setInterval(refresh, 5000);
+})();

@@ -1,1 +1,0 @@
-export const BACKGROUND_IMAGE_OPACITY_CAP = 0.32;

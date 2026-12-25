@@ -8,6 +8,7 @@ import { captureScreenshot, runKeyboardAction, runMouseAction } from "./desktop.
 import { readLoopState } from "./loop-state.js";
 import { summarizeQuota } from "./quota.js";
 import { readJsonFile, readTextFile, sanitizeId, tailText, writeJsonFile } from "./util.js";
+import { createPluginManager } from "./plugins/runtime.js";
 
 const UI_DIR = fileURLToPath(new URL("../ui", import.meta.url));
 const PACKAGE_FILE = fileURLToPath(new URL("../package.json", import.meta.url));
@@ -200,6 +201,8 @@ export async function startControlUiServer(options) {
     entryPath: options.entryPath,
     configPath: options.configPath,
   });
+  const plugins = createPluginManager({ pluginsDir: path.join(paths.stateDir, "plugins"), env, now });
+  await plugins.init().catch(() => {});
 
   const statusPayload = async () => {
     const nowMs = now();
@@ -571,6 +574,60 @@ export async function startControlUiServer(options) {
       }
       if (pathname === "/api/loop/start" || pathname === "/api/loop/stop") {
         sendJson(res, 405, { error: "method not allowed" });
+        return;
+      }
+      // plugins
+      if (method === "GET" && pathname === "/api/plugins") {
+        sendJson(res, 200, { plugins: plugins.list() });
+        return;
+      }
+      if (method === "POST" && pathname === "/api/plugins/install") {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        try {
+          const plugin = body?.url
+            ? await plugins.installFromGit(String(body.url))
+            : await plugins.installFromPath(String(body?.path || ""));
+          sendJson(res, 200, { ok: true, plugin: plugins.list().find((p) => p.id === plugin.id) });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      const pluginEnableMatch = pathname.match(/^\/api\/plugins\/([^/]+)\/enable$/);
+      if (method === "POST" && pluginEnableMatch) {
+        try {
+          await plugins.enable(decodeURIComponent(pluginEnableMatch[1]));
+          sendJson(res, 200, { ok: true, plugins: plugins.list() });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      const pluginDisableMatch = pathname.match(/^\/api\/plugins\/([^/]+)\/disable$/);
+      if (method === "POST" && pluginDisableMatch) {
+        try {
+          await plugins.disable(decodeURIComponent(pluginDisableMatch[1]));
+          sendJson(res, 200, { ok: true, plugins: plugins.list() });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      const pluginRemoveMatch = pathname.match(/^\/api\/plugins\/([^/]+)$/);
+      if (method === "DELETE" && pluginRemoveMatch) {
+        try {
+          await plugins.remove(decodeURIComponent(pluginRemoveMatch[1]));
+          sendJson(res, 200, { ok: true, plugins: plugins.list() });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
         return;
       }
       sendJson(res, 404, { error: "not found" });

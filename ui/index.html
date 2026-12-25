@@ -319,6 +319,16 @@
       .empty-state svg { width: 40px; height: 40px; margin-bottom: 10px; opacity: 0.5; }
       .empty-state .title { font-size: 0.95rem; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
       .empty-state .line { font-size: 0.85rem; }
+      .plugin-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; flex-wrap: wrap; }
+      .plugin-row .pname { font-weight: 600; }
+      .plugin-row .pmeta { color: var(--muted); font-size: 0.75rem; }
+      .plugin-row .pstatus { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+      .plugin-row .pstatus.accepted { color: var(--ok); }
+      .plugin-row .pstatus.rejected, .plugin-row .pstatus.failed { color: var(--danger); }
+      .plugin-row .pstatus.disabled { color: var(--muted); }
+      .plugin-row .pactions { display: flex; gap: 6px; margin-left: auto; }
+      .plugin-row .pactions button { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 0.75rem; }
+      .plugin-row .preason { width: 100%; color: var(--text-2); font-size: 0.75rem; }
 
       .menu { position: absolute; top: 56px; right: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 6px; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 20; }
       .menu button { display: block; width: 100%; text-align: left; padding: 8px 10px; border: none; background: transparent; color: var(--text); font-size: 0.85rem; border-radius: 6px; }
@@ -610,16 +620,21 @@
                 <button id="c-theme" type="button">Switch theme</button>
                 <button id="c-refresh" type="button">Refresh</button>
               </div>
+              <div class="row" style="margin-bottom:10px;">
+                <input class="search-field" id="plugin-install-input" type="text" placeholder="Plugin folder path or git URL" style="flex:1;margin:0;" />
+                <button id="plugin-install-btn" type="button" class="primary">Install</button>
+              </div>
+              <div class="sub" id="plugin-install-status" style="margin-bottom:10px;"></div>
               <input class="search-field" id="c-search" type="search" placeholder="Search plugins" />
               <div class="chips">
                 <button class="active" data-chip="all">All</button>
                 <button data-chip="enabled">Enabled</button>
-                <button data-chip="featured">Featured</button>
+                <button data-chip="failed">Failed</button>
               </div>
-              <div class="empty-state">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                <div class="title">Plugin catalog unavailable</div>
-                <div class="line">Results will load when the gateway reconnects.</div>
+              <div id="plugin-list"></div>
+              <div class="card" style="margin-top:12px;">
+                <h2>Model providers</h2>
+                <div id="provider-list"></div>
               </div>
             </div>
           </section>

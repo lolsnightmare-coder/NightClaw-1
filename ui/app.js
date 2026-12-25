@@ -900,8 +900,89 @@
   });
 
   // customize
+  let cachedPlugins = [];
+  const renderPlugins = async () => {
+    try {
+      const data = await fetchJson("/api/plugins");
+      cachedPlugins = Array.isArray(data?.plugins) ? data.plugins : [];
+    } catch {
+      cachedPlugins = [];
+    }
+    const list = byId("plugin-list");
+    if (list) {
+      list.innerHTML = "";
+      const q = (byId("c-search")?.value || "").toLowerCase();
+      const filtered = cachedPlugins.filter((p) => {
+        if (!q) return true;
+        return String(p.name || "").toLowerCase().includes(q) || String(p.id || "").toLowerCase().includes(q);
+      });
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "sub";
+        empty.textContent = "No plugins installed.";
+        list.appendChild(empty);
+      }
+      for (const p of filtered) {
+        const row = document.createElement("div");
+        row.className = "plugin-row";
+        row.innerHTML = `
+          <span class="pname">${escapeHtml(p.name || p.id)}</span>
+          <span class="pmeta">v${escapeHtml(p.version || "")} · ${escapeHtml(p.kind || "")}</span>
+          <span class="pstatus ${escapeHtml(p.status || "")}">${escapeHtml(p.status || "")}</span>
+          <div class="pactions"></div>
+          ${p.reason ? `<div class="preason">${escapeHtml(p.reason)}</div>` : ""}
+        `;
+        const actions = row.querySelector(".pactions");
+        if (actions && !p.builtIn) {
+          const toggle = document.createElement("button");
+          toggle.textContent = p.enabled ? "Disable" : "Enable";
+          toggle.addEventListener("click", async () => {
+            try {
+              if (p.enabled) await fetchJson(`/api/plugins/${encodeURIComponent(p.id)}/disable`, { method: "POST" });
+              else await fetchJson(`/api/plugins/${encodeURIComponent(p.id)}/enable`, { method: "POST" });
+              await renderPlugins();
+            } catch (error) { showError(error); }
+          });
+          actions.appendChild(toggle);
+          const remove = document.createElement("button");
+          remove.textContent = "Remove";
+          remove.addEventListener("click", async () => {
+            try {
+              await fetchJson(`/api/plugins/${encodeURIComponent(p.id)}`, { method: "DELETE" });
+              await renderPlugins();
+            } catch (error) { showError(error); }
+          });
+          actions.appendChild(remove);
+        }
+        list.appendChild(row);
+      }
+    }
+    const providers = byId("provider-list");
+    if (providers) {
+      providers.innerHTML = "";
+      const providerPlugins = cachedPlugins.filter((p) => p.kind === "provider");
+      if (providerPlugins.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "sub";
+        empty.textContent = "No providers.";
+        providers.appendChild(empty);
+      }
+      for (const p of providerPlugins) {
+        const row = document.createElement("div");
+        row.className = "plugin-row";
+        const available = p.available === true;
+        row.innerHTML = `
+          <span class="pname">${escapeHtml(p.name || p.id)}</span>
+          <span class="pmeta">${escapeHtml(p.id)}</span>
+          <span class="pstatus ${available ? "accepted" : "failed"}">${available ? "available" : "unavailable"}</span>
+          ${p.reason ? `<div class="preason">${escapeHtml(p.reason)}</div>` : ""}
+        `;
+        providers.appendChild(row);
+      }
+    }
+  };
   const renderCustomize = () => {
-    // already populated in renderStatus
+    renderPlugins();
   };
   byId("c-theme")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -909,6 +990,22 @@
     applyTheme(next);
   });
   byId("c-refresh")?.addEventListener("click", () => refresh());
+  byId("plugin-install-btn")?.addEventListener("click", async () => {
+    const input = byId("plugin-install-input");
+    const value = input?.value?.trim();
+    if (!value) return;
+    const status = byId("plugin-install-status");
+    if (status) status.textContent = "Installing…";
+    try {
+      const body = value.startsWith("http") ? { url: value } : { path: value };
+      await fetchJson("/api/plugins/install", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (status) status.textContent = "Installed.";
+      if (input) input.value = "";
+      await renderPlugins();
+    } catch (error) {
+      if (status) status.textContent = error instanceof Error ? error.message : String(error);
+    }
+  });
 
   // memory view uses notes already
 

@@ -9,6 +9,7 @@ import { readLoopState } from "./loop-state.js";
 import { summarizeQuota } from "./quota.js";
 import { readJsonFile, readTextFile, sanitizeId, tailText, writeJsonFile } from "./util.js";
 import { createPluginManager } from "./plugins/runtime.js";
+import { createSkillManager } from "./skills/runtime.js";
 
 const UI_DIR = fileURLToPath(new URL("../ui", import.meta.url));
 const PACKAGE_FILE = fileURLToPath(new URL("../package.json", import.meta.url));
@@ -203,6 +204,8 @@ export async function startControlUiServer(options) {
   });
   const plugins = createPluginManager({ pluginsDir: path.join(paths.stateDir, "plugins"), env, now });
   await plugins.init().catch(() => {});
+  const skills = createSkillManager({ skillsDir: path.join(paths.stateDir, "skills"), env, now });
+  await skills.init().catch(() => {});
 
   const statusPayload = async () => {
     const nowMs = now();
@@ -630,6 +633,84 @@ export async function startControlUiServer(options) {
         }
         return;
       }
+      // skills marketplace
+      if (method === "GET" && pathname === "/api/skills") {
+        sendJson(res, 200, { skills: skills.list() });
+        return;
+      }
+      if (method === "GET" && pathname === "/api/skills/search") {
+        const url = new URL(req.url || pathname, `http://${host}:${actualPort}`);
+        const q = url.searchParams.get("q") || "";
+        try {
+          const result = await skills.search(q);
+          sendJson(res, 200, result);
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error), results: [], errors: [String(error)] });
+        }
+        return;
+      }
+      if (method === "POST" && pathname === "/api/skills/install") {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        try {
+          const skill = await skills.install(body?.source ?? body);
+          sendJson(res, 200, { ok: true, skill: skills.list().find((s) => s.name === skill.name) });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      if (method === "POST" && pathname === "/api/skills/create") {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        try {
+          const skill = await skills.create(body || {});
+          sendJson(res, 200, { ok: true, skill: skills.list().find((s) => s.name === skill.name) });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      if (method === "POST" && pathname === "/api/skills/toggle") {
+        let body = {};
+        try {
+          const raw = await readRequestBody(req);
+          body = raw.trim() ? JSON.parse(raw) : {};
+        } catch {
+          sendJson(res, 400, { error: "invalid JSON body" });
+          return;
+        }
+        try {
+          await skills.toggle(String(body?.name || ""), Boolean(body?.enabled));
+          sendJson(res, 200, { ok: true, skills: skills.list() });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+      const skillDeleteMatch = pathname.match(/^\/api\/skills\/([^/]+)$/);
+      if (method === "DELETE" && skillDeleteMatch) {
+        try {
+          await skills.remove(decodeURIComponent(skillDeleteMatch[1]));
+          sendJson(res, 200, { ok: true, skills: skills.list() });
+        } catch (error) {
+          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+
       sendJson(res, 404, { error: "not found" });
     } catch (error) {
       sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });

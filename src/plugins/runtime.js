@@ -183,9 +183,9 @@ class McpStdioClient {
       stdio: ["pipe", "pipe", "pipe"],
     });
     this.proc.unref();
-    this.proc.stdout.unref();
-    this.proc.stderr.unref();
-    this.proc.stdin.unref();
+    /** @type {any} */ (this.proc.stdout).unref();
+    /** @type {any} */ (this.proc.stderr).unref();
+    /** @type {any} */ (this.proc.stdin).unref();
     this.proc.stdout.on("data", (chunk) => this.onData(chunk));
     this.proc.on("exit", () => {
       this.closed = true;
@@ -906,9 +906,9 @@ export function createPluginManager(options) {
         env: process.env,
       });
       child.unref();
-      child.stdin?.unref();
-      child.stdout?.unref();
-      child.stderr?.unref();
+      /** @type {any} */ (child.stdin)?.unref();
+      /** @type {any} */ (child.stdout)?.unref();
+      /** @type {any} */ (child.stderr)?.unref();
       let stdout = "";
       let stderr = "";
       let settled = false;

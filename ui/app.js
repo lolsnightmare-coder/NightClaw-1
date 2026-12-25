@@ -986,8 +986,117 @@
       }
     }
   };
+  let cachedSkills = [];
+  let skillResults = [];
+  let skillChip = "all";
+  const renderInstalledSkills = () => {
+    const list = byId("skill-installed");
+    if (!list) return;
+    list.innerHTML = "";
+    if (cachedSkills.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "sub";
+      empty.textContent = "No skills installed.";
+      list.appendChild(empty);
+      return;
+    }
+    for (const skill of cachedSkills) {
+      const row = document.createElement("div");
+      row.className = "plugin-row";
+      row.innerHTML = `
+        <span class="pname">${escapeHtml(skill.name)}</span>
+        <span class="pmeta">${escapeHtml(skill.origin || "")}</span>
+        <span class="pstatus ${skill.enabled ? "accepted" : "disabled"}">${skill.enabled ? "enabled" : "disabled"}</span>
+        <div class="pactions"></div>
+        ${skill.description ? `<div class="preason">${escapeHtml(skill.description)}</div>` : ""}
+      `;
+      const actions = row.querySelector(".pactions");
+      const toggle = document.createElement("button");
+      toggle.textContent = skill.enabled ? "Disable" : "Enable";
+      toggle.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/skills/toggle", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ name: skill.name, enabled: !skill.enabled }) });
+          await fetchSkills();
+        } catch (error) { showError(error); }
+      });
+      actions.appendChild(toggle);
+      const remove = document.createElement("button");
+      remove.textContent = "Remove";
+      remove.addEventListener("click", async () => {
+        try {
+          await fetchJson(`/api/skills/${encodeURIComponent(skill.name)}`, { method: "DELETE" });
+          await fetchSkills();
+        } catch (error) { showError(error); }
+      });
+      actions.appendChild(remove);
+      list.appendChild(row);
+    }
+  };
+  const fetchSkills = async () => {
+    try {
+      const data = await fetchJson("/api/skills");
+      cachedSkills = Array.isArray(data?.skills) ? data.skills : [];
+    } catch {
+      cachedSkills = [];
+    }
+    renderInstalledSkills();
+  };
+  const renderSkillResults = () => {
+    const list = byId("skill-results");
+    if (!list) return;
+    list.innerHTML = "";
+    const filtered = skillResults.filter((r) => skillChip === "all" || r.source === skillChip);
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "sub";
+      empty.textContent = "No results.";
+      list.appendChild(empty);
+      return;
+    }
+    for (const result of filtered) {
+      const row = document.createElement("div");
+      row.className = "plugin-row";
+      const installed = cachedSkills.some((s) => s.name === result.name);
+      row.innerHTML = `
+        <span class="pname">${escapeHtml(result.name)}</span>
+        <span class="pmeta">${escapeHtml(result.source || "")}${result.repo ? ` · ${escapeHtml(result.repo)}` : ""}${result.installs ? ` · ${escapeHtml(result.installs)} installs` : ""}</span>
+        <div class="pactions"></div>
+        ${result.description ? `<div class="preason">${escapeHtml(result.description)}</div>` : ""}
+      `;
+      const actions = row.querySelector(".pactions");
+      const installBtn = document.createElement("button");
+      installBtn.textContent = installed ? "Installed" : "Install";
+      installBtn.disabled = installed;
+      installBtn.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/skills/install", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ source: result.installSource }) });
+          await fetchSkills();
+          renderSkillResults();
+        } catch (error) { showError(error); }
+      });
+      actions.appendChild(installBtn);
+      list.appendChild(row);
+    }
+  };
+  const searchSkills = async () => {
+    const status = byId("skill-search-status");
+    const q = byId("skill-search")?.value?.trim() || "";
+    if (status) status.textContent = "Searching…";
+    try {
+      const data = await fetchJson(`/api/skills/search?q=${encodeURIComponent(q)}`);
+      skillResults = Array.isArray(data?.results) ? data.results : [];
+      if (status) {
+        const errors = Array.isArray(data?.errors) ? data.errors : [];
+        status.textContent = errors.length ? errors.join("; ") : `${skillResults.length} results.`;
+      }
+      renderSkillResults();
+    } catch (error) {
+      if (status) status.textContent = error instanceof Error ? error.message : String(error);
+    }
+  };
   const renderCustomize = () => {
     renderPlugins();
+    fetchSkills();
   };
   byId("c-theme")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -995,6 +1104,46 @@
     applyTheme(next);
   });
   byId("c-refresh")?.addEventListener("click", () => refresh());
+  byId("skill-search-btn")?.addEventListener("click", () => searchSkills());
+  byId("skill-search")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); searchSkills(); } });
+  document.querySelectorAll("#skill-chips button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#skill-chips button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      skillChip = btn.getAttribute("data-skillchip") || "all";
+      renderSkillResults();
+    });
+  });
+  byId("skill-install-btn")?.addEventListener("click", async () => {
+    const input = byId("skill-install-input");
+    const value = input?.value?.trim();
+    if (!value) return;
+    const status = byId("skill-search-status");
+    if (status) status.textContent = "Installing…";
+    try {
+      await fetchJson("/api/skills/install", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ source: { type: "local", path: value } }) });
+      if (status) status.textContent = "Installed.";
+      if (input) input.value = "";
+      await fetchSkills();
+    } catch (error) {
+      if (status) status.textContent = error instanceof Error ? error.message : String(error);
+    }
+  });
+  byId("skill-create-btn")?.addEventListener("click", async () => {
+    const status = byId("skill-search-status");
+    try {
+      await fetchJson("/api/skills/create", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({
+        name: byId("skill-new-name")?.value?.trim(),
+        description: byId("skill-new-description")?.value?.trim(),
+        body: byId("skill-new-body")?.value || "",
+      }) });
+      if (status) status.textContent = "Created.";
+      await fetchSkills();
+    } catch (error) {
+      if (status) status.textContent = error instanceof Error ? error.message : String(error);
+    }
+  });
+
   byId("plugin-install-btn")?.addEventListener("click", async () => {
     const input = byId("plugin-install-input");
     const value = input?.value?.trim();

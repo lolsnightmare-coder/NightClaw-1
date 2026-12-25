@@ -110,7 +110,7 @@
     const title = byId("page-title");
     const titles = { chat: "Main session", screen: "Screen", usage: "Usage", customize: "Customize", memory: "Memory", people: "People", automations: "Automations", "new-session": "New session" };
     if (title) title.textContent = titles[view] || "Main session";
-    if (title) title.classList.toggle("center", view === "usage" || view === "customize");
+    if (title) title.classList.toggle("center", view === "usage" || view === "customize" || view === "automations");
     if (view === "screen") refreshScreen();
     if (view === "usage") renderUsage();
     if (view === "customize") renderCustomize();
@@ -166,10 +166,15 @@
   byId("readonly-close")?.addEventListener("click", () => { const b = byId("readonly-banner"); if (b) b.style.display = "none"; });
   byId("split-btn")?.addEventListener("click", () => { byId("sessions-sheet")?.classList.toggle("hidden"); });
   byId("agent-menu")?.addEventListener("click", () => openOverlay("app-menu"));
+  byId("owner-avatar-btn")?.addEventListener("click", () => openOverlay("app-menu"));
+  byId("automations-btn")?.addEventListener("click", (e) => { e.preventDefault(); openOverlay("automations-panel"); });
   byId("search-btn")?.addEventListener("click", () => openOverlay("search-palette"));
   byId("new-session-btn")?.addEventListener("click", () => { showView("new-session"); if (window.matchMedia("(max-width: 767px)").matches) closeDrawer(); });
   byId("menu-pages")?.addEventListener("click", () => { actionsMenu.hidden = true; openOverlay("pages-popup"); });
   byId("promo-close")?.addEventListener("click", () => { const card = byId("promo-card"); if (card) card.style.display = "none"; });
+  byId("auto-new")?.addEventListener("click", () => { closeAllOverlays(); showView("automations"); });
+  byId("auto-all")?.addEventListener("click", () => { closeAllOverlays(); showView("automations"); });
+  byId("auto-paused")?.addEventListener("click", () => { closeAllOverlays(); showView("automations"); });
   byId("screen-advanced-toggle")?.addEventListener("click", () => { const el = byId("screen-advanced"); if (el) el.hidden = !el.hidden; });
   document.querySelectorAll(".overlay").forEach((overlay) => {
     overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("show"); });

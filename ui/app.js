@@ -113,13 +113,13 @@
     setText("hours-today", formatHours(status.hoursToday));
     setText(
       "quota-today",
-      `Quota ${quota.dailyHoursMin ?? 0}–${quota.dailyHoursMax ?? 0}h · ${formatHours(quota.remainingTodayHours)} left today`,
+      `Quota ${quota.dailyHoursMin ?? 0}–${quota.dailyHoursMax ?? 0}h, ${formatHours(quota.remainingTodayHours)} left today`,
     );
     const dailyPercent = quota.dailyHoursMax > 0 ? (Number(status.hoursToday ?? 0) / quota.dailyHoursMax) * 100 : 0;
     setBar("bar-today", dailyPercent);
 
     setText("hours-total", formatHours(status.hoursTotal));
-    setText("quota-total", `Goal ${quota.totalHoursGoal ?? 0}h · ${formatHours(quota.remainingTotalHours)} left`);
+    setText("quota-total", `Goal ${quota.totalHoursGoal ?? 0}h, ${formatHours(quota.remainingTotalHours)} left`);
     const totalPercent = quota.totalHoursGoal > 0 ? (Number(status.hoursTotal ?? 0) / quota.totalHoursGoal) * 100 : 0;
     setBar("bar-total", totalPercent);
 

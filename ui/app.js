@@ -195,6 +195,102 @@
   byId("auto-all")?.addEventListener("click", () => { closeAllOverlays(); showView("automations"); });
   byId("auto-paused")?.addEventListener("click", () => { closeAllOverlays(); showView("automations"); });
   byId("screen-advanced-toggle")?.addEventListener("click", () => { const el = byId("screen-advanced"); if (el) el.hidden = !el.hidden; });
+
+  // sessions sheet controls
+  byId("sessions-filter")?.addEventListener("click", () => showError(new Error("Filtering sessions is not available yet.")));
+  byId("sessions-new")?.addEventListener("click", () => { showView("new-session"); if (window.matchMedia("(max-width: 767px)").matches) { byId("sessions-sheet")?.classList.add("hidden"); byId("sessions-sheet")?.classList.remove("open"); byId("backdrop")?.classList.remove("show"); closeDrawer(); } });
+  byId("session-search")?.addEventListener("input", (event) => {
+    const q = String(event.target?.value || "").toLowerCase();
+    document.querySelectorAll("#sessions-list .session-row").forEach((row) => {
+      const label = row.querySelector(".label")?.textContent?.toLowerCase() || "";
+      row.style.display = label.includes(q) ? "" : "none";
+    });
+  });
+
+  // people controls
+  byId("people-filter")?.addEventListener("click", () => showError(new Error("Filtering people is not available yet.")));
+  byId("people-row-menu")?.addEventListener("click", () => showError(new Error("Person actions are not available yet.")));
+
+  // automations controls
+  byId("auto-filter")?.addEventListener("click", () => showError(new Error("Filtering automations is not available yet.")));
+  byId("auto-page-filter")?.addEventListener("click", () => showError(new Error("Filtering automations is not available yet.")));
+  byId("auto-page-new")?.addEventListener("click", () => showError(new Error("Creating automations is not available yet.")));
+  byId("auto-page-pill")?.addEventListener("click", () => showError(new Error("Creating automations is not available yet.")));
+  byId("auto-tab-all")?.addEventListener("click", (e) => { document.querySelectorAll(".automations-center + .card .tabs button, .view[data-view='automations'] .tabs button").forEach((b) => b.classList.remove("active")); e.currentTarget.classList.add("active"); });
+  byId("auto-tab-paused")?.addEventListener("click", (e) => { document.querySelectorAll(".view[data-view='automations'] .tabs button").forEach((b) => b.classList.remove("active")); e.currentTarget.classList.add("active"); });
+
+  // app menu rows
+  byId("app-download")?.addEventListener("click", () => { closeAllOverlays(); showError(new Error("The desktop app download is not available yet.")); });
+  byId("app-settings")?.addEventListener("click", () => { closeAllOverlays(); showView("customize"); });
+  byId("app-update")?.addEventListener("click", () => { closeAllOverlays(); refresh(); });
+  byId("app-usage")?.addEventListener("click", () => { closeAllOverlays(); showView("usage"); });
+  byId("app-system")?.addEventListener("click", () => { closeAllOverlays(); showView("memory"); });
+  byId("app-help")?.addEventListener("click", () => { closeAllOverlays(); showError(new Error("Help is not available yet.")); });
+
+  // pages popup rows
+  const pageHandlers = {
+    "page-customize": () => showView("customize"),
+    "page-usage": () => showView("usage"),
+    "page-automations": () => showView("automations"),
+    "page-dashboard": () => showError(new Error("Dashboard is not available yet.")),
+    "page-portal": () => showError(new Error("Portal is not available yet.")),
+    "page-meetings": () => showError(new Error("Meetings is not available yet.")),
+    "page-system": () => showView("memory"),
+    "page-workboard": () => showError(new Error("Workboard is not available yet.")),
+  };
+  Object.entries(pageHandlers).forEach(([id, handler]) => {
+    byId(id)?.addEventListener("click", () => { closeAllOverlays(); handler(); });
+  });
+
+  // search palette rows
+  byId("search-new-session")?.addEventListener("click", () => { closeAllOverlays(); showView("new-session"); });
+  byId("search-sessions")?.addEventListener("click", () => { closeAllOverlays(); if (window.innerWidth < 768) { byId("sessions-sheet")?.classList.remove("hidden"); byId("sessions-sheet")?.classList.add("open"); byId("backdrop")?.classList.add("show"); } else { byId("sessions-sheet")?.classList.remove("hidden"); } });
+  byId("search-meetings")?.addEventListener("click", () => { closeAllOverlays(); showError(new Error("Meetings is not available yet.")); });
+  byId("search-automations")?.addEventListener("click", () => { closeAllOverlays(); showView("automations"); });
+  byId("search-skills")?.addEventListener("click", () => { closeAllOverlays(); showError(new Error("Skills is not available yet.")); });
+  byId("search-plugins")?.addEventListener("click", () => { closeAllOverlays(); showView("customize"); });
+  document.querySelectorAll("#search-palette .bottom-tabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#search-palette .bottom-tabs button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+
+  // customize controls
+  byId("customize-gear")?.addEventListener("click", () => showError(new Error("Plugin settings are not available yet.")));
+  byId("c-search")?.addEventListener("input", (event) => {
+    const empty = document.querySelector("#customize .empty-state .line");
+    if (!empty) return;
+    const q = String(event.target?.value || "").trim();
+    empty.textContent = q ? "No plugins match your search." : "Results will load when the gateway reconnects.";
+  });
+  document.querySelectorAll("#customize .chips button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#customize .chips button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+
+  // new session view controls
+  const sendNewSession = async () => {
+    const input = byId("new-session-input");
+    const value = input?.value?.trim();
+    if (!value) return;
+    try {
+      await fetchJson("/api/chat", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) });
+      if (input) input.value = "";
+      await fetchChat();
+      showView("chat");
+    } catch (error) {
+      showError(error);
+      appendFailedReply(value, error);
+    }
+  };
+  byId("new-session-send")?.addEventListener("click", sendNewSession);
+  byId("new-session-input")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); sendNewSession(); } });
+
+  // automations page tabs
+  // (already wired above via auto-tab-*)
   document.querySelectorAll(".overlay").forEach((overlay) => {
     overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("show"); });
   });
@@ -219,7 +315,7 @@
     const menuBtn = document.createElement("button");
     menuBtn.className = "menu";
     menuBtn.textContent = "…";
-    menuBtn.addEventListener("click", (e) => e.stopPropagation());
+    menuBtn.addEventListener("click", (e) => { e.stopPropagation(); showError(new Error("Session actions are not available yet.")); });
     row.appendChild(menuBtn);
     list.appendChild(row);
   };
@@ -376,9 +472,9 @@
       const copySvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
       const reactSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>';
       actions.appendChild(mkBtn("Reply", replySvg, () => { const input = byId("chat-input"); if (input) input.focus(); }));
-      actions.appendChild(mkBtn("Back", backSvg, null));
+
       actions.appendChild(mkBtn("Copy as markdown", copySvg, () => copyText(String(message?.text ?? ""))));
-      actions.appendChild(mkBtn("React", reactSvg, null));
+
       card.appendChild(actions);
     }
     return card;

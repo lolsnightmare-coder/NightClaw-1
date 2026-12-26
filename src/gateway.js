@@ -470,6 +470,7 @@ export async function startControlUiServer(options) {
   const marketplaceCacheFile = path.join(paths.stateDir, "plugin-marketplace-cache.json");
   const marketplaceExtraFile = path.join(paths.stateDir, "plugin-marketplaces.json");
   const MARKETPLACE_TTL = 30 * 60 * 1000;
+  const CLAWHUB_URL = "https://clawhub.ai/v1/feeds/plugins";
   let marketplaceCache = /** @type {any} */ ({ time: 0, catalogs: [] });
   async function readMarketplaceExtra() {
     try { const parsed = JSON.parse(await fs.readFile(marketplaceExtraFile, "utf8")); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
@@ -479,7 +480,7 @@ export async function startControlUiServer(options) {
     await fs.writeFile(marketplaceExtraFile, JSON.stringify(urls, null, 2), "utf8");
   }
   function deriveRepoFromUrl(url) {
-    const m = String(url || "").match(/github\.com\/([^/]+\/[^/]+)/);
+    const m = String(url || "").match(/(?:github\.com|raw\.githubusercontent\.com)\/([^/]+\/[^/]+)/);
     return m ? m[1].replace(/\.git$/, "") : "";
   }
   function normalizeClaudeEntries(entries, sourceName) {
@@ -501,13 +502,13 @@ export async function startControlUiServer(options) {
     }
     return out;
   }
-  function normalizeCodexEntries(entries, sourceName) {
+  function normalizeCodexEntries(entries, sourceName, defaultRepo) {
     const out = [];
     for (const e of entries || []) {
       if (!e || typeof e !== "object") continue;
       const src = e.source && typeof e.source === "object" ? e.source : {};
       const iface = e.interface && typeof e.interface === "object" ? e.interface : {};
-      const repo = deriveRepoFromUrl(src.url || "") || "openai/plugins";
+      const repo = deriveRepoFromUrl(src.url || "") || defaultRepo;
       const pathValue = src.path || "";
       out.push({
         name: String(e.name || ""),
@@ -528,7 +529,8 @@ export async function startControlUiServer(options) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const entries = Array.isArray(json?.plugins) ? json.plugins : (Array.isArray(json) ? json : []);
-      const normalized = kind === "claude" ? normalizeClaudeEntries(entries, kind) : normalizeCodexEntries(entries, kind);
+      const defaultRepo = deriveRepoFromUrl(url) || "openai/plugins";
+      const normalized = kind === "claude" ? normalizeClaudeEntries(entries, kind) : normalizeCodexEntries(entries, kind, defaultRepo);
       return { entries: normalized, error: null };
     } catch (error) {
       return { entries: [], error: String(error) };
@@ -553,6 +555,7 @@ export async function startControlUiServer(options) {
     const urls = [
       { url: "https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/.claude-plugin/marketplace.json", kind: "claude", label: "Anthropic" },
       { url: "https://raw.githubusercontent.com/openai/plugins/main/.agents/plugins/marketplace.json", kind: "codex", label: "OpenAI" },
+      { url: "https://raw.githubusercontent.com/openai/community-plugins/main/.agents/plugins/marketplace.json", kind: "codex", label: "openai/community-plugins" },
     ];
     for (const e of extraUrls) {
       urls.push({ url: e, kind: e.includes("marketplace.json") ? (e.includes(".claude-plugin") ? "claude" : "codex") : "claude", label: "Custom" });
@@ -565,6 +568,29 @@ export async function startControlUiServer(options) {
       // @ts-ignore
       catalogs.push({ label: catalog.label, url: catalog.url, entries, error: catalog.error });
     }
+    // ClawHub public plugin feed (only when reachable)
+    try {
+      const res = await fetch(CLAWHUB_URL);
+      if (res.ok) {
+        const json = await res.json();
+        const rawEntries = Array.isArray(json?.entries) ? json.entries : [];
+        const clawEntries = [];
+        for (const e of rawEntries) {
+          if (!e || typeof e !== "object") continue;
+          clawEntries.push({
+            name: String(e.id || e.title || ""),
+            description: [e.title, e.description].filter(Boolean).join(" "),
+            author: (e.publisher && e.publisher.id) || "",
+            category: Array.isArray(e.categories) ? e.categories.join(", ") : "",
+            sourceType: "clawhub",
+            sourceBadge: "ClawHub",
+            compatible: false,
+            installSource: null,
+          });
+        }
+        if (clawEntries.length) catalogs.push({ label: "ClawHub", url: CLAWHUB_URL, entries: clawEntries, error: null });
+      }
+    } catch {}
     marketplaceCache = { time: nowMs, catalogs };
     try { await fs.mkdir(paths.stateDir, { recursive: true }); await fs.writeFile(marketplaceCacheFile, JSON.stringify(marketplaceCache), "utf8"); } catch {}
     return marketplaceCache;
